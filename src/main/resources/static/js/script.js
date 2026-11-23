@@ -7,6 +7,8 @@ import { setUpShelfSelect } from "./shelfSelect.js";
 import { setUpReceipt } from "./receipt.js";
 import { setUpDialogs } from "./dialogs.js";
 import { askForStaffId } from "./staffIdDialog.js";
+import { setUpSearchableList } from "./searchableList.js";
+import { setUpMultiStepDialog } from "./MultiStepDialog.js";
 
 disableEnterToSubmit();
 
@@ -15,6 +17,8 @@ document.querySelectorAll(".shelf-select").forEach(setUpShelfSelect);
 // not every .receipt: the results dialog has one too, but nothing to scan into it
 setUpReceipt(document.getElementById("write-off-receipt"));
 setUpReceipt(document.getElementById("restock-receipt"));
+document.querySelectorAll(".searchable-list").forEach(setUpSearchableList);
+document.querySelectorAll("dialog:has(.form-step)").forEach(setUpMultiStepDialog);
 
 addBarcodeListener((barcode) => {
     console.log(`Got barcode ${barcode}`);
