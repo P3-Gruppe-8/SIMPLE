@@ -572,28 +572,123 @@
                 <!-- Loan menu home screen -->
                 <div class="view button-col" id="loanModeHomeScreen">
                     <div class="button-row height-two-fifths">
-                        <button class="menu-button raised default-option">
+                        <button command="show-modal" class="menu-button raised default-option"
+                            commandfor="create-loan-dialog">
                             <img src="images/lend.svg" class="button-icon" />
                             <span class="button-label">New Loan</span>
                         </button>
                     </div>
+                    <dialog id="create-loan-dialog">
+                        <form id="create.loan-dialog-form" method="dialog">
+                            <div class="dialog-body">
+                                <h2>New Loan</h2>
+
+                                <div class="form-step" data-step="1">
+                                    <div class="form-field">
+                                        <label for="item-id">Item ID</label>
+                                        <div class="barcode-field">
+                                            <div class="barcode-buttons">
+                                                <button type="button" class="barcode-scan raised">
+                                                    <span class="barcode-scan-label">Scan NFC tag</span>
+                                                </button>
+                                                <button type="button" class="barcode-manual raised" title="Manual entry"
+                                                    aria-label="Manual entry">
+                                                    <img src="images/keyboard-solid-full.svg" class="barcode-manual-icon" />
+                                                </button>
+                                            </div>
+                                            <input type="text" id="item-id" class="invisible" required />
+                                        </div>
+                                    </div>
+                                    <div class="form-field">
+                                        <label for="write-off-amount">End User</label>
+                                        <input type="text" id="end-user" placeholder="Input username..." required />
+                                    </div>
+                                </div>
+                                <div class="form-step" form-step="2">
+                                    <label>Input Estimated Return Date</label>
+                                    <div class="form-field date-picker">
+                                        <input class="date-input" type="date">
+                                        <div class="date-arrows">
+                                            <button type="button" class="date-down-week date-down raised"></button>
+                                            <button type="button" class="date-down-day date-down raised"></button>
+                                            <label>Days</label>
+                                            <button type="button" class="date-up-day date-up raised"></button>
+                                            <button type="button" class="date-up-week date-up raised"></button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                            </div>
+                            <div class="dialog-footer">
+                                <button type="button" commandfor="create-loan-dialog" command="close"
+                                    class="red raised cancel-button">
+                                    <span>Cancel</span>
+                                </button>
+                                <button type="button" class="red raised back-button invisible">
+                                    <span>Back</span>
+                                </button>
+                                <button type="submit" class="green raised submit-button invisible">
+                                    <span>Apply</span>
+                                </button>
+                                <button type="button" class="green raised next-button next-button">
+                                    <span>Next</span>
+                                </button>
+                            </div>
+                        </form>
+                    </dialog>
 
                     <div class="button-row height-two-fifths">
-                        <button class="menu-button raised default-option">
+                        <button command="show-modal" class="menu-button raised default-option"
+                            commandfor="return-loanable-dialog">
                             <img src="images/return.svg" class="button-icon" />
                             <span class="button-label">Return Item</span>
                         </button>
                     </div>
+                    <dialog id="return-loanable-dialog">
+                        <form id="return-loanable-dialog-form" method="dialog">
+                            <div class="dialog-body">
+                                <h2>Return Loanable Item</h2>
+
+                                <div class="form-step" data-step="1">
+                                    <div class="form-field">
+                                        <label for="item-id">Item ID</label>
+                                        <div class="barcode-field">
+                                            <div class="barcode-buttons">
+                                                <button type="button" class="barcode-scan raised">
+                                                    <span class="barcode-scan-label">Scan NFC tag</span>
+                                                </button>
+                                                <button type="button" class="barcode-manual raised" title="Manual entry"
+                                                    aria-label="Manual entry">
+                                                    <img src="images/keyboard-solid-full.svg" class="barcode-manual-icon" />
+                                                </button>
+                                            </div>
+                                            <input type="text" id="item-id" class="invisible" required />
+                                        </div>
+                                    </div>
+                                </div>
+
+                            </div>
+                            <div class="dialog-footer">
+                                <button type="button" commandfor="return-loanable-dialog" command="close"
+                                    class="red raised cancel-button">
+                                    <span>Cancel</span>
+                                </button>
+                                <button type="button" class="red raised back-button invisible">
+                                    <span>Back</span>
+                                </button>
+                                <button type="submit" class="green raised submit-button invisible">
+                                    <span>Apply</span>
+                                </button>
+                                <button type="button" class="green raised next-button next-button">
+                                    <span>Next</span>
+                                </button>
+                            </div>
+                        </form>
+                    </dialog>
 
                     <div class="button-row height-one-fifth">
-                        <button
-                            data-view="detailedLoan"
-                            class="menu-button raised"
-                        >
-                            <img
-                                src="images/bars-solid-full.svg"
-                                class="button-icon"
-                            />
+                        <button data-view="detailedLoan" class="menu-button raised">
+                            <img src="images/bars-solid-full.svg" class="button-icon" />
                             <span class="button-label">More Options</span>
                         </button>
                     </div>
@@ -602,54 +697,391 @@
                 <!-- After pressing "More Options" in loan mode -->
                 <div class="view button-col" id="detailedLoan">
                     <div class="button-row height-two-fifths">
-                        <button class="menu-button raised">
-                            <img
-                                src="images/plus-solid-full.svg"
-                                class="button-icon"
-                            />
+                        <button command="show-modal" class="menu-button raised" commandfor="register-loanable-dialog">
+                            <img src="images/plus-solid-full.svg" class="button-icon" />
                             <span class="button-label">Add New Item</span>
                         </button>
-                        <button class="menu-button raised">
-                            <img
-                                src="images/calendar-solid-full.svg"
-                                class="button-icon"
-                            />
+                        <dialog id="register-loanable-dialog">
+                            <form id="register-loanable-dialog-form" method="dialog">
+                                <div class="dialog-body">
+                                    <h2>Register Loanable Item</h2>
+
+                                    <div class="form-step" data-step="1">
+                                        <div class="form-field searchable-list">
+                                            <label for="searchable-list">Choose Item Type</label>
+                                            <input type="text" class="input-list-search" id="myInput"
+                                                placeholder="Search for item type..." required>
+                                            <ul class="search-result">
+                                                <li><a href="#">Lending Laptop</a></li>
+                                                <li><a href="#">Lending Phone</a></li>
+
+                                                <li><a href="#">PowerBank</a></li>
+                                                <li><a href="#">Nighthawk</a></li>
+
+                                                <li><a href="#">Røde Mics</a></li>
+                                                <li><a href="#">Camera Stand</a></li>
+                                                <li><a href="#">2 ton tungsten cube (Big)</a></li>
+                                            </ul>
+                                        </div>
+                                        <div class="form-field">
+                                            <label for="item-id">Item ID</label>
+                                            <div class="barcode-field">
+                                                <div class="barcode-buttons">
+                                                    <button type="button" class="barcode-scan raised">
+                                                        <span class="barcode-scan-label">Scan NFC tag</span>
+                                                    </button>
+                                                    <button type="button" class="barcode-manual raised" title="Manual entry"
+                                                        aria-label="Manual entry">
+                                                        <img src="images/keyboard-solid-full.svg"
+                                                            class="barcode-manual-icon" />
+                                                    </button>
+                                                </div>
+                                                <input type="text" id="item-id" class="invisible" required />
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="form-step" form-step="2">
+                                        <div class="form-field fillable-list">
+                                            <label for="fillable-list">Provide Information</label>
+
+                                            <ul class="search-result">
+                                                <li><a href="#">Serial Number;Colour;Size;Weight(metric-tons);Something;One
+                                                        thing;Anything;More inputs</a></li>
+                                            </ul>
+                                        </div>
+                                    </div>
+
+                                    <div class="form-step" form-step="3">
+                                        <div class="form-field">
+                                            <label for="item-type-shelf">Scan shelf to complete registration</label>
+                                            <select id="item-type-shelf" class="shelf-select" required>
+                                                <option value="" disabled selected>
+                                                    Loading shelves...
+                                                </option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="dialog-footer">
+                                    <button type="button" commandfor="register-loanable-dialog" command="close"
+                                        class="red raised cancel-button">
+                                        <span>Cancel</span>
+                                    </button>
+                                    <button type="button" class="red raised back-button invisible">
+                                        <span>Back</span>
+                                    </button>
+                                    <button type="submit" class="green raised submit-button invisible">
+                                        <span>Apply</span>
+                                    </button>
+                                    <button type="button" class="green raised next-button next-button">
+                                        <span>Next</span>
+                                    </button>
+                                </div>
+                            </form>
+                        </dialog>
+                        <button command="show-modal" class="menu-button raised" commandfor="extend-loan-dialog">
+                            <img src="images/calendar-solid-full.svg" class="button-icon" />
                             <span class="button-label">Extend Loan</span>
                         </button>
+                        <dialog id="extend-loan-dialog">
+                            <form id="extend-loan-dialog-form" method="dialog">
+                                <div class="dialog-body">
+                                    <h2>Extend Loan</h2>
+
+                                    <div class="form-step" data-step="1">
+                                        <div class="form-field searchable-list">
+                                            <label for="searchable-list">Choose Loan</label>
+                                            <input type="text" class="input-list-search" id="myInput"
+                                                placeholder="Search for a loan..." required>
+                                            <ul class="search-result">
+                                                <li><a href="#">Lending Laptop 1</a></li>
+                                                <li><a href="#">Lending Laptop 2</a></li>
+
+                                                <li><a href="#">Lending Phone 5</a></li>
+                                                <li><a href="#">Nighthawk 1</a></li>
+
+                                                <li><a href="#">Røde Mics 1</a></li>
+                                                <li><a href="#">Camera Stand 1</a></li>
+                                                <li><a href="#">2 ton tungsten cube (Big) 1</a></li>
+                                            </ul>
+                                        </div>
+                                    </div>
+
+                                    <div class="form-step" form-step="2">
+                                        <div class="form-field date-picker">
+                                            <input class="date-input" type="date">
+                                            <div class="date-arrows">
+                                                <button type="button" class="date-down-week date-down raised"></button>
+                                                <button type="button" class="date-down-day date-down raised"></button>
+                                                <label>Days</label>
+                                                <button type="button" class="date-up-day date-up raised"></button>
+                                                <button type="button" class="date-up-week date-up raised"></button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="dialog-footer">
+                                    <button type="button" commandfor="extend-loan-dialog" command="close"
+                                        class="red raised cancel-button">
+                                        <span>Cancel</span>
+                                    </button>
+                                    <button type="button" class="red raised back-button invisible">
+                                        <span>Back</span>
+                                    </button>
+                                    <button type="submit" class="green raised submit-button invisible">
+                                        <span>Apply</span>
+                                    </button>
+                                    <button type="button" class="green raised next-button next-button">
+                                        <span>Next</span>
+                                    </button>
+                                </div>
+                            </form>
+                        </dialog>
+                        <dialog id="register-loanable-dialog">
+                            <form id="register-loanable-dialog-form" method="dialog">
+                                <div class="dialog-body">
+                                    <h2>Register Loanable Item</h2>
+                                    <div class="form-field">
+                                        <label for="item-type-name">Item Type Name</label>
+                                        <input type="text" id="item-type-name" />
+                                    </div>
+                                    <div class="form-field">
+                                        <label for="item-id">Item ID</label>
+                                        <div class="barcode-field">
+                                            <div class="barcode-buttons">
+                                                <button type="button" class="barcode-scan raised">
+                                                    <span class="barcode-scan-label">Scan NFC tag</span>
+                                                </button>
+                                                <button type="button" class="barcode-manual raised" title="Manual entry"
+                                                    aria-label="Manual entry">
+                                                    <img src="images/keyboard-solid-full.svg" class="barcode-manual-icon" />
+                                                </button>
+                                            </div>
+                                            <input type="text" id="item-id" class="invisible" />
+                                        </div>
+                                    </div>
+                                    <div class="form-field">
+                                        <label for="item-type-shelf">Shelf</label>
+                                        <select id="item-type-shelf" class="shelf-select" required>
+                                            <option value="" disabled selected>
+                                                Loading shelves...
+                                            </option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="dialog-footer">
+                                    <button type="button" commandfor="register-loanable-dialog" command="close"
+                                        class="red raised">
+                                        <span>Cancel</span>
+                                    </button>
+                                    <button type="submit" class="green raised">
+                                        <span>Apply</span>
+                                    </button>
+                                </div>
+                            </form>
+                        </dialog>
                     </div>
 
                     <div class="button-row height-two-fifths">
                         <button class="menu-button raised">
-                            <img
-                                src="images/list-check-solid-full.svg"
-                                class="button-icon"
-                            />
+                            <img src="images/list-check-solid-full.svg" class="button-icon" />
                             <span class="button-label">Count Inventory</span>
                         </button>
-                        <button class="menu-button raised">
-                            <img
-                                src="images/minus-solid-full.svg"
-                                class="button-icon"
-                            />
+                        <button command="show-modal" class="menu-button raised" commandfor="delete-loanable-dialog">
+                            <img src="images/minus-solid-full.svg" class="button-icon" />
                             <span class="button-label">Delete Item</span>
                         </button>
+                        <dialog id="delete-loanable-dialog">
+                            <form id="delete-loanable-dialog-form" method="dialog">
+                                <div class="dialog-body">
+                                    <h2>Delete Loanable Item</h2>
+                                    <div class="form-step" data-step="1">
+                                        <div class="form-field searchable-list">
+                                            <label for="searchable-list">Choose Loan</label>
+                                            <input type="text" class="input-list-search" id="myInput"
+                                                placeholder="Search for a loan...">
+                                            <ul class="search-result">
+                                                <li><a href="#">Lending Laptop 1</a></li>
+                                                <li><a href="#">Lending Laptop 2</a></li>
+
+                                                <li><a href="#">Lending Phone 5</a></li>
+                                                <li><a href="#">Nighthawk 1</a></li>
+
+                                                <li><a href="#">Røde Mics 1</a></li>
+                                                <li><a href="#">Camera Stand 1</a></li>
+                                                <li><a href="#">2 ton tungsten cube (Big) 1</a></li>
+                                            </ul>
+                                        </div>
+                                        <div class="barcode-field">
+                                            <label>Or Scan</label>
+                                            <div class="barcode-buttons">
+                                                <button type="button" class="barcode-scan raised">
+                                                    <span class="barcode-scan-label">Scan NFC tag</span>
+                                                </button>
+                                                <button type="button" class="barcode-manual raised" title="Manual entry"
+                                                    aria-label="Manual entry">
+                                                    <img src="images/keyboard-solid-full.svg" class="barcode-manual-icon" />
+                                                </button>
+                                            </div>
+                                            <input type="text" id="item-id" class="invisible" />
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="dialog-footer">
+                                    <button type="button" commandfor="delete-loanable-dialog" command="close"
+                                        class="red raised cancel-button">
+                                        <span>Cancel</span>
+                                    </button>
+                                    <button type="button" class="red raised back-button invisible">
+                                        <span>Back</span>
+                                    </button>
+                                    <button type="submit" class="green raised submit-button invisible">
+                                        <span>Apply</span>
+                                    </button>
+                                    <button type="button" class="green raised next-button next-button">
+                                        <span>Next</span>
+                                    </button>
+                                </div>
+                            </form>
+                        </dialog>
                     </div>
 
                     <div class="button-row height-one-fifth">
-                        <button class="menu-button raised">
-                            <img
-                                src="images/right-left-solid-full.svg"
-                                class="button-icon"
-                            />
+                        <button command="show-modal" class="menu-button raised" commandfor="move-loanable-dialog">
+                            <img src="images/right-left-solid-full.svg" class="button-icon" />
                             <span class="button-label">Move Item</span>
                         </button>
-                        <button class="menu-button raised">
-                            <img
-                                src="images/circle-info-solid-full.svg"
-                                class="button-icon"
-                            />
+                        <dialog id="move-loanable-dialog">
+                            <form id="move-loanable-dialog-form" method="dialog">
+                                <div class="dialog-body">
+                                    <h2>Move Loanable Item</h2>
+                                    <div class="form-step" data-step="1">
+                                        <div class="form-field searchable-list">
+                                            <label for="searchable-list">Choose Item</label>
+                                            <input type="text" class="input-list-search" id="myInput"
+                                                placeholder="Search for a loan...">
+                                            <ul class="search-result">
+                                                <li><a href="#">Lending Laptop 1</a></li>
+                                                <li><a href="#">Lending Laptop 2</a></li>
+
+                                                <li><a href="#">Lending Phone 5</a></li>
+                                                <li><a href="#">Nighthawk 1</a></li>
+
+                                                <li><a href="#">Røde Mics 1</a></li>
+                                                <li><a href="#">Camera Stand 1</a></li>
+                                                <li><a href="#">2 ton tungsten cube (Big) 1</a></li>
+                                            </ul>
+                                        </div>
+                                        <div class="barcode-field">
+                                            <label>Or Scan</label>
+                                            <div class="barcode-buttons">
+                                                <button type="button" class="barcode-scan raised">
+                                                    <span class="barcode-scan-label">Scan NFC tag</span>
+                                                </button>
+                                                <button type="button" class="barcode-manual raised" title="Manual entry"
+                                                    aria-label="Manual entry">
+                                                    <img src="images/keyboard-solid-full.svg" class="barcode-manual-icon" />
+                                                </button>
+                                            </div>
+                                            <input type="text" id="item-id" class="invisible" />
+                                        </div>
+                                    </div>
+                                    <div class="form-step" form-step="2">
+                                        <div class="form-field">
+                                            <label for="item-type-shelf">Scan new shelf to complete move</label>
+                                            <select id="item-type-shelf" class="shelf-select" required>
+                                                <option value="" disabled selected>
+                                                    Loading shelves...
+                                                </option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="dialog-footer">
+                                    <button type="button" commandfor="move-loanable-dialog" command="close"
+                                        class="red raised cancel-button">
+                                        <span>Cancel</span>
+                                    </button>
+                                    <button type="button" class="red raised back-button invisible">
+                                        <span>Back</span>
+                                    </button>
+                                    <button type="submit" class="green raised submit-button invisible">
+                                        <span>Apply</span>
+                                    </button>
+                                    <button type="button" class="green raised next-button next-button">
+                                        <span>Next</span>
+                                    </button>
+                                </div>
+                            </form>
+                        </dialog>
+                        <button command="show-modal" class="menu-button raised" commandfor="loanable-details-dialog">
+                            <img src="images/circle-info-solid-full.svg" class="button-icon" />
                             <span class="button-label">Item Details</span>
                         </button>
+                        <dialog id="loanable-details-dialog">
+                            <form id="loanable-details-dialog-form" method="dialog">
+                                <div class="dialog-body">
+                                    <h2>Loanable Item Details</h2>
+                                    <div class="form-step" data-step="1">
+                                        <div class="form-field searchable-list">
+                                            <label for="searchable-list">Choose Item</label>
+                                            <input type="text" class="input-list-search" id="myInput"
+                                                placeholder="Search for a loan...">
+                                            <ul class="search-result">
+                                                <li><a href="#">Lending Laptop 1</a></li>
+                                                <li><a href="#">Lending Laptop 2</a></li>
+
+                                                <li><a href="#">Lending Phone 5</a></li>
+                                                <li><a href="#">Nighthawk 1</a></li>
+
+                                                <li><a href="#">Røde Mics 1</a></li>
+                                                <li><a href="#">Camera Stand 1</a></li>
+                                                <li><a href="#">2 ton tungsten cube (Big) 1</a></li>
+                                            </ul>
+                                        </div>
+                                        <div class="barcode-field">
+                                            <label>Or Scan</label>
+                                            <div class="barcode-buttons">
+                                                <button type="button" class="barcode-scan raised">
+                                                    <span class="barcode-scan-label">Scan NFC tag</span>
+                                                </button>
+                                                <button type="button" class="barcode-manual raised" title="Manual entry"
+                                                    aria-label="Manual entry">
+                                                    <img src="images/keyboard-solid-full.svg" class="barcode-manual-icon" />
+                                                </button>
+                                            </div>
+                                            <input type="text" id="item-id" class="invisible" />
+                                        </div>
+                                    </div>
+                                    <div class="form-step" data-step="2">
+                                        <div class="form-field filled-list">
+                                            <h3 for="filled-list">Item info:</h3>
+
+                                            <ul class="search-result">
+                                                <li><a href="#">Serial Number;Colour;Size;Weight(metric-tons);Something;One
+                                                        thing;Anything;More inputs</a></li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="dialog-footer">
+                                    <button type="button" commandfor="loanable-details-dialog" command="close"
+                                        class="red raised cancel-button">
+                                        <span>Cancel</span>
+                                    </button>
+                                    <button type="button" class="red raised back-button invisible">
+                                        <span>Back</span>
+                                    </button>
+                                    <button type="submit" class="green raised submit-button invisible">
+                                        <span>Done</span>
+                                    </button>
+                                    <button type="button" class="green raised next-button next-button">
+                                        <span>Next</span>
+                                    </button>
+                                </div>
+                            </form>
+                        </dialog>
                     </div>
                 </div>
             </div>
