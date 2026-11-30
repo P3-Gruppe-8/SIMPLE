@@ -3,6 +3,7 @@ import {
     getAllDescriptors,
     getAllLoanables,
     getAllStaff,
+    registerLoanableDescriptor,
     registerStaff,
 } from "./api.js";
 import { showToast } from "./toast.js";
@@ -54,6 +55,8 @@ async function loadInventory() {
         return;
     }
 
+    consumableList.replaceChildren();
+    loanableDescriptorList.replaceChildren();
     let consumableCount = 0;
     let loanableDescriptorCount = 0;
     for (const descriptor of descriptors) {
@@ -119,6 +122,34 @@ function createLoanableDescriptor(loanableDescriptor, units) {
     accordion.append(summary, table);
     return accordion;
 }
+
+const registerLoanableDescriptorDialog = document.getElementById(
+    "registerLoanableDescriptorDialog",
+);
+const registerLoanableDescriptorForm = document.getElementById(
+    "registerLoanableDescriptorForm",
+);
+
+document
+    .getElementById("registerLoanableDescriptorButton")
+    .addEventListener("click", () => {
+        registerLoanableDescriptorForm.reset();
+        registerLoanableDescriptorDialog.showModal();
+    });
+
+registerLoanableDescriptorForm.addEventListener("submit", async () => {
+    const fields = registerLoanableDescriptorForm.elements;
+    const descriptor = {
+        name: fields.name.value.trim(),
+        infoTemplate: fields.infoTemplate.value.trim(),
+    };
+    try {
+        showToast(await registerLoanableDescriptor(descriptor));
+    } catch (error) {
+        showToast(error.message, true);
+    }
+    await loadInventory();
+});
 
 const staffList = document.getElementById("staffList");
 const staffListEmpty = document.getElementById("staffListEmpty");

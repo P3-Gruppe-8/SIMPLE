@@ -37,6 +37,11 @@ export async function registerItemType(itemType) {
     return await send("POST", "descriptors", itemType);
 }
 
+// descriptor as { name, infoTemplate }
+export async function registerLoanableDescriptor(descriptor) {
+    return await send("POST", "descriptors/loanable", descriptor);
+}
+
 // the item type as { barcode, name, quantity }
 export async function getItemDetails(barcode) {
     return JSON.parse(await send("GET", descriptorPath(barcode)));
