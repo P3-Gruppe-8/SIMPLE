@@ -68,11 +68,12 @@ public class JdbcITStaffDAO implements ITStaffDAO {
         }
     }
 
-    public void softDelete(int itStaffId) {
+    public void softDelete(int itStaffId, int officeId) {
         String sql = """
                 UPDATE it_staffs
                 SET it_staff_deleted = ?
                 WHERE it_staff_id = ?
+                AND office_id = ?
                 AND it_staff_deleted IS NULL
                 """;
         Databaseconnection db = new Databaseconnection();
@@ -82,6 +83,7 @@ public class JdbcITStaffDAO implements ITStaffDAO {
             try (PreparedStatement statement = conn.prepareStatement(sql)) {
                 statement.setObject(1, OffsetDateTime.now());
                 statement.setInt(2, itStaffId);
+                statement.setInt(3, officeId);
 
                 int rowsAffected = statement.executeUpdate();
 
