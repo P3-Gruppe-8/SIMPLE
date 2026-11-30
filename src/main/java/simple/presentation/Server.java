@@ -20,6 +20,7 @@ public class Server {
     public static void start(
             int port,
             DescriptorController descriptorController,
+            LoanableController loanableController,
             ITStaffController itStaffController,
             OfficeController officeController,
             ShelfController shelfController) {
@@ -50,6 +51,7 @@ public class Server {
 
             config.routes.apiBuilder(() -> {
                 path("/descriptors", () -> {
+                    get(descriptorController::getAll);
                     post(descriptorController::create);
                     path("/{barcode}", () -> {
                         get(descriptorController::getOne);
@@ -64,6 +66,9 @@ public class Server {
                             });
                         });
                     });
+                });
+                path("/loanables", () -> {
+                    get(loanableController::getAll);
                 });
                 path("/shelves", () -> {
                     get(shelfController::getAll);
