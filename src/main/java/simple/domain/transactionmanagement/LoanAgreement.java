@@ -8,6 +8,7 @@ public record LoanAgreement(
         OffsetDateTime loanTime,
         OffsetDateTime agreedReturnDate,
         String borrower,
+        String lender,
         String note,
         OffsetDateTime actualReturnDate,
         Loanable loanable) {}

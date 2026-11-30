@@ -143,7 +143,9 @@ CREATE TABLE loan_agreements (
   actual_return_date TIMESTAMPTZ,
   -- The agreed return date cannot be before the date borrowed
   CONSTRAINT chk_agreed_return_date CHECK (agreed_return_date > loan_time),
-  loanable_id INTEGER NOT NULL REFERENCES loanables (loanable_id) ON DELETE RESTRICT
+  loanable_id INTEGER NOT NULL REFERENCES loanables (loanable_id) ON DELETE RESTRICT,
+  -- The IT staff member who lent the item.
+  lender_id INTEGER NOT NULL REFERENCES it_staffs (it_staff_id) ON DELETE RESTRICT
 );
 
 -- Ensures a loanable can only have one active loan agreement at a time.
