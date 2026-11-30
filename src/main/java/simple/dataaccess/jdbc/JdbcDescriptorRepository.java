@@ -78,7 +78,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                     AND descriptors.descriptor_deleted IS NULL
                 """;
 
-        try (PreparedStatement statement = conn.prepareStatement(sql); ) {
+        try (PreparedStatement statement = conn.prepareStatement(sql);) {
             statement.setString(1, barcode);
             statement.setInt(2, office_id);
             try (ResultSet result = statement.executeQuery()) {
@@ -208,20 +208,18 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                     }
                 }
 
-                if (!is_loanable) {
-                    String sqlAddStockAlert = """
-                            INSERT INTO stock_alerts (urgency, raised, muted, min_quantity, descriptor_id)
-                            VALUES ('WARNING', ?, FALSE, ?, ?)
-                            """;
+                String sqlAddStockAlert = """
+                        INSERT INTO stock_alerts (urgency, raised, muted, min_quantity, descriptor_id)
+                        VALUES ('WARNING', ?, FALSE, ?, ?)
+                        """;
 
-                    try (PreparedStatement statement = conn.prepareStatement(sqlAddStockAlert)) {
-                        statement.setObject(1, OffsetDateTime.now());
-                        statement.setInt(2, minQuantity);
-                        statement.setInt(3, descriptor_id);
+                try (PreparedStatement statement = conn.prepareStatement(sqlAddStockAlert)) {
+                    statement.setObject(1, OffsetDateTime.now());
+                    statement.setInt(2, minQuantity);
+                    statement.setInt(3, descriptor_id);
 
-                        if (statement.executeUpdate() != 1) {
-                            throw new SQLException("Unable to create descriptor: Failed to add stock alert");
-                        }
+                    if (statement.executeUpdate() != 1) {
+                        throw new SQLException("Unable to create descriptor: Failed to add stock alert");
                     }
                 }
 
@@ -248,7 +246,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                 INSERT INTO descriptor_barcodes (barcode_key, descriptor_id, office_id)
                 VALUES (?, ?, ?)
                 """;
-        try (PreparedStatement statement = conn.prepareStatement(sql); ) {
+        try (PreparedStatement statement = conn.prepareStatement(sql);) {
             statement.setString(1, barcode);
             statement.setInt(2, descriptor_id);
             statement.setInt(3, office_id);

@@ -25,7 +25,7 @@ public class DescriptorService {
                 -amount);
         if (!optionalChangedDescriptor.isEmpty()) {
 
-            // Convert from optinal to descriptor
+            // Convert from optional to descriptor
             Descriptor changedDescriptor = optionalChangedDescriptor.get();
 
             // Raise stock alert if needed
