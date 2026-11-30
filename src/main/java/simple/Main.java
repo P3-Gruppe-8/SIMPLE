@@ -7,10 +7,7 @@ import simple.dataaccess.jdbc.JdbcLoanAlertDAO;
 import simple.dataaccess.jdbc.JdbcOfficeDAO;
 import simple.dataaccess.jdbc.JdbcShelfDAO;
 import simple.dataaccess.jdbc.JdbcStockAlertDAO;
-<<<<<<< HEAD
 import simple.presentation.AlertController;
-=======
->>>>>>> main
 import simple.presentation.DescriptorController;
 import simple.presentation.ITStaffController;
 import simple.presentation.OfficeController;
@@ -94,7 +91,6 @@ public class Main {
         ITStaffService itStaffService = new ITStaffService(new JdbcITStaffDAO());
         OfficeService officeService = new OfficeService(new JdbcOfficeDAO());
         ShelfService shelfService = new ShelfService(new JdbcShelfDAO());
-        AlertService alertService = new AlertService(new JdbcStockAlertDAO(), new JdbcLoanAlertDAO());
 
         Server.start(
                 port,
