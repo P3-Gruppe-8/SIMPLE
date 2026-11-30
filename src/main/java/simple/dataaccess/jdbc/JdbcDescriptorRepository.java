@@ -78,7 +78,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                     AND descriptors.descriptor_deleted IS NULL
                 """;
 
-        try (PreparedStatement statement = conn.prepareStatement(sql);) {
+        try (PreparedStatement statement = conn.prepareStatement(sql); ) {
             statement.setString(1, barcode);
             statement.setInt(2, office_id);
             try (ResultSet result = statement.executeQuery()) {
@@ -246,7 +246,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                 INSERT INTO descriptor_barcodes (barcode_key, descriptor_id, office_id)
                 VALUES (?, ?, ?)
                 """;
-        try (PreparedStatement statement = conn.prepareStatement(sql);) {
+        try (PreparedStatement statement = conn.prepareStatement(sql); ) {
             statement.setString(1, barcode);
             statement.setInt(2, descriptor_id);
             statement.setInt(3, office_id);
