@@ -38,11 +38,12 @@ export function setUpShelfSelect(select) {
         await shelvesLoaded; // we finally use this value here to ensure loading has finished before we do all our logic with the dropdown
 
         // only shelves the server knows about can be picked, so a bad code can't sneak in
-        const known = [...select.options].some(
-            (option) => !option.disabled && option.value === shelfName,
+        const match = [...select.options].find(
+            (option) =>
+                !option.disabled && option.value.toLowerCase() === shelfName,
         );
-        if (known) {
-            select.value = shelfName;
+        if (match) {
+            select.value = match.value;
             select.dispatchEvent(new Event("change")); // a scanned shelf counts as picking it; also clears a previous error
         } else {
             setPlaceholder(`Unknown shelf "${shelfName}"`, false);
