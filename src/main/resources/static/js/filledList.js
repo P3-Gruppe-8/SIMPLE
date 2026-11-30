@@ -7,7 +7,7 @@ export function setUpFilledList(element) {
 
     const fields = source.textContent
         .split(";")
-        .map(field => field.trim())
+        .map(field => field.trim().replace(/\s+/g, " "))
         .filter(Boolean)
 
     const container = document.createElement("div");
