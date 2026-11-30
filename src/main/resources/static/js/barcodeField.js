@@ -122,6 +122,9 @@ export function setUpBarcodeField(field) {
         input.focus(); // keeps the on-screen keyboard open for the next barcode
     });
     input.addEventListener("input", () => {
+        if (input.value !== input.value.toLowerCase()) {
+            input.value = input.value.toLowerCase();
+        }
         if (!keepScanning || !submitOnPause) return;
         clearTimeout(typingTimer);
         typingTimer = setTimeout(() => {

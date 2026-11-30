@@ -86,7 +86,7 @@ export function addBarcodeListener(onScan) {
             return;
         }
         if (e.key.length === 1) {
-            buffer += e.key;
+            buffer += e.key.toLowerCase();
         }
     });
 }
