@@ -53,6 +53,7 @@ public class Server {
                 path("/descriptors", () -> {
                     get(descriptorController::getAll);
                     post(descriptorController::create);
+                    post("/loanable", descriptorController::createLoanable);
                     path("/{barcode}", () -> {
                         get(descriptorController::getOne);
                         post("/restock", descriptorController::restock);

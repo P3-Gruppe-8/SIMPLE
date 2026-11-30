@@ -4,6 +4,7 @@ import java.util.Optional;
 import simple.domain.itemmanagement.Barcodes;
 import simple.domain.itemmanagement.ConsumableRegistration;
 import simple.domain.itemmanagement.Descriptor;
+import simple.domain.itemmanagement.LoanableDescriptorRegistration;
 import simple.domain.repository.DescriptorRepository;
 
 public class DescriptorService {
@@ -64,6 +65,10 @@ public class DescriptorService {
         int minQuantity = consumableRegistration.minQuantity();
         descriptorRepository.createNew(
                 descriptorName, isLoanable, infoField, officeId, barcode, shelfName, minQuantity);
+    }
+
+    public void registerLoanableDescriptor(LoanableDescriptorRegistration registration, int officeId) {
+        descriptorRepository.createLoanableDescriptor(registration, officeId);
     }
 
     public void getItemDetails(String barcode) {}

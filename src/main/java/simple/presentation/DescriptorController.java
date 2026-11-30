@@ -1,5 +1,6 @@
 package simple.presentation;
 
+import static simple.presentation.RequestBody.requireNotBlank;
 import static simple.presentation.RequestHeaders.requireOfficeId;
 import static simple.presentation.RequestHeaders.requireStaffId;
 
@@ -17,6 +18,7 @@ import simple.domain.exception.QuantityException;
 import simple.domain.itemmanagement.ConsumableRegistration;
 import simple.domain.itemmanagement.Descriptor;
 import simple.domain.itemmanagement.Inventory;
+import simple.domain.itemmanagement.LoanableDescriptorRegistration;
 import simple.service.DescriptorService;
 import simple.service.InventoryService;
 
@@ -38,12 +40,30 @@ public class DescriptorController {
     public void create(Context context) {
         requireStaffId(context); // TODO: pass to the service
         ConsumableRegistration registration = context.bodyAsClass(ConsumableRegistration.class);
+        requireNotBlank(registration.name(), "name");
+        requireNotBlank(registration.barcode(), "barcode");
+        if (registration.minQuantity() < 0) {
+            throw new BadRequestResponse("The minimum quantity can't be negative");
+        }
         // the register dialog only registers consumables, and has no info field yet
         try {
             descriptorService.registerConsumable(registration, requireOfficeId(context));
         } catch (NotFoundException e) {
             context.status(HttpStatus.NOT_FOUND).result(e.getMessage());
             return;
+        } catch (AlreadyExistsException e) {
+            context.status(HttpStatus.CONFLICT).result(e.getMessage());
+            return;
+        }
+        context.status(HttpStatus.CREATED).result("Registered " + registration.name());
+    }
+
+    public void createLoanable(Context context) {
+        requireStaffId(context); // TODO: pass to the service
+        LoanableDescriptorRegistration registration = context.bodyAsClass(LoanableDescriptorRegistration.class);
+        requireNotBlank(registration.name(), "name");
+        try {
+            descriptorService.registerLoanableDescriptor(registration, requireOfficeId(context));
         } catch (AlreadyExistsException e) {
             context.status(HttpStatus.CONFLICT).result(e.getMessage());
             return;

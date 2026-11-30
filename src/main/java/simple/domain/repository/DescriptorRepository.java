@@ -3,6 +3,7 @@ package simple.domain.repository;
 import java.util.Optional;
 import simple.domain.exception.DataAccessException;
 import simple.domain.itemmanagement.Descriptor;
+import simple.domain.itemmanagement.LoanableDescriptorRegistration;
 
 public interface DescriptorRepository {
 
@@ -42,4 +43,6 @@ public interface DescriptorRepository {
             String barcode,
             String shelfName,
             int minQuantity);
+
+    public void createLoanableDescriptor(LoanableDescriptorRegistration registration, int officeId);
 }
