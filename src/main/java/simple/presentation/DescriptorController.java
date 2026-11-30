@@ -16,7 +16,6 @@ import simple.domain.exception.NotFoundException;
 import simple.domain.exception.QuantityException;
 import simple.domain.itemmanagement.Descriptor;
 import simple.domain.itemmanagement.Inventory;
-import simple.domain.itemmanagement.Loanable;
 import simple.service.DescriptorService;
 import simple.service.InventoryService;
 
@@ -57,14 +56,8 @@ public class DescriptorController {
         for (Descriptor consumable : inventory.consumables()) {
             summaries.add(new DescriptorSummary(consumable.id(), false, consumable.name(), consumable.quantity()));
         }
-        // TODO: include loanable descriptors without units
-        int previousId = -1;
-        for (Loanable loanable : inventory.loanables()) {
-            Descriptor descriptor = loanable.descriptor();
-            if (descriptor.id() != previousId) {
-                summaries.add(new DescriptorSummary(descriptor.id(), true, descriptor.name(), null));
-                previousId = descriptor.id();
-            }
+        for (Descriptor descriptor : inventory.loanableDescriptors()) {
+            summaries.add(new DescriptorSummary(descriptor.id(), true, descriptor.name(), null));
         }
         context.json(summaries);
     }
