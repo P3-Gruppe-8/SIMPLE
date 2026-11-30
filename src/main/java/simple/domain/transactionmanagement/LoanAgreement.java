@@ -1,6 +1,7 @@
 package simple.domain.transactionmanagement;
 
 import java.time.OffsetDateTime;
+import simple.domain.employee.ITStaff;
 import simple.domain.itemmanagement.Loanable;
 
 public record LoanAgreement(
@@ -8,6 +9,7 @@ public record LoanAgreement(
         OffsetDateTime loanTime,
         OffsetDateTime agreedReturnDate,
         String borrower,
+        ITStaff lender,
         String note,
         OffsetDateTime actualReturnDate,
         Loanable loanable) {}
