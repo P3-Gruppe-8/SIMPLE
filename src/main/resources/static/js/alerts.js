@@ -76,22 +76,7 @@ let dummyAlertArray = [
     },
 ];
 
-async function getActiveAlerts() {
-    let alerts = [];
-    try {
-        let JSONResponse = await getAlerts();
-        console.log(JSONResponse);
-        alerts = JSON.parse(JSONResponse);
-    } catch (error) {
-        console.log(error);
-        return;
-    }
-    console.log(alerts[0], alerts[1], alerts[2]);
-}
-
-getActiveAlerts();
-
-currentAlertsArray = dummyAlertArray;
+currentAlertsArray = await getActiveAlerts();
 
 updateAlerts(currentAlertsArray);
 
@@ -186,24 +171,13 @@ function ageAlerts() {
     }
 }
 
-/*
-let alert = {
-    alertType: "stock" or "loan" or "inactivity",
-    urgency: "info" or "warning" or "critical",
-    alertTextContent: "Write off has not been used in 1 week",
-    newAlert: "true" or "false",
-}
-    */
-
-function recieveAlerts(SSEAlertArray) {
-    // function to handle alerts sent with SSE
-}
-
 export function updateAlerts(alertArray) {
     console.log("updating alerts");
     removeAlerts();
+
     const sortedAlertArray = sortAlerts(alertArray);
     buildAlerts(sortedAlertArray);
+
     currentAlertsArray = sortedAlertArray;
     hasNewAlerts();
 }
@@ -220,6 +194,104 @@ function removeAlerts() {
     while (oldAlertsRow.hasChildNodes()) {
         oldAlertsRow.removeChild(oldAlertsRow.firstChild);
     }
+}
+
+async function getActiveAlerts() {
+    let splitAlertArray = []; // an array of three arrays: stock, loan and inactivity
+
+    try {
+        let JSONResponse = await getAlerts();
+        console.log(JSONResponse);
+        splitAlertArray = JSON.parse(JSONResponse);
+    } catch (error) {
+        console.log(error);
+        return;
+    }
+
+    console.log(splitAlertArray);
+
+    const preparedAlertArray = prepareAlertArray(splitAlertArray);
+    return preparedAlertArray;
+}
+
+function prepareAlertArray(splitAlertArray) {
+    let newAlertArray = [];
+
+    for (let array in splitAlertArray) {
+        addAlertType(splitAlertArray[array], array);
+        console.log(splitAlertArray[array]);
+        newAlertArray.concat(splitAlertArray[array]);
+    }
+
+    addIsNewAlert(newAlertArray);
+    console.log(newAlertArray);
+    return newAlertArray;
+}
+
+function addAlertType(alertArray, arrayNumber) {
+    // arrayNumber determines the alert type
+    const alertTypeArray = ["stock", "loan", "inactivity"];
+
+    for (let alert in alertArray) {
+        alertArray[alert].alertType = alertTypeArray[arrayNumber];
+    }
+}
+
+function addIsNewAlert(alertArray) {
+    for (let alert in alertArray) {
+        alertArray[alert].isNewAlert = "true";
+    }
+}
+
+function addAlertTextContent(alert) {
+    const alertType = alert.alertType;
+    const urgency = alert.urgency;
+
+    switch (alertType) {
+        case "stock":
+            const descriptorName = alert.descriptor.name;
+            const descriptorQuantity = "(" + alert.descriptor.quantity + ")";
+
+            const urgencyText = getStockAlertUrgencyText(urgency);
+            const stockAlertTextContent = descriptorName.concat(
+                "",
+                urgencyText,
+                "",
+                descriptorQuantity,
+            );
+            alert.textContent = stockAlertTextContent;
+
+            break;
+        case "loan":
+            break;
+        case "inactivity":
+            break;
+        default:
+            throw new Error("Could not determine type of alert when building");
+    }
+}
+
+function getStockAlertUrgencyText(urgency) {
+    const infoTextString = "quantity low";
+    const warningTextString = "quantity very low";
+    const criticalTextString = "is out of stock";
+
+    switch (urgency) {
+        case "INFO":
+            return infoTextString;
+        case "WARNING":
+            return warningTextString;
+        case "CRITICAL":
+            return criticalTextString;
+        default:
+            throw new Error(
+                "Could not determine urgency of alert when building",
+            );
+    }
+}
+
+function calculateActivationTimeInMs() {
+    // Alert Activation is saved by date but ms are needed
 }
 
 function sortAlerts(alertArray) {
@@ -241,12 +313,12 @@ function sortForUrgency(a, b) {
     let urgencyValue2 = 0;
 
     switch (a.urgency) {
-        case "info":
+        case "INFO":
             break;
-        case "warning":
+        case "WARNING":
             urgencyValue1 = 1;
             break;
-        case "critical":
+        case "CRITICAL":
             urgencyValue1 = 2;
             break;
         default:
@@ -256,12 +328,12 @@ function sortForUrgency(a, b) {
     }
 
     switch (b.urgency) {
-        case "info":
+        case "INFO":
             break;
-        case "warning":
+        case "WARNING":
             urgencyValue2 = 1;
             break;
-        case "critical":
+        case "CRITICAL":
             urgencyValue2 = 2;
             break;
         default:
@@ -317,13 +389,13 @@ function createAlert(alertObject, alert) {
     const criticalString = "critical";
 
     switch (urgencyValue) {
-        case "info":
+        case "INFO":
             classString = classString.concat(" ", infoString);
             break;
-        case "warning":
+        case "WARNING":
             classString = classString.concat(" ", warningString);
             break;
-        case "critical":
+        case "CRITICAL":
             classString = classString.concat(" ", criticalString);
             break;
         default:
@@ -408,13 +480,13 @@ function createIcon(alertType, urgencyValue) {
     const criticalString = "critical";
 
     switch (urgencyValue) {
-        case "info":
+        case "INFO":
             classString = classString.concat(" ", infoString);
             break;
-        case "warning":
+        case "WARNING":
             classString = classString.concat(" ", warningString);
             break;
-        case "critical":
+        case "CRITICAL":
             classString = classString.concat(" ", criticalString);
             break;
         default:
