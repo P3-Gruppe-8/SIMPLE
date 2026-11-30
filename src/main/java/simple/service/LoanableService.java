@@ -33,4 +33,8 @@ public class LoanableService {
 
         dao.create(loanableRegistration, expected);
     }
+
+    void softDelete(int loanableId) {
+        dao.softDelete(loanableId);
+    }
 }

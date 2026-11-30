@@ -13,10 +13,6 @@ public interface LoanableDAO {
 
     public void create(LoanableRegistration loanableRegistration, int unitNumber);
 
-    /*
-     * public Optional<Loanable> findByUnitName(int unitNumber, Descriptor
-     * descriptor);
-     *
-     * public void delete(String barcode);
-     */
+    public void softDelete(int loanableId, int officeId);
+
 }

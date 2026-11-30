@@ -1,11 +1,13 @@
 package simple.dataaccess.jdbc;
 
 import java.sql.*;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Optional;
 import simple.dataaccess.config.Databaseconnection;
 import simple.dataaccess.jdbc.rowMapping.LoanableMap;
 import simple.domain.dao.LoanableDAO;
+import simple.domain.exception.AffectedRowsException;
 import simple.domain.exception.AlreadyExistsException;
 import simple.domain.exception.DataAccessException;
 import simple.domain.itemmanagement.Loanable;
@@ -25,9 +27,9 @@ public class JdbcLoanableDAO implements LoanableDAO {
         Databaseconnection db = new Databaseconnection();
 
         try (Connection conn = db.getDbConnection();
-                PreparedStatement statement = conn.prepareStatement(sql); ) {
+                PreparedStatement statement = conn.prepareStatement(sql);) {
             statement.setString(1, barcode);
-            try (ResultSet result = statement.executeQuery(); ) {
+            try (ResultSet result = statement.executeQuery();) {
                 return result.next() ? Optional.of(LoanableMap.mapRow(result)) : Optional.empty();
             }
         } catch (SQLException e) {
@@ -49,9 +51,9 @@ public class JdbcLoanableDAO implements LoanableDAO {
         ArrayList<Loanable> loanables = new ArrayList<>();
 
         try (Connection conn = db.getDbConnection();
-                PreparedStatement statement = conn.prepareStatement(sql); ) {
+                PreparedStatement statement = conn.prepareStatement(sql);) {
             statement.setInt(1, descriptorId);
-            try (ResultSet result = statement.executeQuery(); ) {
+            try (ResultSet result = statement.executeQuery();) {
                 while (result.next()) {
                     loanables.add(LoanableMap.mapRow(result));
                 }
@@ -88,5 +90,42 @@ public class JdbcLoanableDAO implements LoanableDAO {
             }
             throw new DataAccessException("Failed to create loanable item", e);
         }
+    }
+
+    public void softDelete(int loanableId, int officeId) {
+        String sql = """
+                UPDATE loanables
+                SET loanable_deleted = ?
+                FROM descriptors
+                WHERE loanables.descriptor_id = descriptors.descriptor_id
+                    AND loanables.loanable_id = ?
+                    AND loanables.loanable_deleted IS NULL
+                    AND descriptors.office_id = ?
+                """;
+
+        Databaseconnection db = new Databaseconnection();
+
+        try (Connection conn = db.getDbConnection()) {
+            conn.setAutoCommit(false);
+            try (PreparedStatement statement = conn.prepareStatement(sql)) {
+                statement.setObject(1, OffsetDateTime.now());
+                statement.setInt(2, loanableId);
+                statement.setInt(3, officeId);
+
+                int rowsAffected = statement.executeUpdate();
+
+                if (rowsAffected != 1) {
+                    throw new AffectedRowsException("Expected 1 row affected, but was " + rowsAffected);
+                }
+
+                conn.commit();
+            } catch (SQLException | RuntimeException e) {
+                conn.rollback();
+                throw e;
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("Failed to soft delete loanable", e);
+        }
+
     }
 }
