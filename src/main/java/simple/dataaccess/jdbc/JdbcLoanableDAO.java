@@ -1,11 +1,13 @@
 package simple.dataaccess.jdbc;
 
 import java.sql.*;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Optional;
 import simple.dataaccess.config.Databaseconnection;
 import simple.dataaccess.jdbc.rowMapping.LoanableMap;
 import simple.domain.dao.LoanableDAO;
+import simple.domain.exception.AffectedRowsException;
 import simple.domain.exception.AlreadyExistsException;
 import simple.domain.exception.DataAccessException;
 import simple.domain.itemmanagement.Loanable;
@@ -35,6 +37,7 @@ public class JdbcLoanableDAO implements LoanableDAO {
         }
     }
 
+    // Add descriptor så der kan row mappes i loan.
     public ArrayList<Loanable> findAllByDescriptor(int descriptorId) {
         String sql = """
                 SELECT *
@@ -87,6 +90,79 @@ public class JdbcLoanableDAO implements LoanableDAO {
                 throw new AlreadyExistsException("Unique constraint failed", e);
             }
             throw new DataAccessException("Failed to create loanable item", e);
+        }
+    }
+
+    public void softDelete(int loanableId, int officeId) {
+        String sql = """
+                UPDATE loanables
+                SET loanable_deleted = ?
+                FROM descriptors
+                WHERE loanables.descriptor_id = descriptors.descriptor_id
+                    AND loanables.loanable_id = ?
+                    AND loanables.loanable_deleted IS NULL
+                    AND descriptors.office_id = ?
+                """;
+
+        Databaseconnection db = new Databaseconnection();
+
+        try (Connection conn = db.getDbConnection()) {
+            conn.setAutoCommit(false);
+            try (PreparedStatement statement = conn.prepareStatement(sql)) {
+                statement.setObject(1, OffsetDateTime.now());
+                statement.setInt(2, loanableId);
+                statement.setInt(3, officeId);
+
+                int rowsAffected = statement.executeUpdate();
+
+                if (rowsAffected != 1) {
+                    throw new AffectedRowsException("Expected 1 row affected, but was " + rowsAffected);
+                }
+
+                conn.commit();
+            } catch (SQLException | RuntimeException e) {
+                conn.rollback();
+                throw e;
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("Failed to soft delete loanable", e);
+        }
+    }
+
+    public int findQuantity(int loanableId, int officeId) {
+
+        String sql = """
+                SELECT COUNT(*)
+                FROM loanables
+                JOIN descriptors ON loanables.descriptor_id = descriptors.descriptor_id
+                WHERE loanables.descriptor_id = (
+                    SELECT descriptor_id
+                    FROM loanables
+                    WHERE loanable_id = ?
+                )
+                    AND loanables.loanable_deleted IS NULL
+                    AND descriptors.office_id = ?
+                    AND NOT EXISTS (
+                        SELECT 1
+                        FROM loan_agreements
+                        WHERE loan_agreements.loanable_id = loanables.loanable_id
+                            AND loan_agreements.actual_return_date IS NULL
+                    )
+                """;
+
+        Databaseconnection databaseConnection = new Databaseconnection();
+
+        try (Connection connection = databaseConnection.getDbConnection();
+                PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, loanableId);
+            statement.setInt(2, officeId);
+
+            try (ResultSet result = statement.executeQuery()) {
+                result.next();
+                return result.getInt(1);
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("Database error: Failed to count qunatity for loanable " + loanableId, e);
         }
     }
 }
