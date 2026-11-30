@@ -6,7 +6,6 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
-
 import simple.dataaccess.config.Databaseconnection;
 import simple.dataaccess.jdbc.rowMapping.StockAlertMap;
 import simple.domain.alert.StockAlert;
@@ -85,7 +84,6 @@ public class JdbcStockAlertDAO implements StockAlertDAO {
         } catch (SQLException e) {
             throw new DataAccessException("Failed to raise stock alert for descriptor: " + descriptor.name(), e);
         }
-
     }
 
     @Override
@@ -123,6 +121,5 @@ public class JdbcStockAlertDAO implements StockAlertDAO {
         } catch (SQLException e) {
             throw new DataAccessException("Failed to clear stock alert for descriptor: " + descriptor.name(), e);
         }
-
     }
 }
