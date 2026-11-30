@@ -41,7 +41,7 @@ public class JdbcITStaffDAO implements ITStaffDAO {
         }
     }
 
-    public void create(ITStaffRegistration itStaffRegistration) {
+    public void create(ITStaffRegistration itStaffRegistration, int officeId) {
 
         String sql = """
                 INSERT INTO it_staffs
@@ -56,7 +56,7 @@ public class JdbcITStaffDAO implements ITStaffDAO {
             statement.setString(1, itStaffRegistration.username());
             statement.setString(2, itStaffRegistration.firstName());
             statement.setString(3, itStaffRegistration.lastName());
-            statement.setInt(4, itStaffRegistration.officeId());
+            statement.setInt(4, officeId);
 
             statement.executeUpdate();
         } catch (SQLException e) {

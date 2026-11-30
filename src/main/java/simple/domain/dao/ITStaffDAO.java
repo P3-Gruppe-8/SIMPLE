@@ -7,7 +7,7 @@ import simple.domain.employee.ITStaffRegistration;
 
 public interface ITStaffDAO {
 
-    public void create(ITStaffRegistration itStaffRegistration);
+    public void create(ITStaffRegistration itStaffRegistration, int officeId);
 
     public Optional<ITStaff> findByUsername(String username, int officeId);
 

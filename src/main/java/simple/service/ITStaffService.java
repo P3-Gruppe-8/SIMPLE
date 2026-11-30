@@ -19,8 +19,8 @@ public class ITStaffService {
                 .isPresent();
     }
 
-    public void create(ITStaffRegistration itStaffRegistration) {
-        itStaffDAO.create(itStaffRegistration);
+    public void create(ITStaffRegistration itStaffRegistration, int officeId) {
+        itStaffDAO.create(itStaffRegistration, officeId);
     }
 
     public void delete(int id, int officeId) {
