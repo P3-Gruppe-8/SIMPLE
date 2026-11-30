@@ -1,8 +1,14 @@
 package simple.domain.dao;
 
 import java.util.ArrayList;
+
 import simple.domain.alert.StockAlert;
+import simple.domain.itemmanagement.Descriptor;
 
 public interface StockAlertDAO {
-    ArrayList<StockAlert> getActiveAlerts(int officeId);
+    ArrayList<StockAlert> getAllActive(int officeId);
+
+    void checkAndRaiseNewAlert(Descriptor descriptor);
+
+    void checkAndClearAlert(Descriptor descriptor);
 }

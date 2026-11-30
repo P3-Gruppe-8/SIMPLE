@@ -4,17 +4,21 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
+
 import simple.dataaccess.config.Databaseconnection;
 import simple.dataaccess.jdbc.rowMapping.StockAlertMap;
 import simple.domain.alert.StockAlert;
 import simple.domain.dao.StockAlertDAO;
+import simple.domain.exception.AffectedRowsException;
 import simple.domain.exception.DataAccessException;
+import simple.domain.itemmanagement.Descriptor;
 
 public class JdbcStockAlertDAO implements StockAlertDAO {
 
     @Override
-    public ArrayList<StockAlert> getActiveAlerts(int officeId) {
+    public ArrayList<StockAlert> getAllActive(int officeId) {
         String sql = """
                 SELECT stock_alerts.*, descriptors.*
                 FROM stock_alerts
@@ -44,5 +48,81 @@ public class JdbcStockAlertDAO implements StockAlertDAO {
         }
 
         return stockAlerts;
+    }
+
+    @Override
+    public void checkAndRaiseNewAlert(Descriptor descriptor) {
+        String sql = """
+                UPDATE stock_alerts
+                SET raised = ?
+                FROM descriptors
+                WHERE stock_alerts.descriptor_id = descriptors.descriptor_id
+                AND descriptors.descriptor_id = ?
+                AND descriptors.descriptor_deleted IS NULL
+                AND stock_alerts.stock_alert_deleted IS NULL
+                AND stock_alerts.raised IS NULL
+                AND descriptors.quantity <= stock_alerts.min_quantity;
+                """;
+
+        Databaseconnection db = new Databaseconnection();
+        try (Connection connection = db.getDbConnection()) {
+            connection.setAutoCommit(false);
+            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                statement.setObject(1, OffsetDateTime.now());
+                statement.setInt(2, descriptor.id());
+
+                int rowsAffected = statement.executeUpdate();
+
+                if (rowsAffected > 1) {
+                    throw new AffectedRowsException("Exptected 0 or 1 affected rows, but was " + rowsAffected);
+                }
+                connection.commit();
+            } catch (SQLException | RuntimeException e) {
+                connection.rollback();
+                throw e;
+            }
+
+        } catch (SQLException e) {
+            throw new DataAccessException("Failed to raise stock alert for descriptor: " + descriptor.name(), e);
+        }
+
+    }
+
+    @Override
+    public void checkAndClearAlert(Descriptor descriptor) {
+
+        String sql = """
+                UPDATE stock_alerts
+                SET raised = NULL
+                FROM descriptors
+                WHERE stock_alerts.descriptor_id = descriptors.descriptor_id
+                AND descriptors.descriptor_id = ?
+                AND descriptors.descriptor_deleted IS NULL
+                AND stock_alerts.stock_alert_deleted IS NULL
+                AND stock_alerts.raised IS NOT NULL
+                AND descriptors.quantity > stock_alerts.min_quantity
+                """;
+
+        Databaseconnection db = new Databaseconnection();
+        try (Connection connection = db.getDbConnection()) {
+            connection.setAutoCommit(false);
+            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                statement.setInt(1, descriptor.id());
+
+                int rowsAffected = statement.executeUpdate();
+
+                if (rowsAffected > 1) {
+                    throw new AffectedRowsException("Exptected 0 or 1 affected rows, but was " + rowsAffected);
+                }
+                connection.commit();
+            } catch (SQLException | RuntimeException e) {
+                connection.rollback();
+                throw e;
+            }
+
+        } catch (SQLException e) {
+            throw new DataAccessException("Failed to clear stock alert for descriptor: " + descriptor.name(), e);
+        }
+
     }
 }

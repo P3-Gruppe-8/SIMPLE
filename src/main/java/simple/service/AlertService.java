@@ -6,6 +6,7 @@ import simple.domain.alert.LoanAlert;
 import simple.domain.alert.StockAlert;
 import simple.domain.dao.LoanAlertDAO;
 import simple.domain.dao.StockAlertDAO;
+import simple.domain.itemmanagement.Descriptor;
 
 public class AlertService {
     private final StockAlertDAO stockAlertDAO;
@@ -17,8 +18,16 @@ public class AlertService {
     }
 
     public AlertOverview getActiveByOfficeId(int officeId) {
-        ArrayList<StockAlert> stockAlerts = stockAlertDAO.getActiveAlerts(officeId);
+        ArrayList<StockAlert> stockAlerts = stockAlertDAO.getAllActive(officeId);
         ArrayList<LoanAlert> loanAlerts = loanAlertDAO.getActiveAlerts(officeId);
         return new AlertOverview(stockAlerts, loanAlerts);
+    }
+
+    public void checkAndRaiseStockAlert(Descriptor descriptor) {
+        stockAlertDAO.checkAndRaiseNewAlert(descriptor);
+    }
+
+    public void checkAndClearStockAlert(Descriptor descriptor) {
+        stockAlertDAO.checkAndClearAlert(descriptor);
     }
 }
