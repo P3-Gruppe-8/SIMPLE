@@ -3,6 +3,7 @@ package simple.presentation;
 import io.javalin.http.BadRequestResponse;
 import io.javalin.http.Context;
 import io.javalin.http.UnauthorizedResponse;
+import simple.domain.employee.Usernames;
 
 /** Reads the headers api.js sends with every request. */
 public class RequestHeaders {
@@ -12,7 +13,7 @@ public class RequestHeaders {
         if (staffId == null || staffId.isBlank()) {
             throw new UnauthorizedResponse("Scan your staff ID first");
         }
-        return staffId;
+        return Usernames.normalize(staffId);
     }
 
     // the tablet's office, chosen in the debug menu

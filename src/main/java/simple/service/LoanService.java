@@ -3,6 +3,8 @@ package simple.service;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Optional;
+import simple.domain.employee.Usernames;
+import simple.domain.itemmanagement.Barcodes;
 import simple.domain.itemmanagement.Loanable;
 import simple.domain.repository.LoanAgreementRepository;
 import simple.domain.transactionmanagement.LoanAgreement;
@@ -19,7 +21,7 @@ public class LoanService {
     }
 
     public void receive(String barcode) {
-        loanAgreementRepository.softDelete(barcode);
+        loanAgreementRepository.softDelete(Barcodes.normalize(barcode));
     }
 
     public boolean lend(LoanAgreementRegistration loanAgreementRegistration, int lenderId) {
@@ -30,7 +32,13 @@ public class LoanService {
 
         if (loanable.get().deleted() != null) return false;
 
-        loanAgreementRepository.create(loanAgreementRegistration, loanable.get().id(), lenderId);
+        LoanAgreementRegistration normalized = new LoanAgreementRegistration(
+                loanAgreementRegistration.loan_time(),
+                loanAgreementRegistration.agreed_return_date(),
+                Usernames.normalize(loanAgreementRegistration.borrower()),
+                loanAgreementRegistration.note(),
+                loanable.get().barcode());
+        loanAgreementRepository.create(normalized, loanable.get().id(), lenderId);
 
         return true;
     }
