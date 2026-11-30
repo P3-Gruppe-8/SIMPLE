@@ -45,12 +45,49 @@
                 </table>
                 <p id="consumableListEmpty" class="invisible">No consumables yet</p>
                 <h3>Loanables</h3>
+                <button type="button" class="raised green admin-add" id="registerLoanableDescriptorButton">
+                    Register loanable item type
+                </button>
                 <div id="loanableDescriptorList" class="loanable-descriptors"></div>
                 <p id="loanableListEmpty" class="invisible">No loanables yet</p>
+                <dialog id="registerLoanableDescriptorDialog" class="msgbox">
+                    <form id="registerLoanableDescriptorForm" method="dialog">
+                        <div class="dialog-body">
+                            <h2>Register loanable item type</h2>
+                            <div class="form-field">
+                                <label for="loanableDescriptorName">Name</label>
+                                <input id="loanableDescriptorName" name="name" maxlength="50" required />
+                            </div>
+                            <div class="form-field">
+                                <label for="loanableDescriptorInfoTemplate">Info template</label>
+                                <input
+                                    id="loanableDescriptorInfoTemplate"
+                                    name="infoTemplate"
+                                    maxlength="500"
+                                    placeholder="e.g. Serial number:"
+                                />
+                                <span class="field-hint">What a new unit's info starts as</span>
+                            </div>
+                        </div>
+                        <div class="dialog-footer">
+                            <button
+                                type="button"
+                                commandfor="registerLoanableDescriptorDialog"
+                                command="close"
+                                class="red raised"
+                            >
+                                <span>Cancel</span>
+                            </button>
+                            <button type="submit" class="green raised">
+                                <span>Register</span>
+                            </button>
+                        </div>
+                    </form>
+                </dialog>
             </section>
             <section class="admin-content invisible" id="staffTab">
                 <h2>Staff</h2>
-                <button type="button" class="raised green" id="addStaffButton">
+                <button type="button" class="raised green admin-add" id="addStaffButton">
                     Add IT staff
                 </button>
                 <table class="admin-table">

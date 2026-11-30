@@ -1000,11 +1000,15 @@ main.admin {
     color: var(--white);
 }
 
-#addStaffButton {
+.admin-add {
     padding: 0.5rem 1.5rem;
     border-radius: 12px;
     font-size: 1.1rem;
     margin-bottom: 1.5rem;
+}
+
+.field-hint {
+    color: var(--text-muted);
 }
 
 .row-actions {
