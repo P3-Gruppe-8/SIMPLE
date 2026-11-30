@@ -31,16 +31,10 @@ public class DescriptorController {
 
     public void create(Context context) {
         requireStaffId(context); // TODO: pass to the service
-        DescriptorRegistration registration = context.bodyAsClass(DescriptorRegistration.class);
+        ConsumableRegistration registration = context.bodyAsClass(ConsumableRegistration.class);
         // the register dialog only registers consumables, and has no info field yet
         try {
-            descriptorService.register(
-                    registration.name(),
-                    false,
-                    null,
-                    requireOfficeId(context),
-                    registration.barcode(),
-                    registration.shelf());
+            descriptorService.registerConsumable(registration, requireOfficeId(context));
         } catch (NotFoundException e) {
             context.status(HttpStatus.NOT_FOUND).result(e.getMessage());
             return;
