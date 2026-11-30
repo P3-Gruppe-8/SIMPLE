@@ -41,7 +41,7 @@ public class JdbcITStaffDAO implements ITStaffDAO {
         }
     }
 
-    public void create(ITStaffRegistration itStaffRegistration) {
+    public void create(ITStaffRegistration itStaffRegistration, int officeId) {
 
         String sql = """
                 INSERT INTO it_staffs
@@ -56,7 +56,7 @@ public class JdbcITStaffDAO implements ITStaffDAO {
             statement.setString(1, itStaffRegistration.username());
             statement.setString(2, itStaffRegistration.firstName());
             statement.setString(3, itStaffRegistration.lastName());
-            statement.setInt(4, itStaffRegistration.officeId());
+            statement.setInt(4, officeId);
 
             statement.executeUpdate();
         } catch (SQLException e) {
@@ -68,11 +68,12 @@ public class JdbcITStaffDAO implements ITStaffDAO {
         }
     }
 
-    public void softDelete(int itStaffId) {
+    public void softDelete(int itStaffId, int officeId) {
         String sql = """
                 UPDATE it_staffs
                 SET it_staff_deleted = ?
                 WHERE it_staff_id = ?
+                AND office_id = ?
                 AND it_staff_deleted IS NULL
                 """;
         Databaseconnection db = new Databaseconnection();
@@ -82,6 +83,7 @@ public class JdbcITStaffDAO implements ITStaffDAO {
             try (PreparedStatement statement = conn.prepareStatement(sql)) {
                 statement.setObject(1, OffsetDateTime.now());
                 statement.setInt(2, itStaffId);
+                statement.setInt(3, officeId);
 
                 int rowsAffected = statement.executeUpdate();
 
