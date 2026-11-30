@@ -1,6 +1,7 @@
 package simple.dataaccess.jdbc;
 
 import java.sql.*;
+import java.time.OffsetDateTime;
 import java.util.Optional;
 import simple.dataaccess.config.Databaseconnection;
 import simple.dataaccess.jdbc.rowMapping.DescriptorMap;
@@ -141,7 +142,8 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
             String info_field,
             int office_id,
             String barcode,
-            String shelfName) {
+            String shelfName,
+            int minQuantity) {
 
         Databaseconnection db = new Databaseconnection();
 
@@ -203,6 +205,21 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                     if (statement.executeUpdate() != 1) {
                         db.executeRollback(conn);
                         throw new NotFoundException("No shelf named " + shelfName);
+                    }
+                }
+
+                String sqlAddStockAlert = """
+                        INSERT INTO stock_alerts (urgency, raised, muted, min_quantity, descriptor_id)
+                        VALUES ('WARNING', ?, FALSE, ?, ?)
+                        """;
+
+                try (PreparedStatement statement = conn.prepareStatement(sqlAddStockAlert)) {
+                    statement.setObject(1, OffsetDateTime.now());
+                    statement.setInt(2, minQuantity);
+                    statement.setInt(3, descriptor_id);
+
+                    if (statement.executeUpdate() != 1) {
+                        throw new SQLException("Unable to create descriptor: Failed to add stock alert");
                     }
                 }
 

@@ -20,12 +20,13 @@ public interface DescriptorRepository {
      * Adjusts the stored stock quantity by the given amount.
      *
      * @param descriptor_id the ID of the descriptor to update
-     * @param change the quantity adjustment, positive for restocking
-     *               and negative for write-offs
+     * @param change        the quantity adjustment, positive for restocking
+     *                      and negative for write-offs
      * @return {@code true} if a descriptor row was updated,
      *         or {@code false} if no descriptor matched the ID
      * @throws DataAccessException if the database operation fails,
-     *         including when the resulting quantity would be negative
+     *                             including when the resulting quantity would be
+     *                             negative
      */
     public Optional<Descriptor> changeQuantity(String barcode, int officeId, int delta);
 
@@ -34,10 +35,11 @@ public interface DescriptorRepository {
     public boolean softDelete(int descriptor_id, int office_id);
 
     public boolean createNew(
-            String descriptor_name,
-            boolean is_loanable,
-            String info_field,
-            int office_id,
+            String descriptorName,
+            boolean isLoanable,
+            String infoField,
+            int officeId,
             String barcode,
-            String shelfName);
+            String shelfName,
+            int minQuantity);
 }
