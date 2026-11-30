@@ -1,6 +1,7 @@
 package simple.service;
 
 import java.util.Optional;
+import simple.domain.itemmanagement.Barcodes;
 import simple.domain.itemmanagement.Descriptor;
 import simple.domain.repository.DescriptorRepository;
 import simple.presentation.ConsumableRegistration;
@@ -15,12 +16,12 @@ public class DescriptorService {
     }
 
     public Optional<Descriptor> findByBarcode(String barcode, int officeId) {
-        return descriptorRepository.findByBarcode(barcode, officeId);
+        return descriptorRepository.findByBarcode(Barcodes.normalize(barcode), officeId);
     }
 
     public Optional<Descriptor> writeOff(String barcode, int officeId, int amount) {
         Optional<Descriptor> optionalChangedDescriptor =
-                descriptorRepository.changeQuantity(barcode, officeId, -amount);
+                descriptorRepository.changeQuantity(Barcodes.normalize(barcode), officeId, -amount);
         if (!optionalChangedDescriptor.isEmpty()) {
 
             // Convert from optional to descriptor
@@ -33,7 +34,8 @@ public class DescriptorService {
     }
 
     public Optional<Descriptor> restock(String barcode, int officeId, int amount) {
-        Optional<Descriptor> optionalChangedDescriptor = descriptorRepository.changeQuantity(barcode, officeId, amount);
+        Optional<Descriptor> optionalChangedDescriptor =
+                descriptorRepository.changeQuantity(Barcodes.normalize(barcode), officeId, amount);
         if (!optionalChangedDescriptor.isEmpty()) {
 
             // Convert from optional to descriptor
@@ -46,7 +48,7 @@ public class DescriptorService {
     }
 
     public Optional<Descriptor> deregister(String barcode, int officeId) {
-        Optional<Descriptor> descriptor = descriptorRepository.findByBarcode(barcode, officeId);
+        Optional<Descriptor> descriptor = descriptorRepository.findByBarcode(Barcodes.normalize(barcode), officeId);
         if (descriptor.isPresent()) {
             descriptorRepository.softDelete(descriptor.get().id(), officeId);
         }
@@ -57,7 +59,7 @@ public class DescriptorService {
         String descriptorName = consumableRegistration.name();
         Boolean isLoanable = false;
         String infoField = null;
-        String barcode = consumableRegistration.barcode();
+        String barcode = Barcodes.normalize(consumableRegistration.barcode());
         String shelfName = consumableRegistration.shelf();
         int minQuantity = consumableRegistration.minQuantity();
         descriptorRepository.createNew(

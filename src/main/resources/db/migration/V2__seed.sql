@@ -55,19 +55,19 @@ BEGIN
     INSERT INTO it_staffs
         (username, first_name, last_name, office_id)
     VALUES
-        ('anna', 'Anna', 'Nielsen', aalborg_id)
+        ('anni', 'Anna', 'Nielsen', aalborg_id)
     RETURNING it_staff_id INTO anna_id;
 
     INSERT INTO it_staffs
         (username, first_name, last_name, office_id)
     VALUES
-        ('peter', 'Peter', 'Hansen', aalborg_id)
+        ('peha', 'Peter', 'Hansen', aalborg_id)
     RETURNING it_staff_id INTO peter_id;
 
     INSERT INTO it_staffs
         (username, first_name, last_name, office_id)
     VALUES
-        ('sofie', 'Sofie', 'Larsen', aarhus_id);
+        ('sola', 'Sofie', 'Larsen', aarhus_id);
 
 
     -- =========================================
@@ -227,7 +227,7 @@ BEGIN
     VALUES
         (CURRENT_TIMESTAMP - INTERVAL '2 days',
          CURRENT_TIMESTAMP + INTERVAL '5 days',
-         'Demo Borrower A',
+         'maan',
          'Temporary replacement laptop.',
          borrowed_laptop_id)
     RETURNING loan_id INTO current_loan_id;
@@ -241,7 +241,7 @@ BEGIN
     VALUES
         (CURRENT_TIMESTAMP - INTERVAL '10 days',
          CURRENT_TIMESTAMP - INTERVAL '3 days',
-         'Demo Borrower B',
+         'lijo',
          'Laptop for a business trip.',
          overdue_laptop_id)
     RETURNING loan_id INTO overdue_loan_id;
@@ -298,7 +298,7 @@ BEGIN
             laptop_id,
             borrowed_laptop_id,
             current_loan_id,
-            'Demo Borrower A',
+            'maan',
             'Temporary replacement laptop.'
         ),
         (
@@ -309,7 +309,7 @@ BEGIN
             laptop_id,
             overdue_laptop_id,
             overdue_loan_id,
-            'Demo Borrower B',
+            'lijo',
             'Laptop for a business trip.'
         );
 

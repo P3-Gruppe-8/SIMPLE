@@ -3,6 +3,7 @@ package simple.service;
 import java.util.ArrayList;
 import java.util.Optional;
 import simple.domain.dao.LoanableDAO;
+import simple.domain.itemmanagement.Barcodes;
 import simple.domain.itemmanagement.Loanable;
 import simple.domain.itemmanagement.LoanableRegistration;
 
@@ -16,7 +17,7 @@ public class LoanableService {
 
     public Optional<Loanable> getLoanable(String barcode) {
 
-        return dao.findByBarcode(barcode);
+        return dao.findByBarcode(Barcodes.normalize(barcode));
     }
 
     public void create(LoanableRegistration loanableRegistration) {
