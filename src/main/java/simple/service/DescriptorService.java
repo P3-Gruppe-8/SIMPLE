@@ -39,7 +39,7 @@ public class DescriptorService {
         Optional<Descriptor> optionalChangedDescriptor = descriptorRepository.changeQuantity(barcode, officeId, amount);
         if (!optionalChangedDescriptor.isEmpty()) {
 
-            // Convert from optinal to descriptor
+            // Convert from optional to descriptor
             Descriptor changedDescriptor = optionalChangedDescriptor.get();
 
             // Clear stock alert if needed
