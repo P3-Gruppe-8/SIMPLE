@@ -27,10 +27,8 @@ public class LoanableService {
         int expected = 1;
 
         for (Loanable loanable : loanables) {
-            if (loanable.unitNumber() == expected)
-                expected++;
-            else
-                break;
+            if (loanable.unitNumber() == expected) expected++;
+            else break;
         }
 
         dao.create(loanableRegistration, expected);

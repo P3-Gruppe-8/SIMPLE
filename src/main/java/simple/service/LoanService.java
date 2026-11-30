@@ -48,6 +48,4 @@ public class LoanService {
 
         return repo.findAll(officeId);
     }
-
-    
 }
