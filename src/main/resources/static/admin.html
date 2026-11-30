@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>NOWACO SIMPLE Admin</title>
+        <link rel="stylesheet" href="styles.css" />
+        <link rel="icon" href="images/nowaco-logo.png" type="image/png" />
+    </head>
+    <body>
+        <header>
+            <nav class="navbar">
+                <ol>
+                    <li class="navbar-element">
+                        <img src="images/nowaco-logo.png" id="logo" />
+                    </li>
+                    <li class="navbar-element">Admin panel</li>
+                    <li class="navbar-element">
+                        <span id="loggedInAs" class="staff-id"></span>
+                        <button type="button" class="raised red" id="adminLogoutButton">
+                            Log out
+                        </button>
+                    </li>
+                </ol>
+            </nav>
+        </header>
+        <main class="admin">
+            <aside class="admin-menu">
+                <button class="admin-tab active" data-tab="inventoryTab">Inventory overview</button>
+                <button class="admin-tab" data-tab="loansTab">Loans</button>
+                <button class="admin-tab" data-tab="staffTab">Staff</button>
+            </aside>
+            <section class="admin-content invisible" id="loansTab">
+                <h2>Loans</h2>
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Item</th>
+                            <th>Barcode</th>
+                            <th>Borrower</th>
+                            <th>Lent by</th>
+                            <th>Lent</th>
+                            <th>Due</th>
+                            <th>Note</th>
+                        </tr>
+                    </thead>
+                    <tbody id="loanList"></tbody>
+                </table>
+                <p id="loanListEmpty" class="invisible">Nothing is on loan</p>
+            </section>
+            <section class="admin-content invisible" id="staffTab">
+                <h2>Staff</h2>
+                <button type="button" class="raised green" id="addStaffButton">
+                    Add IT staff
+                </button>
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Username</th>
+                            <th>First name</th>
+                            <th>Last name</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="staffList"></tbody>
+                </table>
+                <p id="staffListEmpty" class="invisible">No IT staff yet</p>
+                <dialog id="staffDialog" class="admin-dialog">
+                    <form id="staffForm" method="dialog">
+                        <div class="dialog-body">
+                            <h2 id="staffDialogTitle">Add IT staff</h2>
+                            <div class="form-field">
+                                <label for="staffUsername">Username</label>
+                                <input id="staffUsername" name="username" class="staff-id" required />
+                            </div>
+                            <div class="form-field">
+                                <label for="staffFirstName">First name</label>
+                                <input id="staffFirstName" name="firstName" required />
+                            </div>
+                            <div class="form-field">
+                                <label for="staffLastName">Last name</label>
+                                <input id="staffLastName" name="lastName" required />
+                            </div>
+                        </div>
+                        <div class="dialog-footer">
+                            <button
+                                type="button"
+                                commandfor="staffDialog"
+                                command="close"
+                                class="red raised"
+                            >
+                                <span>Cancel</span>
+                            </button>
+                            <button type="submit" class="green raised">
+                                <span>Save</span>
+                            </button>
+                        </div>
+                    </form>
+                </dialog>
+            </section>
+            <section class="admin-content" id="inventoryTab">
+                <h2>Inventory overview</h2>
+                <button type="button" class="raised green admin-add" id="registerButton">
+                    Register item type
+                </button>
+                <h3>Consumables</h3>
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Item type</th>
+                            <th>Barcode</th>
+                            <th>Quantity</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="consumableList"></tbody>
+                </table>
+                <p id="consumableListEmpty" class="invisible">No consumables yet</p>
+                <h3>Loanables</h3>
+                <button type="button" class="raised green admin-add" id="registerLoanableTypeButton">
+                    Register loanable item type
+                </button>
+                <div id="loanableTypeList" class="loanable-types"></div>
+                <p id="loanableListEmpty" class="invisible">No loanables yet</p>
+                <dialog id="registerDialog" class="admin-dialog">
+                    <form id="registerForm" method="dialog">
+                        <div class="dialog-body">
+                            <h2>Register item type</h2>
+                            <div class="form-field">
+                                <label for="registerName">Name</label>
+                                <input id="registerName" name="name" required />
+                            </div>
+                            <div class="form-field">
+                                <label for="registerBarcode">Barcode</label>
+                                <input
+                                    id="registerBarcode"
+                                    name="barcode"
+                                    autocomplete="off"
+                                    spellcheck="false"
+                                    required
+                                />
+                            </div>
+                            <div class="form-field">
+                                <label for="registerShelf">Shelf</label>
+                                <select id="registerShelf" name="shelf" required>
+                                    <option value="" disabled selected>Choose a shelf...</option>
+                                </select>
+                            </div>
+                            <div class="form-field">
+                                <label for="registerMinQuantity">Minimum quantity</label>
+                                <input
+                                    id="registerMinQuantity"
+                                    name="minQuantity"
+                                    type="number"
+                                    min="0"
+                                    inputmode="numeric"
+                                    class="short-input"
+                                    required
+                                />
+                            </div>
+                        </div>
+                        <div class="dialog-footer">
+                            <button
+                                type="button"
+                                commandfor="registerDialog"
+                                command="close"
+                                class="red raised"
+                            >
+                                <span>Cancel</span>
+                            </button>
+                            <button type="submit" class="green raised">
+                                <span>Register</span>
+                            </button>
+                        </div>
+                    </form>
+                </dialog>
+                <dialog id="registerLoanableTypeDialog" class="admin-dialog">
+                    <form id="registerLoanableTypeForm" method="dialog">
+                        <div class="dialog-body">
+                            <h2>Register loanable item type</h2>
+                            <div class="form-field">
+                                <label for="registerLoanableTypeName">Name</label>
+                                <input id="registerLoanableTypeName" name="name" required />
+                            </div>
+                            <div class="form-field">
+                                <label for="registerLoanableTypeInfoTemplate">Info template</label>
+                                <input
+                                    id="registerLoanableTypeInfoTemplate"
+                                    name="infoTemplate"
+                                    placeholder="e.g. Serial number:"
+                                />
+                                <span class="field-hint">What a new unit's info starts as</span>
+                            </div>
+                        </div>
+                        <div class="dialog-footer">
+                            <button
+                                type="button"
+                                commandfor="registerLoanableTypeDialog"
+                                command="close"
+                                class="red raised"
+                            >
+                                <span>Cancel</span>
+                            </button>
+                            <button type="submit" class="green raised">
+                                <span>Register</span>
+                            </button>
+                        </div>
+                    </form>
+                </dialog>
+                <dialog id="descriptorDialog" class="admin-dialog">
+                    <form id="descriptorForm" method="dialog">
+                        <div class="dialog-body">
+                            <h2>Edit item type</h2>
+                            <div class="form-field">
+                                <label for="descriptorName">Name</label>
+                                <input id="descriptorName" name="name" required />
+                            </div>
+                            <div class="form-field consumable-only">
+                                <label for="descriptorQuantity">Current stock</label>
+                                <input
+                                    id="descriptorQuantity"
+                                    name="quantity"
+                                    type="number"
+                                    min="0"
+                                    inputmode="numeric"
+                                    class="short-input"
+                                    required
+                                />
+                            </div>
+                            <div class="form-field consumable-only">
+                                <label for="descriptorMinQuantity">Minimum quantity</label>
+                                <input
+                                    id="descriptorMinQuantity"
+                                    name="minQuantity"
+                                    type="number"
+                                    min="0"
+                                    inputmode="numeric"
+                                    class="short-input"
+                                    placeholder="—"
+                                />
+                                <span class="field-hint">Leave empty for no stock alert</span>
+                            </div>
+                            <div class="form-field loanable-only">
+                                <label for="descriptorInfoTemplate">Info template</label>
+                                <input
+                                    id="descriptorInfoTemplate"
+                                    name="infoTemplate"
+                                    placeholder="e.g. Serial number:"
+                                />
+                                <span class="field-hint"
+                                    >What a new unit's info starts as. Units that already exist
+                                    keep their info.</span
+                                >
+                            </div>
+                        </div>
+                        <div class="dialog-footer">
+                            <button
+                                type="button"
+                                commandfor="descriptorDialog"
+                                command="close"
+                                class="red raised"
+                            >
+                                <span>Cancel</span>
+                            </button>
+                            <button type="submit" class="green raised">
+                                <span>Save</span>
+                            </button>
+                        </div>
+                    </form>
+                </dialog>
+                <dialog id="loanableDialog" class="admin-dialog">
+                    <form id="loanableForm" method="dialog">
+                        <div class="dialog-body">
+                            <h2 id="loanableDialogTitle">Edit item</h2>
+                            <div class="form-field">
+                                <label for="loanableBarcode">Barcode</label>
+                                <input id="loanableBarcode" name="barcode" required />
+                            </div>
+                            <div class="form-field">
+                                <label for="loanableInfoField">Info</label>
+                                <textarea id="loanableInfoField" name="infoField" rows="3"></textarea>
+                            </div>
+                        </div>
+                        <div class="dialog-footer">
+                            <button
+                                type="button"
+                                commandfor="loanableDialog"
+                                command="close"
+                                class="red raised"
+                            >
+                                <span>Cancel</span>
+                            </button>
+                            <button type="submit" class="green raised">
+                                <span>Save</span>
+                            </button>
+                        </div>
+                    </form>
+                </dialog>
+            </section>
+        </main>
+        <div id="toasts" class="toasts"></div>
+        <template id="toast-template">
+            <button type="button" class="toast raised">
+                <img src="images/check-solid-full.svg" class="toast-icon" />
+                <span class="toast-message"></span>
+                <span class="toast-count"></span>
+            </button>
+        </template>
+        <script type="module" src="js/admin.js"></script>
+    </body>
+</html>

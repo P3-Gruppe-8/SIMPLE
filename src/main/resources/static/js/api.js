@@ -33,6 +33,8 @@ function descriptorPath(barcode) {
     return "descriptors/" + encodeURIComponent(barcode);
 }
 
+// itemType as { name, barcode, shelf, minQuantity } for a consumable,
+// or { name, loanable: true, infoTemplate } for a loanable item type
 export async function registerItemType(itemType) {
     return await send("POST", "descriptors", itemType);
 }
@@ -88,4 +90,73 @@ export async function getOffices() {
 // succeeds if the username belongs to IT staff in the tablet's office, and throws otherwise
 export async function checkStaff(username) {
     return await send("GET", "staff/" + encodeURIComponent(username));
+}
+
+// the office's active loans, as a list of
+// { id, itemType, unitNumber, barcode, borrower, lender, loanTime, agreedReturnDate, note, overdue }
+export async function getAllLoans() {
+    return JSON.parse(await send("GET", "loan-agreements"));
+}
+
+// the office's item types, as a list of { id, loanable, barcode, name, quantity, minQuantity, infoTemplate }.
+export async function getAllItemTypes() {
+    return JSON.parse(await send("GET", "descriptors"));
+}
+
+// `changes` is { name, loanable, quantity, minQuantity, infoTemplate }, with null for fields that don't apply
+export async function editItemType(barcode, changes) {
+    return await send("PUT", descriptorPath(barcode), changes);
+}
+
+function loanableItemTypePath(descriptorId) {
+    return "descriptors/id/" + descriptorId;
+}
+
+export async function editLoanableItemType(descriptorId, changes) {
+    return await send("PUT", loanableItemTypePath(descriptorId), changes);
+}
+
+export async function deleteLoanableItemType(descriptorId) {
+    return await send("DELETE", loanableItemTypePath(descriptorId));
+}
+
+function loanablePath(barcode) {
+    return "loanables/" + encodeURIComponent(barcode);
+}
+
+// the office's loanables, as a list of { barcode, descriptorId, unitNumber, infoField }
+export async function getAllLoanables() {
+    return JSON.parse(await send("GET", "loanables"));
+}
+
+export async function editLoanable(barcode, newBarcode, infoField) {
+    return await send("PUT", loanablePath(barcode), {
+        barcode: newBarcode,
+        infoField: infoField,
+    });
+}
+
+export async function deleteLoanable(barcode) {
+    return await send("DELETE", loanablePath(barcode));
+}
+
+// the office's IT staff, as a list of { username, firstName, lastName }
+export async function getAllStaff() {
+    return JSON.parse(await send("GET", "staff"));
+}
+
+// staff as { username, firstName, lastName }
+export async function registerStaff(staff) {
+    return await send("POST", "staff", staff);
+}
+
+export async function deleteStaff(username) {
+    return await send("DELETE", "staff/" + encodeURIComponent(username));
+}
+
+export async function updateStaff(username, firstName, lastName) {
+    return await send("PUT", "staff/" + encodeURIComponent(username), {
+        firstName: firstName,
+        lastName: lastName,
+    });
 }

@@ -585,7 +585,8 @@ dialog[open] {
 }
 
 .form-field input,
-.form-field select {
+.form-field select,
+.form-field textarea {
     font-family: inherit;
     font-weight: 800;
     font-size: clamp(1rem, 7cqi, 2rem);
@@ -972,6 +973,168 @@ dialog form {
     margin: 0;
     font-family: monospace;
     font-weight: 400;
+}
+
+/* Admin panel */
+main.admin {
+    flex-direction: row;
+}
+
+.admin-menu {
+    display: flex;
+    flex-direction: column;
+    width: 220px;
+    background-color: var(--navy-dark);
+}
+
+.admin-tab {
+    padding: 1rem;
+    border: none;
+    background: transparent;
+    color: var(--blue-gray);
+    font-size: 1.1rem;
+    text-align: left;
+}
+
+.admin-tab.active {
+    background-color: var(--blue);
+    color: var(--white);
+}
+
+.admin-content {
+    flex: 1 1 0;
+    padding: 1rem 2rem;
+    overflow: auto;
+}
+
+#addStaffButton,
+.admin-add {
+    padding: 0.5rem 1.5rem;
+    border-radius: 12px;
+    font-size: 1.1rem;
+    margin-bottom: 1.5rem;
+}
+
+.admin-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 1.1rem;
+}
+
+.admin-table th {
+    text-align: left;
+    border-bottom: 3px solid var(--border);
+}
+
+.admin-table th,
+.admin-table td {
+    padding: 0.75rem;
+}
+
+.admin-table td {
+    border-bottom: 2px solid var(--white-edge);
+}
+
+.admin-content h3 {
+    margin-top: 2rem;
+}
+
+.loanable-types {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.loanable-type {
+    border: 2px solid var(--white-edge);
+    border-radius: 12px;
+}
+
+.loanable-type summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0.75rem;
+    font-size: 1.1rem;
+    cursor: pointer;
+}
+
+.loanable-type summary::before {
+    content: "▸";
+    transition: transform 0.15s;
+}
+
+.loanable-type[open] summary::before {
+    transform: rotate(90deg);
+}
+
+.loanable-type-name {
+    font-weight: 800;
+}
+
+.loanable-type-count {
+    flex: 1;
+    color: var(--text-muted);
+}
+
+.loanable-type .admin-table {
+    border-top: 2px solid var(--white-edge);
+}
+
+.row-actions {
+    display: flex;
+    gap: 12px;
+    justify-content: flex-end;
+}
+
+.row-actions button {
+    padding: 0.4rem 1rem;
+    border-radius: 8px;
+    font-size: 1rem;
+}
+
+.field-hint {
+    color: var(--text-muted);
+}
+
+dialog.admin-dialog {
+    height: fit-content;
+    width: min(36rem, 85vw);
+}
+
+dialog.admin-dialog .dialog-footer button {
+    height: 4rem;
+}
+
+.admin-table tr.overdue {
+    color: var(--red);
+    font-weight: 800;
+}
+
+/* Admin login page */
+main.login {
+    align-items: center;
+    justify-content: center;
+}
+
+.login-form {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    width: min(28rem, 100% - 32px);
+}
+
+.login-form button {
+    padding: 0.75rem;
+    border-radius: 12px;
+    font-size: 1.25rem;
+}
+
+#adminLogoutButton {
+    margin-left: 1rem;
+    padding: 0.4rem 1rem;
+    border-radius: 8px;
+    font-size: 1rem;
 }
 
 .staff-id {
