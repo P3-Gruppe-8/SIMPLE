@@ -17,7 +17,7 @@ WHERE office_deleted IS NULL;
 CREATE TABLE it_staffs (
   it_staff_id SERIAL PRIMARY KEY,
   -- The first digits before @ in the employees work e-mail adress.
-  username VARCHAR(50) NOT NULL,
+  username VARCHAR(50) NOT NULL CONSTRAINT lowercase_username CHECK (username = lower(username)),
   first_name VARCHAR(50) NOT NULL,
   last_name VARCHAR(50) NOT NULL,
   -- Soft delete, null if not deleted
@@ -88,7 +88,7 @@ WHERE descriptor_deleted IS NULL;
 -- The barcodes associated with each descriptor
 CREATE TABLE descriptor_barcodes (
   barcode_id SERIAL PRIMARY KEY,
-  barcode_key VARCHAR(50) NOT NULL,
+  barcode_key VARCHAR(50) NOT NULL CONSTRAINT lowercase_barcode CHECK (barcode_key = lower(barcode_key)),
   descriptor_id INTEGER NOT NULL,
   office_id INTEGER NOT NULL,
    -- Ensures barcodes are unique within each office.
@@ -101,7 +101,7 @@ CREATE TABLE descriptor_barcodes (
 CREATE TABLE loanables (
   loanable_id SERIAL PRIMARY KEY,
   -- Barcode tag identifier used to identify an individual loanable.
-  loanable_barcode VARCHAR(100) NOT NULL,
+  loanable_barcode VARCHAR(100) NOT NULL CONSTRAINT lowercase_loanable_barcode CHECK (loanable_barcode = lower(loanable_barcode)),
   -- "copy number" eg. laptop"3"
   unit_number INTEGER NOT NULL CONSTRAINT positive_unit_number CHECK (unit_number >= 0),
   -- The template from descriptor is filled out when adding loanables
@@ -137,7 +137,7 @@ CREATE TABLE loan_agreements (
   loan_id SERIAL PRIMARY KEY,
   loan_time TIMESTAMPTZ NOT NULL,
   agreed_return_date TIMESTAMPTZ NOT NULL,
-  borrower VARCHAR(50) NOT NULL,
+  borrower VARCHAR(50) NOT NULL CONSTRAINT lowercase_borrower CHECK (borrower = lower(borrower)),
   note VARCHAR(500),
   -- Return date instead of soft delete, null if not deleted
   actual_return_date TIMESTAMPTZ,
@@ -207,7 +207,7 @@ CREATE TABLE log_entries (
   stock_alert_id INTEGER REFERENCES stock_alerts (stock_alert_id) ON DELETE CASCADE,
   loan_alert_id INTEGER REFERENCES loan_alerts (loan_alert_id) ON DELETE CASCADE,
   inactivity_alert_id INTEGER REFERENCES inactivity_alerts (inactivity_alert_id) ON DELETE CASCADE,
-  borrower VARCHAR(50),
+  borrower VARCHAR(50) CONSTRAINT lowercase_log_borrower CHECK (borrower = lower(borrower)),
   info VARCHAR(500)
 );
 
