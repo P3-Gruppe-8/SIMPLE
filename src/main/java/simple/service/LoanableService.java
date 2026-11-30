@@ -23,6 +23,7 @@ public class LoanableService {
 
         ArrayList<Loanable> loanables = dao.findAllByDescriptor(loanableRegistration.descriptorId());
 
+        // finds the lowest unit number that is not in use
         int expected = 1;
 
         for (Loanable loanable : loanables) {
