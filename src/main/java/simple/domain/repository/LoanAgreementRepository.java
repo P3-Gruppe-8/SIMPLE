@@ -18,7 +18,7 @@ public interface LoanAgreementRepository {
 
     public void softDelete(String barcode);
 
-    public void create(LoanAgreementRegistration loanAgreementRegistration, int loanable_id);
+    public void create(LoanAgreementRegistration loanAgreementRegistration, int loanable_id, int lender_id);
 
     public void changeReturnDate(OffsetDateTime newDate, int loanAgreementId);
 
