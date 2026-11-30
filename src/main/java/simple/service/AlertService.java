@@ -18,7 +18,7 @@ public class AlertService {
     }
 
     public AlertOverview getActiveByOfficeId(int officeId) {
-        ArrayList<StockAlert> stockAlerts = stockAlertDAO.getAllActive(officeId);
+        ArrayList<StockAlert> stockAlerts = stockAlertDAO.getAllActiveConsumable(officeId);
         ArrayList<LoanAlert> loanAlerts = loanAlertDAO.getActiveAlerts(officeId);
         return new AlertOverview(stockAlerts, loanAlerts);
     }

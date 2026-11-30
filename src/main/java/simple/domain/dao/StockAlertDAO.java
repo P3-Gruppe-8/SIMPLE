@@ -5,7 +5,7 @@ import simple.domain.alert.StockAlert;
 import simple.domain.itemmanagement.Descriptor;
 
 public interface StockAlertDAO {
-    ArrayList<StockAlert> getAllActive(int officeId);
+    ArrayList<StockAlert> getAllActiveConsumable(int officeId);
 
     void checkAndRaiseNewAlert(Descriptor descriptor);
 

@@ -25,11 +25,13 @@ public class LoanService {
 
     public boolean lend(LoanAgreementRegistration loanAgreementRegistration) {
 
-        Optional<Loanable> loanable = loanableService.getLoanable(loanAgreementRegistration.loanable_barcode());
+        Optional<Loanable> loanable = loanableService.getLoanable(loanAgreementRegistration.loanableBarcode());
 
-        if (loanable.isEmpty()) return false;
+        if (loanable.isEmpty())
+            return false;
 
-        if (loanable.get().deleted() != null) return false;
+        if (loanable.get().deleted() != null)
+            return false;
 
         loanAgreementRepository.create(loanAgreementRegistration, loanable.get().id());
 
@@ -38,8 +40,10 @@ public class LoanService {
 
     public boolean changeDate(OffsetDateTime newDate, int loanAgreementId) {
 
-        if (newDate.isAfter(OffsetDateTime.now())) loanAgreementRepository.changeReturnDate(newDate, loanAgreementId);
-        else return false;
+        if (newDate.isAfter(OffsetDateTime.now()))
+            loanAgreementRepository.changeReturnDate(newDate, loanAgreementId);
+        else
+            return false;
 
         return true;
     }

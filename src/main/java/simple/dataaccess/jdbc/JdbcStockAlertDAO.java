@@ -17,13 +17,14 @@ import simple.domain.itemmanagement.Descriptor;
 public class JdbcStockAlertDAO implements StockAlertDAO {
 
     @Override
-    public ArrayList<StockAlert> getAllActive(int officeId) {
+    public ArrayList<StockAlert> getAllActiveConsumable(int officeId) {
         String sql = """
                 SELECT stock_alerts.*, descriptors.*
                 FROM stock_alerts
                 JOIN descriptors
                   ON stock_alerts.descriptor_id = descriptors.descriptor_id
                 WHERE descriptors.office_id = ?
+                  AND descriptors.is_loanable = FALSE
                   AND descriptors.descriptor_deleted IS NULL
                   AND stock_alerts.stock_alert_deleted IS NULL
                   AND stock_alerts.raised IS NOT NULL

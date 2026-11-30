@@ -22,20 +22,43 @@ public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
                   AND loanables.loanable_barcode = ?
                   AND loanables.loanable_deleted IS NULL
                   AND loan_agreements.actual_return_date IS NULL
+                RETURNING loan_agreements.loan_id
+                """;
+
+        String sqlSoftDeleteLoanAlerts = """
+                UPDATE loan_alerts
+                SET loan_alert_deleted = ?
+                WHERE loan_id = ?
+                  AND loan_alert_deleted IS NULL
                 """;
 
         Databaseconnection db = new Databaseconnection();
 
         try (Connection conn = db.getDbConnection()) {
             conn.setAutoCommit(false);
-            try (PreparedStatement statement = conn.prepareStatement(sql)) {
-                statement.setObject(1, OffsetDateTime.now());
-                statement.setString(2, barcode);
+            try {
+                OffsetDateTime returnedAt = OffsetDateTime.now();
+                int loanId;
 
-                int rowsAffected = statement.executeUpdate();
+                try (PreparedStatement statement = conn.prepareStatement(sql)) {
+                    statement.setObject(1, returnedAt);
+                    statement.setString(2, barcode);
 
-                if (rowsAffected != 1) {
-                    throw new AffectedRowsException("Expected 1 row affected, but was " + rowsAffected);
+                    try (ResultSet result = statement.executeQuery()) {
+                        if (!result.next()) {
+                            throw new AffectedRowsException("Expected 1 row affected, but was 0");
+                        }
+                        loanId = result.getInt("loan_id");
+                        if (result.next()) {
+                            throw new AffectedRowsException("Expected 1 row affected, but more than 1 matched");
+                        }
+                    }
+                }
+
+                try (PreparedStatement statement = conn.prepareStatement(sqlSoftDeleteLoanAlerts)) {
+                    statement.setObject(1, returnedAt);
+                    statement.setInt(2, loanId);
+                    statement.executeUpdate();
                 }
 
                 conn.commit();
@@ -48,31 +71,54 @@ public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
         }
     }
 
-    public void create(LoanAgreementRegistration loanAgreementRegistration, int loanable_id) {
-
-        String sql = """
-                INSERT INTO loan_agreements (loan_time, agreed_return_date, borrower, note, loanable_id)
-                VALUES (?, ?, ?, ?, ?)
-                """;
+    public void create(LoanAgreementRegistration loanAgreementRegistration, int loanableId) {
 
         Databaseconnection db = new Databaseconnection();
 
-        try (Connection conn = db.getDbConnection()) {
-            conn.setAutoCommit(false);
-            try (PreparedStatement statement = conn.prepareStatement(sql)) {
+        try (Connection connection = db.getDbConnection()) {
+            connection.setAutoCommit(false);
+            try {
 
-                statement.setObject(1, OffsetDateTime.now());
-                statement.setObject(2, loanAgreementRegistration.agreed_return_date());
-                statement.setString(3, loanAgreementRegistration.borrower());
-                statement.setString(4, loanAgreementRegistration.note());
-                statement.setInt(5, loanable_id);
-                int rowsAffected = statement.executeUpdate();
-                if (rowsAffected != 1) {
-                    throw new AffectedRowsException("Expected 1 row affected, but was " + rowsAffected);
+                final String SQL = """
+                        INSERT INTO loan_agreements (loan_time, agreed_return_date, borrower, note, loanable_id)
+                        VALUES (?, ?, ?, ?, ?)
+                        RETURNING loan_id
+                        """;
+
+                int loanId;
+
+                try (PreparedStatement statement = connection.prepareStatement(SQL)) {
+                    statement.setObject(1, OffsetDateTime.now());
+                    statement.setObject(2, loanAgreementRegistration.agreedReturnDate());
+                    statement.setString(3, loanAgreementRegistration.borrower());
+                    statement.setString(4, loanAgreementRegistration.note());
+                    statement.setInt(5, loanableId);
+
+                    try (ResultSet result = statement.executeQuery()) {
+                        if (!result.next()) {
+                            throw new AffectedRowsException("Expected 1 loan agreement, but no loan ID was returned");
+                        }
+                        loanId = result.getInt("loan_id");
+                    }
                 }
-                conn.commit();
+
+                final String SQL_ADD_LOAN_ALERT = """
+                        INSERT INTO loan_alerts (urgency, raised, muted, loan_alert_deleted, loan_id)
+                        VALUES ('WARNING', NULL, FALSE, NULL, ?)
+                        """;
+
+                try (PreparedStatement statement = connection.prepareStatement(SQL_ADD_LOAN_ALERT)) {
+                    statement.setInt(1, loanId);
+
+                    int rowsAffected = statement.executeUpdate();
+                    if (rowsAffected != 1) {
+                        throw new AffectedRowsException("Expected 1 row affected, but was " + rowsAffected);
+                    }
+                }
+
+                connection.commit();
             } catch (SQLException | RuntimeException e) {
-                conn.rollback();
+                connection.rollback();
                 throw e;
             }
         } catch (SQLException e) {

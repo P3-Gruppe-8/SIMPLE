@@ -18,7 +18,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
     @Override
     public Optional<Descriptor> changeQuantity(String barcode, int officeId, int delta) {
         Databaseconnection db = new Databaseconnection();
-        Connection conn = db.newConnection(false);
+        Connection connection = db.newConnection(false);
 
         String sql = """
                 UPDATE descriptors
@@ -33,37 +33,37 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                 RETURNING descriptors.*
                 """;
 
-        try (PreparedStatement statement = conn.prepareStatement(sql)) {
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setInt(1, delta);
             statement.setString(2, barcode);
             statement.setInt(3, officeId);
 
             try (ResultSet result = statement.executeQuery()) {
                 if (result.next()) {
-                    db.executeCommit(conn);
-                    db.closeConnection(conn);
+                    db.executeCommit(connection);
+                    db.closeConnection(connection);
                     return Optional.of(DescriptorMap.mapRow(result));
                 } else {
-                    db.executeRollback(conn);
-                    db.closeConnection(conn);
+                    db.executeRollback(connection);
+                    db.closeConnection(connection);
                     return Optional.empty();
                 }
             }
 
         } catch (SQLException e) {
             if ("23514".equals(e.getSQLState())) {
-                db.executeRollback(conn);
-                db.closeConnection(conn);
+                db.executeRollback(connection);
+                db.closeConnection(connection);
                 throw new QuantityException("Not enough in stock", e);
             }
-            db.executeRollback(conn);
-            db.closeConnection(conn);
+            db.executeRollback(connection);
+            db.closeConnection(connection);
             throw new DataAccessException("Failed to change descriptor quantity", e);
         }
     }
 
     @Override
-    public Optional<Descriptor> findByBarcode(String barcode, int office_id) {
+    public Optional<Descriptor> findByBarcode(String barcode, int officeId) {
         Databaseconnection db = new Databaseconnection();
         Connection conn = db.newConnection(true);
 
@@ -78,9 +78,9 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                     AND descriptors.descriptor_deleted IS NULL
                 """;
 
-        try (PreparedStatement statement = conn.prepareStatement(sql); ) {
+        try (PreparedStatement statement = conn.prepareStatement(sql);) {
             statement.setString(1, barcode);
-            statement.setInt(2, office_id);
+            statement.setInt(2, officeId);
             try (ResultSet result = statement.executeQuery()) {
                 Optional<Descriptor> descriptor = Optional.empty();
                 if (result.next()) {
@@ -95,13 +95,13 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
         }
     }
 
-    public boolean softDelete(int descriptor_id, int office_id) {
+    public boolean softDelete(int descriptorId, int officeId) {
         Databaseconnection db = new Databaseconnection();
-        Connection conn = db.newConnection(false);
+        Connection connection = db.newConnection(false);
 
-        String sqlDeleteDescriptor = """
+        String sqlSoftDeleteDescriptor = """
                 UPDATE descriptors
-                SET descriptor_deleted = now()
+                SET descriptor_deleted = ?
                 WHERE descriptor_id = ?
                     AND office_id = ?
                 """;
@@ -112,35 +112,54 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                     AND office_id = ?
                 """;
 
-        try (PreparedStatement deleteDescriptor = conn.prepareStatement(sqlDeleteDescriptor);
-                PreparedStatement deleteBarcodes = conn.prepareStatement(sqlDeleteBarcodes)) {
-            deleteDescriptor.setInt(1, descriptor_id);
-            deleteDescriptor.setInt(2, office_id);
+        String sqlSoftDeleteStockAlerts = """
+                UPDATE stock_alerts
+                SET stock_alert_deleted = ?
+                WHERE descriptor_id = ?
+                    AND stock_alert_deleted IS NULL
+                """;
+
+        try (PreparedStatement deleteDescriptor = connection.prepareStatement(sqlSoftDeleteDescriptor);
+                PreparedStatement deleteBarcodes = connection.prepareStatement(sqlDeleteBarcodes);
+                PreparedStatement deleteStockAlerts = connection.prepareStatement(sqlSoftDeleteStockAlerts)) {
+            deleteDescriptor.setObject(1, OffsetDateTime.now());
+            deleteDescriptor.setInt(2, descriptorId);
+            deleteDescriptor.setInt(3, officeId);
             if (deleteDescriptor.executeUpdate() != 1) {
-                db.executeRollback(conn);
-                db.closeConnection(conn);
+                db.executeRollback(connection);
+                db.closeConnection(connection);
                 throw new AffectedRowsException("Failed to delete descriptor: 0 or more than 1 row affected");
             }
 
-            deleteBarcodes.setInt(1, descriptor_id);
-            deleteBarcodes.setInt(2, office_id);
+            // Each descriptor can have 0 to many barcodes that can be deleted
+            deleteBarcodes.setInt(1, descriptorId);
+            deleteBarcodes.setInt(2, officeId);
             deleteBarcodes.executeUpdate();
 
-            db.executeCommit(conn);
-            db.closeConnection(conn);
+            // Each descriptor only have one stock alert
+            deleteStockAlerts.setObject(1, OffsetDateTime.now());
+            deleteStockAlerts.setInt(2, descriptorId);
+            if (deleteStockAlerts.executeUpdate() != 1) {
+                db.executeRollback(connection);
+                db.closeConnection(connection);
+                throw new AffectedRowsException("Failed to delete stock alert: 0 or more than 1 row affected");
+            }
+
+            db.executeCommit(connection);
+            db.closeConnection(connection);
             return true;
         } catch (SQLException e) {
-            db.executeRollback(conn);
-            db.closeConnection(conn);
+            db.executeRollback(connection);
+            db.closeConnection(connection);
             throw new DataAccessException("Failed to delete descriptor", e);
         }
     }
 
     public boolean createNew(
-            String descriptor_name,
-            boolean is_loanable,
-            String info_field,
-            int office_id,
+            String descriptorName,
+            boolean isLoanable,
+            String infoField,
+            int officeId,
             String barcode,
             String shelfName,
             int minQuantity) {
@@ -156,19 +175,19 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                         RETURNING descriptor_id
                         """;
 
-                int descriptor_id;
+                int descriptorId;
 
                 try (PreparedStatement statement = conn.prepareStatement(sqlCreateDescriptor)) {
-                    statement.setString(1, descriptor_name);
-                    statement.setBoolean(2, is_loanable);
-                    statement.setString(3, info_field);
-                    statement.setInt(4, office_id);
+                    statement.setString(1, descriptorName);
+                    statement.setBoolean(2, isLoanable);
+                    statement.setString(3, infoField);
+                    statement.setInt(4, officeId);
 
                     try (ResultSet rs = statement.executeQuery()) {
                         if (!rs.next()) {
                             throw new SQLException("Unable to create descriptor: No descriptor ID returned");
                         }
-                        descriptor_id = rs.getInt("descriptor_id");
+                        descriptorId = rs.getInt("descriptor_id");
                     }
                 }
 
@@ -180,8 +199,8 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
 
                 try (PreparedStatement statement = conn.prepareStatement(sqlAddBarcode)) {
                     statement.setString(1, barcode);
-                    statement.setInt(2, descriptor_id);
-                    statement.setInt(3, office_id);
+                    statement.setInt(2, descriptorId);
+                    statement.setInt(3, officeId);
 
                     if (statement.executeUpdate() != 1) {
                         throw new SQLException("Unable to create descriptor: Failed to add barcode");
@@ -198,9 +217,9 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                         """;
 
                 try (PreparedStatement statement = conn.prepareStatement(sqlAddShelf)) {
-                    statement.setInt(1, descriptor_id);
+                    statement.setInt(1, descriptorId);
                     statement.setString(2, shelfName);
-                    statement.setInt(3, office_id);
+                    statement.setInt(3, officeId);
 
                     if (statement.executeUpdate() != 1) {
                         db.executeRollback(conn);
@@ -209,14 +228,14 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                 }
 
                 String sqlAddStockAlert = """
-                        INSERT INTO stock_alerts (urgency, raised, muted, min_quantity, descriptor_id)
-                        VALUES ('WARNING', ?, FALSE, ?, ?)
+                        INSERT INTO stock_alerts (urgency, raised, muted, min_quantity, stock_alert_deleted, descriptor_id)
+                        VALUES ('WARNING', ?, FALSE, ?, NULL, ?)
                         """;
 
                 try (PreparedStatement statement = conn.prepareStatement(sqlAddStockAlert)) {
                     statement.setObject(1, OffsetDateTime.now());
                     statement.setInt(2, minQuantity);
-                    statement.setInt(3, descriptor_id);
+                    statement.setInt(3, descriptorId);
 
                     if (statement.executeUpdate() != 1) {
                         throw new SQLException("Unable to create descriptor: Failed to add stock alert");
@@ -238,7 +257,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
         }
     }
 
-    public boolean addBarcode(int descriptor_id, String barcode, int office_id) {
+    public boolean addBarcode(int descriptorId, String barcode, int officeId) {
         Databaseconnection db = new Databaseconnection();
         Connection conn = db.newConnection(false);
 
@@ -246,10 +265,10 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                 INSERT INTO descriptor_barcodes (barcode_key, descriptor_id, office_id)
                 VALUES (?, ?, ?)
                 """;
-        try (PreparedStatement statement = conn.prepareStatement(sql); ) {
+        try (PreparedStatement statement = conn.prepareStatement(sql);) {
             statement.setString(1, barcode);
-            statement.setInt(2, descriptor_id);
-            statement.setInt(3, office_id);
+            statement.setInt(2, descriptorId);
+            statement.setInt(3, officeId);
             if (statement.executeUpdate() == 1) {
                 db.executeCommit(conn);
                 db.closeConnection(conn);

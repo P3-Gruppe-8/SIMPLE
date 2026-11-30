@@ -9,20 +9,20 @@ import simple.domain.itemmanagement.LoanableRegistration;
 
 public class LoanableService {
 
-    LoanableDAO dao;
+    LoanableDAO loanableDao;
 
-    public LoanableService(LoanableDAO dao) {
-        this.dao = dao;
+    public LoanableService(LoanableDAO loanableDao) {
+        this.loanableDao = loanableDao;
     }
 
     public Optional<Loanable> getLoanable(String barcode) {
 
-        return dao.findByBarcode(Barcodes.normalize(barcode));
+        return loanableDao.findByBarcode(Barcodes.normalize(barcode));
     }
 
     public void create(LoanableRegistration loanableRegistration) {
 
-        ArrayList<Loanable> loanables = dao.findAllByDescriptor(loanableRegistration.descriptorId());
+        ArrayList<Loanable> loanables = loanableDao.findAllByDescriptor(loanableRegistration.descriptorId());
 
         // finds the lowest unit number that is not in use
         int expected = 1;
@@ -32,6 +32,6 @@ public class LoanableService {
             else break;
         }
 
-        dao.create(loanableRegistration, expected);
+        loanableDao.create(loanableRegistration, expected);
     }
 }
