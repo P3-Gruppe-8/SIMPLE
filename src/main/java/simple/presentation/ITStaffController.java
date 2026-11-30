@@ -1,9 +1,18 @@
 package simple.presentation;
 
+import static simple.presentation.RequestBody.requireNotBlank;
 import static simple.presentation.RequestHeaders.requireOfficeId;
+import static simple.presentation.RequestHeaders.requireStaffId;
 
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
+import io.javalin.http.NotFoundResponse;
+import java.util.ArrayList;
+import java.util.List;
+import simple.domain.employee.ITStaff;
+import simple.domain.employee.ITStaffRegistration;
+import simple.domain.exception.AffectedRowsException;
+import simple.domain.exception.AlreadyExistsException;
 import simple.service.ITStaffService;
 
 /** Handles the /staff routes. */
@@ -12,6 +21,38 @@ public class ITStaffController {
 
     public ITStaffController(ITStaffService itStaffService) {
         this.itStaffService = itStaffService;
+    }
+
+    public void getAll(Context context) {
+        List<ITStaffDetails> staff = new ArrayList<>();
+        for (ITStaff member : itStaffService.getAll(requireOfficeId(context))) {
+            staff.add(new ITStaffDetails(member.id(), member.userName(), member.firstName(), member.lastName()));
+        }
+        context.json(staff);
+    }
+
+    public void create(Context context) {
+        requireStaffId(context);
+        ITStaffRegistration registration = context.bodyAsClass(ITStaffRegistration.class);
+        requireNotBlank(registration.username(), "username");
+        try {
+            itStaffService.create(registration, requireOfficeId(context));
+        } catch (AlreadyExistsException e) {
+            context.status(HttpStatus.CONFLICT).result(e.getMessage());
+            return;
+        }
+        context.status(HttpStatus.CREATED).result("Added " + registration.username() + " as IT staff");
+    }
+
+    public void delete(Context context) {
+        requireStaffId(context);
+        int id = context.pathParamAsClass("id", Integer.class).get();
+        try {
+            itStaffService.delete(id, requireOfficeId(context));
+        } catch (AffectedRowsException e) {
+            throw new NotFoundResponse("No such IT staff, they may already be deleted");
+        }
+        context.result("Deleted from IT staff");
     }
 
     public void checkExists(Context context) {

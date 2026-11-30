@@ -73,8 +73,15 @@ public class Server {
                 path("/shelves", () -> {
                     get(shelfController::getAll);
                 });
-                path("/staff/{username}", () -> {
-                    get(itStaffController::checkExists);
+                path("/staff", () -> {
+                    get(itStaffController::getAll);
+                    post(itStaffController::create);
+                    path("/{username}", () -> {
+                        get(itStaffController::checkExists);
+                    });
+                    path("/id/{id}", () -> {
+                        delete(itStaffController::delete);
+                    });
                 });
                 path("/offices", () -> {
                     get(officeController::getAll);
