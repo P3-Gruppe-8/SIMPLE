@@ -1,8 +1,6 @@
 package simple.service;
 
 import java.util.Optional;
-
-import simple.domain.alert.AlertOverview;
 import simple.domain.itemmanagement.Descriptor;
 import simple.domain.repository.DescriptorRepository;
 import simple.presentation.ConsumableRegistration;
@@ -21,8 +19,8 @@ public class DescriptorService {
     }
 
     public Optional<Descriptor> writeOff(String barcode, int officeId, int amount) {
-        Optional<Descriptor> optionalChangedDescriptor = descriptorRepository.changeQuantity(barcode, officeId,
-                -amount);
+        Optional<Descriptor> optionalChangedDescriptor =
+                descriptorRepository.changeQuantity(barcode, officeId, -amount);
         if (!optionalChangedDescriptor.isEmpty()) {
 
             // Convert from optional to descriptor
@@ -30,7 +28,6 @@ public class DescriptorService {
 
             // Raise stock alert if needed
             alertService.checkAndRaiseStockAlert(changedDescriptor);
-
         }
         return optionalChangedDescriptor;
     }
@@ -56,8 +53,7 @@ public class DescriptorService {
         return descriptor;
     }
 
-    public void registerConsumable(
-            ConsumableRegistration consumableRegistration, int officeId) {
+    public void registerConsumable(ConsumableRegistration consumableRegistration, int officeId) {
         String descriptorName = consumableRegistration.name();
         Boolean isLoanable = false;
         String infoField = null;
@@ -65,21 +61,12 @@ public class DescriptorService {
         String shelfName = consumableRegistration.shelf();
         int minQuantity = consumableRegistration.minQuantity();
         descriptorRepository.createNew(
-                    descriptorName,
-                    isLoanable,
-                    infoField,
-                    officeId,
-                    barcode,
-                    shelfName,
-                    minQuantity);
+                descriptorName, isLoanable, infoField, officeId, barcode, shelfName, minQuantity);
     }
 
-    public void getItemDetails(String barcode) {
-    }
+    public void getItemDetails(String barcode) {}
 
-    public void removeShelf(String barcode, int shelf_id) {
-    }
+    public void removeShelf(String barcode, int shelf_id) {}
 
-    public void addShelf(String barcode, int shelf_id) {
-    }
+    public void addShelf(String barcode, int shelf_id) {}
 }
