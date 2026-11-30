@@ -14,6 +14,7 @@ import java.util.Optional;
 import simple.domain.exception.AlreadyExistsException;
 import simple.domain.exception.NotFoundException;
 import simple.domain.exception.QuantityException;
+import simple.domain.itemmanagement.ConsumableRegistration;
 import simple.domain.itemmanagement.Descriptor;
 import simple.domain.itemmanagement.Inventory;
 import simple.service.DescriptorService;

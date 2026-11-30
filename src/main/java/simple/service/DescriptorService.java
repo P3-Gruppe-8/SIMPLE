@@ -2,9 +2,9 @@ package simple.service;
 
 import java.util.Optional;
 import simple.domain.itemmanagement.Barcodes;
+import simple.domain.itemmanagement.ConsumableRegistration;
 import simple.domain.itemmanagement.Descriptor;
 import simple.domain.repository.DescriptorRepository;
-import simple.presentation.ConsumableRegistration;
 
 public class DescriptorService {
     private final DescriptorRepository descriptorRepository;
@@ -59,7 +59,7 @@ public class DescriptorService {
         String descriptorName = consumableRegistration.name();
         Boolean isLoanable = false;
         String infoField = null;
-        String barcode = Barcodes.normalize(consumableRegistration.barcode());
+        String barcode = consumableRegistration.barcode();
         String shelfName = consumableRegistration.shelf();
         int minQuantity = consumableRegistration.minQuantity();
         descriptorRepository.createNew(
