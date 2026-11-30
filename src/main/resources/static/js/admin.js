@@ -87,7 +87,7 @@ const staffDialogTitle = document.getElementById("staffDialogTitle");
 const staffForm = document.getElementById("staffForm");
 
 // null when adding
-let editingUsername = null;
+let editingStaffId = null;
 
 async function loadStaff() {
     let staff;
@@ -113,7 +113,7 @@ function createStaffRow(member) {
         createActionsCell(
             createButton("Edit", "raised", () => openStaffDialog(member)),
             createButton("Delete", "raised red", () =>
-                removeStaff(member.username),
+                removeStaff(member),
             ),
         ),
     );
@@ -124,13 +124,13 @@ function openStaffDialog(member) {
     staffForm.reset();
     const fields = staffForm.elements;
     if (member) {
-        editingUsername = member.username;
+        editingStaffId = member.id;
         staffDialogTitle.textContent = "Edit IT staff";
         fields.username.value = member.username;
         fields.firstName.value = member.firstName;
         fields.lastName.value = member.lastName;
     } else {
-        editingUsername = null;
+        editingStaffId = null;
         staffDialogTitle.textContent = "Add IT staff";
     }
     fields.username.disabled = member !== undefined;
@@ -146,7 +146,7 @@ staffForm.addEventListener("submit", async () => {
     const firstName = fields.firstName.value.trim();
     const lastName = fields.lastName.value.trim();
     try {
-        if (editingUsername === null) {
+        if (editingStaffId === null) {
             const staff = {
                 username: fields.username.value.trim(),
                 firstName: firstName,
@@ -154,7 +154,7 @@ staffForm.addEventListener("submit", async () => {
             };
             showToast(await registerStaff(staff));
         } else {
-            showToast(await updateStaff(editingUsername, firstName, lastName));
+            showToast(await updateStaff(editingStaffId, firstName, lastName));
         }
         await loadStaff();
     } catch (error) {
@@ -162,12 +162,12 @@ staffForm.addEventListener("submit", async () => {
     }
 });
 
-async function removeStaff(username) {
-    if (!confirm("Delete " + username.toUpperCase() + " from IT staff?")) {
+async function removeStaff(member) {
+    if (!confirm("Delete " + member.username.toUpperCase() + " from IT staff?")) {
         return;
     }
     try {
-        showToast(await deleteStaff(username));
+        showToast(await deleteStaff(member.id));
         await loadStaff();
     } catch (error) {
         showToast(error.message, true);

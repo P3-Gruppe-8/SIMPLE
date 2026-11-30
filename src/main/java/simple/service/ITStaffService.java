@@ -28,8 +28,8 @@ public class ITStaffService {
         itStaffDAO.create(normalized);
     }
 
-    public void delete(int id) {
-        itStaffDAO.softDelete(id);
+    public void delete(int id, int officeId) {
+        itStaffDAO.softDelete(id, officeId);
     }
 
     public ArrayList<ITStaff> getAll(int officeId) {

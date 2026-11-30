@@ -140,7 +140,7 @@ export async function deleteLoanable(barcode) {
     return await send("DELETE", loanablePath(barcode));
 }
 
-// the office's IT staff, as a list of { username, firstName, lastName }
+// the office's IT staff, as a list of { id, username, firstName, lastName }
 export async function getAllStaff() {
     return JSON.parse(await send("GET", "staff"));
 }
@@ -150,12 +150,12 @@ export async function registerStaff(staff) {
     return await send("POST", "staff", staff);
 }
 
-export async function deleteStaff(username) {
-    return await send("DELETE", "staff/" + encodeURIComponent(username));
+export async function deleteStaff(id) {
+    return await send("DELETE", "staff/id/" + id);
 }
 
-export async function updateStaff(username, firstName, lastName) {
-    return await send("PUT", "staff/" + encodeURIComponent(username), {
+export async function updateStaff(id, firstName, lastName) {
+    return await send("PUT", "staff/id/" + id, {
         firstName: firstName,
         lastName: lastName,
     });

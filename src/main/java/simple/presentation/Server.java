@@ -91,6 +91,8 @@ public class Server {
                     post(itStaffController::create);
                     path("/{username}", () -> {
                         get(itStaffController::checkExists);
+                    });
+                    path("/id/{id}", () -> {
                         put(itStaffController::update);
                         delete(itStaffController::delete);
                     });
