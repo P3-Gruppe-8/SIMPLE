@@ -579,13 +579,13 @@
                         </button>
                     </div>
                     <dialog id="create-loan-dialog">
-                        <form id="create.loan-dialog-form" method="dialog">
+                        <form id="create-loan-dialog-form" method="dialog">
                             <div class="dialog-body">
                                 <h2>New Loan</h2>
 
                                 <div class="form-step" data-step="1">
                                     <div class="form-field">
-                                        <label for="item-id">Item ID</label>
+                                        <label for="create-loan-item-id">Item ID</label>
                                         <div class="barcode-field">
                                             <div class="barcode-buttons">
                                                 <button type="button" class="barcode-scan raised">
@@ -596,22 +596,22 @@
                                                     <img src="images/keyboard-solid-full.svg" class="barcode-manual-icon" />
                                                 </button>
                                             </div>
-                                            <input type="text" id="item-id" class="invisible" required />
+                                            <input type="text" id="create-loan-item-id" class="invisible" required />
                                         </div>
                                     </div>
                                     <div class="form-field">
-                                        <label for="write-off-amount">End User</label>
-                                        <input type="text" id="end-user" placeholder="Input username..." required />
+                                        <label for="create-loan-end-user">End User</label>
+                                        <input type="text" id="create-loan-end-user" placeholder="Input username..." required />
                                     </div>
                                 </div>
                                 <div class="form-step" form-step="2">
-                                    <label>Input Estimated Return Date</label>
                                     <div class="form-field date-picker">
-                                        <input class="date-input" type="date">
+                                        <label for="create-loan-date">Estimated Return Date</label>
+                                        <input class="date-input" type="date" id="create-loan-date">
                                         <div class="date-arrows">
                                             <button type="button" class="date-down-week date-down raised"></button>
                                             <button type="button" class="date-down-day date-down raised"></button>
-                                            <label>Days</label>
+                                            <span>Days</span>
                                             <button type="button" class="date-up-day date-up raised"></button>
                                             <button type="button" class="date-up-week date-up raised"></button>
                                         </div>
@@ -651,7 +651,7 @@
 
                                 <div class="form-step" data-step="1">
                                     <div class="form-field">
-                                        <label for="item-id">Item ID</label>
+                                        <label for="return-loanable-item-id">Item ID</label>
                                         <div class="barcode-field">
                                             <div class="barcode-buttons">
                                                 <button type="button" class="barcode-scan raised">
@@ -662,7 +662,7 @@
                                                     <img src="images/keyboard-solid-full.svg" class="barcode-manual-icon" />
                                                 </button>
                                             </div>
-                                            <input type="text" id="item-id" class="invisible" required />
+                                            <input type="text" id="return-loanable-item-id" class="invisible" required />
                                         </div>
                                     </div>
                                 </div>
@@ -708,8 +708,8 @@
 
                                     <div class="form-step" data-step="1">
                                         <div class="form-field searchable-list">
-                                            <label for="searchable-list">Choose Item Type</label>
-                                            <input type="text" class="input-list-search" id="myInput"
+                                            <label for="register-loanable-search">Choose Item Type</label>
+                                            <input type="text" class="input-list-search" id="register-loanable-search"
                                                 placeholder="Search for item type..." required>
                                             <ul class="search-result">
                                                 <li><a href="#">Lending Laptop</a></li>
@@ -724,7 +724,7 @@
                                             </ul>
                                         </div>
                                         <div class="form-field">
-                                            <label for="item-id">Item ID</label>
+                                            <label for="register-loanable-item-id">Item ID</label>
                                             <div class="barcode-field">
                                                 <div class="barcode-buttons">
                                                     <button type="button" class="barcode-scan raised">
@@ -736,14 +736,14 @@
                                                             class="barcode-manual-icon" />
                                                     </button>
                                                 </div>
-                                                <input type="text" id="item-id" class="invisible" required />
+                                                <input type="text" id="register-loanable-item-id" class="invisible" required />
                                             </div>
                                         </div>
                                     </div>
 
                                     <div class="form-step" form-step="2">
                                         <div class="form-field fillable-list">
-                                            <label for="fillable-list">Provide Information</label>
+                                            <h3>Provide Information</h3>
 
                                             <ul class="search-result">
                                                 <li><a href="#">Serial Number;Colour;Size;Weight(metric-tons);Something;One
@@ -754,8 +754,8 @@
 
                                     <div class="form-step" form-step="3">
                                         <div class="form-field">
-                                            <label for="item-type-shelf">Scan shelf to complete registration</label>
-                                            <select id="item-type-shelf" class="shelf-select" required>
+                                            <label for="register-loanable-shelf">Scan shelf to complete registration</label>
+                                            <select id="register-loanable-shelf" class="shelf-select" required>
                                                 <option value="" disabled selected>
                                                     Loading shelves...
                                                 </option>
@@ -791,8 +791,8 @@
 
                                     <div class="form-step" data-step="1">
                                         <div class="form-field searchable-list">
-                                            <label for="searchable-list">Choose Loan</label>
-                                            <input type="text" class="input-list-search" id="myInput"
+                                            <label for="extend-loan-search">Choose Loan</label>
+                                            <input type="text" class="input-list-search" id="extend-loan-search"
                                                 placeholder="Search for a loan..." required>
                                             <ul class="search-result">
                                                 <li><a href="#">Lending Laptop 1</a></li>
@@ -810,11 +810,12 @@
 
                                     <div class="form-step" form-step="2">
                                         <div class="form-field date-picker">
-                                            <input class="date-input" type="date">
+                                            <label for="extend-loan-date">New Return Date</label>
+                                            <input class="date-input" type="date" id="extend-loan-date">
                                             <div class="date-arrows">
                                                 <button type="button" class="date-down-week date-down raised"></button>
                                                 <button type="button" class="date-down-day date-down raised"></button>
-                                                <label>Days</label>
+                                                <span>Days</span>
                                                 <button type="button" class="date-up-day date-up raised"></button>
                                                 <button type="button" class="date-up-week date-up raised"></button>
                                             </div>
@@ -838,49 +839,6 @@
                                 </div>
                             </form>
                         </dialog>
-                        <dialog id="register-loanable-dialog">
-                            <form id="register-loanable-dialog-form" method="dialog">
-                                <div class="dialog-body">
-                                    <h2>Register Loanable Item</h2>
-                                    <div class="form-field">
-                                        <label for="item-type-name">Item Type Name</label>
-                                        <input type="text" id="item-type-name" />
-                                    </div>
-                                    <div class="form-field">
-                                        <label for="item-id">Item ID</label>
-                                        <div class="barcode-field">
-                                            <div class="barcode-buttons">
-                                                <button type="button" class="barcode-scan raised">
-                                                    <span class="barcode-scan-label">Scan NFC tag</span>
-                                                </button>
-                                                <button type="button" class="barcode-manual raised" title="Manual entry"
-                                                    aria-label="Manual entry">
-                                                    <img src="images/keyboard-solid-full.svg" class="barcode-manual-icon" />
-                                                </button>
-                                            </div>
-                                            <input type="text" id="item-id" class="invisible" />
-                                        </div>
-                                    </div>
-                                    <div class="form-field">
-                                        <label for="item-type-shelf">Shelf</label>
-                                        <select id="item-type-shelf" class="shelf-select" required>
-                                            <option value="" disabled selected>
-                                                Loading shelves...
-                                            </option>
-                                        </select>
-                                    </div>
-                                </div>
-                                <div class="dialog-footer">
-                                    <button type="button" commandfor="register-loanable-dialog" command="close"
-                                        class="red raised">
-                                        <span>Cancel</span>
-                                    </button>
-                                    <button type="submit" class="green raised">
-                                        <span>Apply</span>
-                                    </button>
-                                </div>
-                            </form>
-                        </dialog>
                     </div>
 
                     <div class="button-row height-two-fifths">
@@ -898,8 +856,8 @@
                                     <h2>Delete Loanable Item</h2>
                                     <div class="form-step" data-step="1">
                                         <div class="form-field searchable-list">
-                                            <label for="searchable-list">Choose Loan</label>
-                                            <input type="text" class="input-list-search" id="myInput"
+                                            <label for="delete-loanable-search">Choose Loan</label>
+                                            <input type="text" class="input-list-search" id="delete-loanable-search"
                                                 placeholder="Search for a loan...">
                                             <ul class="search-result">
                                                 <li><a href="#">Lending Laptop 1</a></li>
@@ -914,7 +872,7 @@
                                             </ul>
                                         </div>
                                         <div class="barcode-field">
-                                            <label>Or Scan</label>
+                                            <label for="delete-loanable-item-id">Or Scan</label>
                                             <div class="barcode-buttons">
                                                 <button type="button" class="barcode-scan raised">
                                                     <span class="barcode-scan-label">Scan NFC tag</span>
@@ -924,7 +882,7 @@
                                                     <img src="images/keyboard-solid-full.svg" class="barcode-manual-icon" />
                                                 </button>
                                             </div>
-                                            <input type="text" id="item-id" class="invisible" />
+                                            <input type="text" id="delete-loanable-item-id" class="invisible" />
                                         </div>
                                     </div>
                                 </div>
@@ -958,8 +916,8 @@
                                     <h2>Move Loanable Item</h2>
                                     <div class="form-step" data-step="1">
                                         <div class="form-field searchable-list">
-                                            <label for="searchable-list">Choose Item</label>
-                                            <input type="text" class="input-list-search" id="myInput"
+                                            <label for="move-loanable-search">Choose Item</label>
+                                            <input type="text" class="input-list-search" id="move-loanable-search"
                                                 placeholder="Search for a loan...">
                                             <ul class="search-result">
                                                 <li><a href="#">Lending Laptop 1</a></li>
@@ -974,7 +932,7 @@
                                             </ul>
                                         </div>
                                         <div class="barcode-field">
-                                            <label>Or Scan</label>
+                                            <label for="move-loanable-item-id">Or Scan</label>
                                             <div class="barcode-buttons">
                                                 <button type="button" class="barcode-scan raised">
                                                     <span class="barcode-scan-label">Scan NFC tag</span>
@@ -984,13 +942,13 @@
                                                     <img src="images/keyboard-solid-full.svg" class="barcode-manual-icon" />
                                                 </button>
                                             </div>
-                                            <input type="text" id="item-id" class="invisible" />
+                                            <input type="text" id="move-loanable-item-id" class="invisible" />
                                         </div>
                                     </div>
                                     <div class="form-step" form-step="2">
                                         <div class="form-field">
-                                            <label for="item-type-shelf">Scan new shelf to complete move</label>
-                                            <select id="item-type-shelf" class="shelf-select" required>
+                                            <label for="move-loanable-shelf">Scan new shelf to complete move</label>
+                                            <select id="move-loanable-shelf" class="shelf-select" required>
                                                 <option value="" disabled selected>
                                                     Loading shelves...
                                                 </option>
@@ -1025,8 +983,8 @@
                                     <h2>Loanable Item Details</h2>
                                     <div class="form-step" data-step="1">
                                         <div class="form-field searchable-list">
-                                            <label for="searchable-list">Choose Item</label>
-                                            <input type="text" class="input-list-search" id="myInput"
+                                            <label for="loanable-details-search">Choose Item</label>
+                                            <input type="text" class="input-list-search" id="loanable-details-search"
                                                 placeholder="Search for a loan...">
                                             <ul class="search-result">
                                                 <li><a href="#">Lending Laptop 1</a></li>
@@ -1041,7 +999,7 @@
                                             </ul>
                                         </div>
                                         <div class="barcode-field">
-                                            <label>Or Scan</label>
+                                            <label for="loanable-details-item-id">Or Scan</label>
                                             <div class="barcode-buttons">
                                                 <button type="button" class="barcode-scan raised">
                                                     <span class="barcode-scan-label">Scan NFC tag</span>
@@ -1051,12 +1009,12 @@
                                                     <img src="images/keyboard-solid-full.svg" class="barcode-manual-icon" />
                                                 </button>
                                             </div>
-                                            <input type="text" id="item-id" class="invisible" />
+                                            <input type="text" id="loanable-details-item-id" class="invisible" />
                                         </div>
                                     </div>
                                     <div class="form-step" data-step="2">
                                         <div class="form-field filled-list">
-                                            <h3 for="filled-list">Item info:</h3>
+                                            <h3>Item info:</h3>
 
                                             <ul class="search-result">
                                                 <li><a href="#">Serial Number;Colour;Size;Weight(metric-tons);Something;One

@@ -586,7 +586,8 @@ dialog[open] {
     gap: 8px;
 }
 
-.form-field label {
+.form-field label,
+.filled-field span {
     font-size: clamp(1.1rem, 6cqi, 1.75rem);
 }
 
@@ -1054,7 +1055,7 @@ dialog form {
     align-items: center;
 }
 
-.date-arrows label {
+.date-arrows span {
     font-size: clamp(1.5rem, 8cqi, 2.5rem);
     margin-bottom: 1dvh;
 }

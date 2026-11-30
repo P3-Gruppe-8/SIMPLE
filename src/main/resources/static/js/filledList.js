@@ -13,14 +13,11 @@ export function setUpFilledList(element) {
     const container = document.createElement("div");
     container.className = "filled-fields";
 
-    fields.forEach((fieldName, index) => {
-        const id = `filled-field-${index}`;
-
+    fields.forEach((fieldName) => {
         const wrapper = document.createElement("div");
         wrapper.className = "filled-field";
 
-        const label = document.createElement("label");
-        label.htmlFor = id;
+        const label = document.createElement("span");
         label.textContent = fieldName;
 
         wrapper.append(label);
