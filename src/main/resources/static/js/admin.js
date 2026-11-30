@@ -17,10 +17,12 @@ import {
 } from "./api.js";
 import { showToast } from "./toast.js";
 import { startSession } from "./session.js";
+import { getOfficeId } from "./office.js";
 import { clearAdminLogin, getAdminLogin } from "./adminSession.js";
 
 const staffId = getAdminLogin();
-if (staffId === null) {
+const loggedIn = staffId !== null && getOfficeId() !== null;
+if (!loggedIn) {
     window.location.replace("login.html");
 } else {
     startSession(staffId);
@@ -541,7 +543,7 @@ function formatDate(isoText) {
     });
 }
 
-if (staffId !== null) {
+if (loggedIn) {
     loadInventory();
     loadStaff();
 }
