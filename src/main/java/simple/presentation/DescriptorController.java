@@ -7,6 +7,7 @@ import io.javalin.http.BadRequestResponse;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
 import io.javalin.http.NotFoundResponse;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -14,15 +15,20 @@ import simple.domain.exception.AlreadyExistsException;
 import simple.domain.exception.NotFoundException;
 import simple.domain.exception.QuantityException;
 import simple.domain.itemmanagement.Descriptor;
+import simple.domain.itemmanagement.Inventory;
+import simple.domain.itemmanagement.Loanable;
 import simple.service.DescriptorService;
+import simple.service.InventoryService;
 
 /** Handles the /descriptors routes. */
 public class DescriptorController {
 
     private final DescriptorService descriptorService;
+    private final InventoryService inventoryService;
 
-    public DescriptorController(DescriptorService descriptorService) {
+    public DescriptorController(DescriptorService descriptorService, InventoryService inventoryService) {
         this.descriptorService = descriptorService;
+        this.inventoryService = inventoryService;
     }
 
     private static NotFoundResponse noSuchItemType(String barcode) {
@@ -43,6 +49,24 @@ public class DescriptorController {
             return;
         }
         context.status(HttpStatus.CREATED).result("Registered " + registration.name());
+    }
+
+    public void getAll(Context context) {
+        Inventory inventory = inventoryService.getOverviewByOffice(requireOfficeId(context));
+        List<DescriptorSummary> summaries = new ArrayList<>();
+        for (Descriptor consumable : inventory.consumables()) {
+            summaries.add(new DescriptorSummary(consumable.id(), false, consumable.name(), consumable.quantity()));
+        }
+        // TODO: include loanable descriptors without units
+        int previousId = -1;
+        for (Loanable loanable : inventory.loanables()) {
+            Descriptor descriptor = loanable.descriptor();
+            if (descriptor.id() != previousId) {
+                summaries.add(new DescriptorSummary(descriptor.id(), true, descriptor.name(), null));
+                previousId = descriptor.id();
+            }
+        }
+        context.json(summaries);
     }
 
     public void getOne(Context context) {

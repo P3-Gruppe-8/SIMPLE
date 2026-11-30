@@ -89,3 +89,13 @@ export async function getOffices() {
 export async function checkStaff(username) {
     return await send("GET", "staff/" + encodeURIComponent(username));
 }
+
+// the office's descriptors, as a list of { id, loanable, name, quantity }
+export async function getAllDescriptors() {
+    return JSON.parse(await send("GET", "descriptors"));
+}
+
+// the office's loanables, as a list of { barcode, descriptorId, unitNumber, infoField }
+export async function getAllLoanables() {
+    return JSON.parse(await send("GET", "loanables"));
+}

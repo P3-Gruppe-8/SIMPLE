@@ -3,18 +3,21 @@ package simple;
 import simple.dataaccess.config.Databaseconnection;
 import simple.dataaccess.jdbc.JdbcDescriptorRepository;
 import simple.dataaccess.jdbc.JdbcITStaffDAO;
+import simple.dataaccess.jdbc.JdbcInventory;
 import simple.dataaccess.jdbc.JdbcLoanAlertDAO;
 import simple.dataaccess.jdbc.JdbcOfficeDAO;
 import simple.dataaccess.jdbc.JdbcShelfDAO;
 import simple.dataaccess.jdbc.JdbcStockAlertDAO;
 import simple.presentation.DescriptorController;
 import simple.presentation.ITStaffController;
+import simple.presentation.LoanableController;
 import simple.presentation.OfficeController;
 import simple.presentation.Server;
 import simple.presentation.ShelfController;
 import simple.service.AlertService;
 import simple.service.DescriptorService;
 import simple.service.ITStaffService;
+import simple.service.InventoryService;
 import simple.service.OfficeService;
 import simple.service.ShelfService;
 
@@ -87,13 +90,15 @@ public class Main {
 
         AlertService alertService = new AlertService(new JdbcStockAlertDAO(), new JdbcLoanAlertDAO());
         DescriptorService descriptorService = new DescriptorService(new JdbcDescriptorRepository(), alertService);
+        InventoryService inventoryService = new InventoryService(new JdbcInventory());
         ITStaffService itStaffService = new ITStaffService(new JdbcITStaffDAO());
         OfficeService officeService = new OfficeService(new JdbcOfficeDAO());
         ShelfService shelfService = new ShelfService(new JdbcShelfDAO());
 
         Server.start(
                 port,
-                new DescriptorController(descriptorService),
+                new DescriptorController(descriptorService, inventoryService),
+                new LoanableController(inventoryService),
                 new ITStaffController(itStaffService),
                 new OfficeController(officeService),
                 new ShelfController(shelfService));

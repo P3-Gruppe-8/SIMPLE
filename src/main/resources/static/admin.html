@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>NOWACO SIMPLE Admin</title>
+        <link rel="stylesheet" href="styles.css" />
+        <link rel="icon" href="images/nowaco-logo.png" type="image/png" />
+    </head>
+    <body>
+        <header>
+            <nav class="navbar">
+                <ol>
+                    <li class="navbar-element">
+                        <img src="images/nowaco-logo.png" id="logo" />
+                    </li>
+                    <li class="navbar-element">Admin panel</li>
+                    <li class="navbar-element">
+                        <span id="loggedInAs"></span>
+                        <button type="button" class="raised red" id="adminLogoutButton">
+                            Log out
+                        </button>
+                    </li>
+                </ol>
+            </nav>
+        </header>
+        <main>
+            <section class="admin-content">
+                <h2>Inventory overview</h2>
+                <h3>Consumables</h3>
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Item type</th>
+                            <th>Quantity</th>
+                        </tr>
+                    </thead>
+                    <tbody id="consumableList"></tbody>
+                </table>
+                <p id="consumableListEmpty" class="invisible">No consumables yet</p>
+                <h3>Loanables</h3>
+                <div id="loanableDescriptorList" class="loanable-descriptors"></div>
+                <p id="loanableListEmpty" class="invisible">No loanables yet</p>
+            </section>
+        </main>
+        <div id="toasts" class="toasts"></div>
+        <template id="toast-template">
+            <button type="button" class="toast raised">
+                <img src="images/check-solid-full.svg" class="toast-icon" />
+                <span class="toast-message"></span>
+                <span class="toast-count"></span>
+            </button>
+        </template>
+        <script type="module" src="js/admin.js"></script>
+    </body>
+</html>
