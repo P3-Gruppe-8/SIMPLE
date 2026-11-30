@@ -20,6 +20,8 @@ public class Server {
     public static void start(
             int port,
             DescriptorController descriptorController,
+            LoanableController loanableController,
+            LoanController loanController,
             ITStaffController itStaffController,
             OfficeController officeController,
             ShelfController shelfController) {
@@ -50,9 +52,15 @@ public class Server {
 
             config.routes.apiBuilder(() -> {
                 path("/descriptors", () -> {
+                    get(descriptorController::getAll);
                     post(descriptorController::create);
+                    path("/id/{id}", () -> {
+                        put(descriptorController::edit);
+                        delete(descriptorController::deleteById);
+                    });
                     path("/{barcode}", () -> {
                         get(descriptorController::getOne);
+                        put(descriptorController::edit);
                         post("/restock", descriptorController::restock);
                         post("/write-off", descriptorController::writeOff);
                         delete(descriptorController::delete);
@@ -65,11 +73,27 @@ public class Server {
                         });
                     });
                 });
+                path("/loanables", () -> {
+                    get(loanableController::getAll);
+                    path("/{barcode}", () -> {
+                        put(loanableController::edit);
+                        delete(loanableController::delete);
+                    });
+                });
+                path("/loan-agreements", () -> {
+                    get(loanController::getAll);
+                });
                 path("/shelves", () -> {
                     get(shelfController::getAll);
                 });
-                path("/staff/{username}", () -> {
-                    get(itStaffController::checkExists);
+                path("/staff", () -> {
+                    get(itStaffController::getAll);
+                    post(itStaffController::create);
+                    path("/{username}", () -> {
+                        get(itStaffController::checkExists);
+                        put(itStaffController::update);
+                        delete(itStaffController::delete);
+                    });
                 });
                 path("/offices", () -> {
                     get(officeController::getAll);

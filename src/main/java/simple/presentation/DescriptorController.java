@@ -7,6 +7,7 @@ import io.javalin.http.BadRequestResponse;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
 import io.javalin.http.NotFoundResponse;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -14,15 +15,20 @@ import simple.domain.exception.AlreadyExistsException;
 import simple.domain.exception.NotFoundException;
 import simple.domain.exception.QuantityException;
 import simple.domain.itemmanagement.Descriptor;
+import simple.domain.itemmanagement.Inventory;
+import simple.domain.itemmanagement.Loanable;
 import simple.service.DescriptorService;
+import simple.service.InventoryService;
 
 /** Handles the /descriptors routes. */
 public class DescriptorController {
 
     private final DescriptorService descriptorService;
+    private final InventoryService inventoryService;
 
-    public DescriptorController(DescriptorService descriptorService) {
+    public DescriptorController(DescriptorService descriptorService, InventoryService inventoryService) {
         this.descriptorService = descriptorService;
+        this.inventoryService = inventoryService;
     }
 
     private static NotFoundResponse noSuchItemType(String barcode) {
@@ -31,10 +37,16 @@ public class DescriptorController {
 
     public void create(Context context) {
         requireStaffId(context); // TODO: pass to the service
-        ConsumableRegistration registration = context.bodyAsClass(ConsumableRegistration.class);
-        // the register dialog only registers consumables, and has no info field yet
+        DescriptorRegistration registration = context.bodyAsClass(DescriptorRegistration.class);
+        if (registration.loanable()) {
+            // TODO: call the service
+            context.result("Dummy: " + registration.name() + " was not registered");
+            return;
+        }
+        ConsumableRegistration consumable = new ConsumableRegistration(
+                registration.name(), registration.barcode(), registration.shelf(), registration.minQuantity());
         try {
-            descriptorService.registerConsumable(registration, requireOfficeId(context));
+            descriptorService.registerConsumable(consumable, requireOfficeId(context));
         } catch (NotFoundException e) {
             context.status(HttpStatus.NOT_FOUND).result(e.getMessage());
             return;
@@ -43,6 +55,40 @@ public class DescriptorController {
             return;
         }
         context.status(HttpStatus.CREATED).result("Registered " + registration.name());
+    }
+
+    public void getAll(Context context) {
+        Inventory inventory = inventoryService.getOverviewByOffice(requireOfficeId(context));
+        List<DescriptorSummary> summaries = new ArrayList<>();
+        for (Descriptor consumable : inventory.consumables()) {
+            // TODO: barcode and minimum quantity
+            summaries.add(new DescriptorSummary(
+                    consumable.id(), false, null, consumable.name(), consumable.quantity(), null, null));
+        }
+        // TODO: include loanable item types without units
+        int previousId = -1;
+        for (Loanable loanable : inventory.loanables()) {
+            Descriptor type = loanable.descriptor();
+            if (type.id() != previousId) {
+                summaries.add(
+                        new DescriptorSummary(type.id(), true, null, type.name(), null, null, type.info_template()));
+                previousId = type.id();
+            }
+        }
+        context.json(summaries);
+    }
+
+    // TODO: call the service
+    public void edit(Context context) {
+        requireStaffId(context);
+        DescriptorEdit edit = context.bodyAsClass(DescriptorEdit.class);
+        context.result("Dummy: item type " + edit.name() + " was not saved");
+    }
+
+    // TODO: call the service
+    public void deleteById(Context context) {
+        requireStaffId(context);
+        context.result("Dummy: item type was not deleted");
     }
 
     public void getOne(Context context) {
