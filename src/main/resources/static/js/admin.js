@@ -1,5 +1,22 @@
 import { getAllDescriptors, getAllLoanables } from "./api.js";
 import { showToast } from "./toast.js";
+import { startSession } from "./session.js";
+import { getOfficeId } from "./office.js";
+import { clearAdminLogin, getAdminLogin } from "./adminSession.js";
+
+const staffId = getAdminLogin();
+const loggedIn = staffId !== null && getOfficeId() !== null;
+if (!loggedIn) {
+    window.location.replace("login.html");
+} else {
+    startSession(staffId);
+    document.getElementById("loggedInAs").textContent = staffId;
+}
+
+document.getElementById("adminLogoutButton").addEventListener("click", () => {
+    clearAdminLogin();
+    window.location.replace("login.html");
+});
 
 const consumableList = document.getElementById("consumableList");
 const consumableListEmpty = document.getElementById("consumableListEmpty");
@@ -85,4 +102,6 @@ function createLoanableDescriptor(loanableDescriptor, units) {
     return accordion;
 }
 
-loadInventory();
+if (loggedIn) {
+    loadInventory();
+}

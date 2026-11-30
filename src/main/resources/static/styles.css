@@ -1045,3 +1045,29 @@ dialog form {
 .loanable-descriptor .admin-table {
     border-top: 2px solid var(--white-edge);
 }
+
+#adminLogoutButton {
+    margin-left: 1rem;
+    padding: 0.4rem 1rem;
+    border-radius: 8px;
+    font-size: 1rem;
+}
+
+/* Admin login page */
+main.login {
+    align-items: center;
+    justify-content: center;
+}
+
+.login-form {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    width: min(28rem, 100% - 32px);
+}
+
+.login-form button {
+    padding: 0.75rem;
+    border-radius: 12px;
+    font-size: 1.25rem;
+}
