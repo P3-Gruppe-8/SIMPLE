@@ -973,3 +973,7 @@ dialog form {
     font-family: monospace;
     font-weight: 400;
 }
+
+.staff-id {
+    text-transform: uppercase;
+}
