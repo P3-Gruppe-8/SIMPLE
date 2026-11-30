@@ -90,6 +90,20 @@ export async function checkStaff(username) {
     return await send("GET", "staff/" + encodeURIComponent(username));
 }
 
+// the office's IT staff, as a list of { id, username, firstName, lastName }
+export async function getAllStaff() {
+    return JSON.parse(await send("GET", "staff"));
+}
+
+// staff as { username, firstName, lastName }
+export async function registerStaff(staff) {
+    return await send("POST", "staff", staff);
+}
+
+export async function deleteStaff(id) {
+    return await send("DELETE", "staff/id/" + id);
+}
+
 // the office's descriptors, as a list of { id, loanable, name, quantity }
 export async function getAllDescriptors() {
     return JSON.parse(await send("GET", "descriptors"));

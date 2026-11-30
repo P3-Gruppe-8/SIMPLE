@@ -1,4 +1,10 @@
-import { getAllDescriptors, getAllLoanables } from "./api.js";
+import {
+    deleteStaff,
+    getAllDescriptors,
+    getAllLoanables,
+    getAllStaff,
+    registerStaff,
+} from "./api.js";
 import { showToast } from "./toast.js";
 import { startSession } from "./session.js";
 import { getOfficeId } from "./office.js";
@@ -17,6 +23,18 @@ document.getElementById("adminLogoutButton").addEventListener("click", () => {
     clearAdminLogin();
     window.location.replace("login.html");
 });
+
+const tabs = document.querySelectorAll(".admin-tab");
+for (const tab of tabs) {
+    tab.addEventListener("click", () => {
+        for (const other of tabs) {
+            other.classList.remove("active");
+            document.getElementById(other.dataset.tab).classList.add("invisible");
+        }
+        tab.classList.add("active");
+        document.getElementById(tab.dataset.tab).classList.remove("invisible");
+    });
+}
 
 const consumableList = document.getElementById("consumableList");
 const consumableListEmpty = document.getElementById("consumableListEmpty");
@@ -102,6 +120,75 @@ function createLoanableDescriptor(loanableDescriptor, units) {
     return accordion;
 }
 
+const staffList = document.getElementById("staffList");
+const staffListEmpty = document.getElementById("staffListEmpty");
+const staffDialog = document.getElementById("staffDialog");
+const staffForm = document.getElementById("staffForm");
+
+async function loadStaff() {
+    let staff;
+    try {
+        staff = await getAllStaff();
+    } catch (error) {
+        showToast(error.message, true);
+        return;
+    }
+    staffList.replaceChildren();
+    for (const member of staff) {
+        staffList.append(createStaffRow(member));
+    }
+    staffListEmpty.classList.toggle("invisible", staff.length > 0);
+}
+
+function createStaffRow(member) {
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.className = "raised red";
+    deleteButton.textContent = "Delete";
+    deleteButton.addEventListener("click", () => removeStaff(member));
+
+    const actions = document.createElement("td");
+    actions.className = "row-actions";
+    actions.append(deleteButton);
+
+    const row = createRow(member.username, member.firstName, member.lastName);
+    row.append(actions);
+    return row;
+}
+
+document.getElementById("addStaffButton").addEventListener("click", () => {
+    staffForm.reset();
+    staffDialog.showModal();
+});
+
+staffForm.addEventListener("submit", async () => {
+    const fields = staffForm.elements;
+    const staff = {
+        username: fields.username.value.trim(),
+        firstName: fields.firstName.value.trim(),
+        lastName: fields.lastName.value.trim(),
+    };
+    try {
+        showToast(await registerStaff(staff));
+    } catch (error) {
+        showToast(error.message, true);
+    }
+    await loadStaff();
+});
+
+async function removeStaff(member) {
+    if (!confirm("Delete " + member.username + " from IT staff?")) {
+        return;
+    }
+    try {
+        showToast(await deleteStaff(member.id));
+    } catch (error) {
+        showToast(error.message, true);
+    }
+    await loadStaff();
+}
+
 if (loggedIn) {
     loadInventory();
+    loadStaff();
 }
