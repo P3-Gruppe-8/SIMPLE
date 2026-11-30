@@ -27,8 +27,10 @@ public class LoanableService {
         int expected = 1;
 
         for (Loanable loanable : loanables) {
-            if (loanable.unitNumber() == expected) expected++;
-            else break;
+            if (loanable.unitNumber() == expected)
+                expected++;
+            else
+                break;
         }
 
         dao.create(loanableRegistration, expected);
@@ -38,4 +40,7 @@ public class LoanableService {
         dao.softDelete(loanableId, officeId);
     }
 
+    int getQuantity(int loanableId, int officeId) {
+        return dao.findQuantity(loanableId, officeId);
+    }
 }
