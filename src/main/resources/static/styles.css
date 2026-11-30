@@ -1113,3 +1113,7 @@ main.login {
     border-radius: 12px;
     font-size: 1.25rem;
 }
+
+.staff-id {
+    text-transform: uppercase;
+}

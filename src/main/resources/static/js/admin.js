@@ -152,6 +152,7 @@ function createStaffRow(member) {
     actions.append(deleteButton);
 
     const row = createRow(member.username, member.firstName, member.lastName);
+    row.firstElementChild.className = "staff-id";
     row.append(actions);
     return row;
 }
@@ -177,7 +178,7 @@ staffForm.addEventListener("submit", async () => {
 });
 
 async function removeStaff(member) {
-    if (!confirm("Delete " + member.username + " from IT staff?")) {
+    if (!confirm("Delete " + member.username.toUpperCase() + " from IT staff?")) {
         return;
     }
     try {

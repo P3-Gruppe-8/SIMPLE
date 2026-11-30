@@ -9,6 +9,7 @@ import io.javalin.http.HttpStatus;
 import io.javalin.http.NotFoundResponse;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import simple.domain.employee.ITStaff;
 import simple.domain.employee.ITStaffRegistration;
 import simple.domain.exception.AffectedRowsException;
@@ -41,7 +42,11 @@ public class ITStaffController {
             context.status(HttpStatus.CONFLICT).result(e.getMessage());
             return;
         }
-        context.status(HttpStatus.CREATED).result("Added " + registration.username() + " as IT staff");
+        context.status(HttpStatus.CREATED).result("Added " + displayed(registration.username()) + " as IT staff");
+    }
+
+    private static String displayed(String username) {
+        return username.toUpperCase(Locale.ROOT);
     }
 
     public void delete(Context context) {
@@ -60,7 +65,7 @@ public class ITStaffController {
         if (itStaffService.existsByUsername(username, requireOfficeId(context))) {
             context.result(username);
         } else {
-            context.status(HttpStatus.NOT_FOUND).result("Unknown staff ID " + username);
+            context.status(HttpStatus.NOT_FOUND).result("Unknown staff ID " + displayed(username));
         }
     }
 }
