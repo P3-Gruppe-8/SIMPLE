@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import simple.domain.dao.ITStaffDAO;
 import simple.domain.employee.ITStaff;
 import simple.domain.employee.ITStaffRegistration;
+import simple.domain.employee.Usernames;
 
 public class ITStaffService {
     private final ITStaffDAO itStaffDAO;
@@ -13,7 +14,9 @@ public class ITStaffService {
     }
 
     public boolean existsByUsername(String username, int officeId) {
-        return itStaffDAO.findByUsername(username, officeId).isPresent();
+        return itStaffDAO
+                .findByUsername(Usernames.normalize(username), officeId)
+                .isPresent();
     }
 
     public void create(ITStaffRegistration itStaffRegistration) {

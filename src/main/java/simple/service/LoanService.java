@@ -3,6 +3,7 @@ package simple.service;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Optional;
+import simple.domain.itemmanagement.Barcodes;
 import simple.domain.itemmanagement.Loanable;
 import simple.domain.repository.LoanAgreementRepository;
 import simple.domain.transactionmanagement.LoanAgreement;
@@ -19,7 +20,7 @@ public class LoanService {
     }
 
     public void receive(String barcode) {
-        loanAgreementRepository.softDelete(barcode);
+        loanAgreementRepository.softDelete(Barcodes.normalize(barcode));
     }
 
     public boolean lend(LoanAgreementRegistration loanAgreementRegistration) {
