@@ -44,11 +44,9 @@ public class LoanableService {
         if (!optionalLoanable.isEmpty()) {
 
             int loanableId = optionalLoanable.get().id();
-
             int quantity = getQuantity(loanableId, officeId);
-            alertService.raiseStockAlertIfNeeded(loanableId, quantity);
+            alertService.clearStockAlertIfNeeded(loanableId, quantity, officeId);
         }
-
     }
 
     void softDelete(int loanableId, int officeId) {
@@ -56,7 +54,7 @@ public class LoanableService {
 
         // Check quantity and raise stock alert if quantity is below threshold
         int quantity = getQuantity(loanableId, officeId);
-        alertService.raiseStockAlertIfNeeded(loanableId, quantity);
+        alertService.raiseStockAlertIfNeeded(loanableId, quantity, officeId);
     }
 
     int getQuantity(int loanableId, int officeId) {

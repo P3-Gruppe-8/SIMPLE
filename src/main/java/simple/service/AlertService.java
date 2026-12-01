@@ -33,12 +33,12 @@ public class AlertService {
         stockAlertDAO.clearAlertIfNeeded(descriptor);
     }
 
-    public void raiseStockAlertIfNeeded(int loanableId, int quantityOnShelf) {
-        stockAlertDAO.raiseAlertIfNeeded(loanableId, quantityOnShelf);
+    public void raiseStockAlertIfNeeded(int loanableId, int quantityOnShelf, int officeId) {
+        stockAlertDAO.raiseAlertIfNeeded(loanableId, quantityOnShelf, officeId);
     }
 
-    public void clearStockAlertIfNeeded(int loanableId, int quantityOnShelf) {
-        stockAlertDAO.clearAlertIfNeeded(loanableId, quantityOnShelf);
+    public void clearStockAlertIfNeeded(int loanableId, int quantityOnShelf, int officeId) {
+        stockAlertDAO.clearAlertIfNeeded(loanableId, quantityOnShelf, officeId);
     }
 
     private void requireConsumable(Descriptor descriptor) {

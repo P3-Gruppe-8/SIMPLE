@@ -12,6 +12,6 @@ public interface StockAlertDAO {
     void clearAlertIfNeeded(Descriptor descriptor);
 
     // For loanable descriptors
-    void raiseAlertIfNeeded(int loanableId, int quantityOnShelf);
-    void clearAlertIfNeeded(int loanableId, int quantityOnShelf);
+    void raiseAlertIfNeeded(int loanableId, int quantityOnShelf, int officeId);
+    void clearAlertIfNeeded(int loanableId, int quantityOnShelf, int officeId);
 }

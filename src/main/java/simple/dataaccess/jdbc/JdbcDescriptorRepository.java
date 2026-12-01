@@ -156,7 +156,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
         }
     }
 
-    public boolean createNew(
+    public boolean createNewConsumableDescriptor(
             String descriptorName,
             boolean isLoanable,
             String infoField,
@@ -167,7 +167,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
 
         Databaseconnection db = new Databaseconnection();
 
-        try (Connection conn = db.newConnection(false)) {
+        try (Connection connection = db.newConnection(false)) {
             try {
                 String sqlCreateDescriptor = """
                         INSERT INTO descriptors
@@ -178,7 +178,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
 
                 int descriptorId;
 
-                try (PreparedStatement statement = conn.prepareStatement(sqlCreateDescriptor)) {
+                try (PreparedStatement statement = connection.prepareStatement(sqlCreateDescriptor)) {
                     statement.setString(1, descriptorName);
                     statement.setBoolean(2, isLoanable);
                     statement.setString(3, infoField);
@@ -198,7 +198,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                         VALUES (?, ?, ?)
                         """;
 
-                try (PreparedStatement statement = conn.prepareStatement(sqlAddBarcode)) {
+                try (PreparedStatement statement = connection.prepareStatement(sqlAddBarcode)) {
                     statement.setString(1, barcode);
                     statement.setInt(2, descriptorId);
                     statement.setInt(3, officeId);
@@ -217,13 +217,13 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                           AND shelf_deleted IS NULL
                         """;
 
-                try (PreparedStatement statement = conn.prepareStatement(sqlAddShelf)) {
+                try (PreparedStatement statement = connection.prepareStatement(sqlAddShelf)) {
                     statement.setInt(1, descriptorId);
                     statement.setString(2, shelfName);
                     statement.setInt(3, officeId);
 
                     if (statement.executeUpdate() != 1) {
-                        db.executeRollback(conn);
+                        db.executeRollback(connection);
                         throw new NotFoundException("No shelf named " + shelfName);
                     }
                 }
@@ -233,8 +233,11 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                         VALUES ('WARNING', ?, FALSE, ?, NULL, ?)
                         """;
 
-                try (PreparedStatement statement = conn.prepareStatement(sqlAddStockAlert)) {
-                    statement.setObject(1, OffsetDateTime.now());
+                try (PreparedStatement statement = connection.prepareStatement(sqlAddStockAlert)) {
+
+                    // Clear stock alert if minimum quantity is 0, else raise immediately when
+                    // created
+                    statement.setObject(1, minQuantity > 0 ? OffsetDateTime.now() : null);
                     statement.setInt(2, minQuantity);
                     statement.setInt(3, descriptorId);
 
@@ -243,11 +246,11 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                     }
                 }
 
-                db.executeCommit(conn);
+                db.executeCommit(connection);
                 return true;
 
             } catch (SQLException e) {
-                db.executeRollback(conn);
+                db.executeRollback(connection);
                 if ("23505".equals(e.getSQLState())) {
                     throw new AlreadyExistsException("An item type with this name or barcode already exists", e);
                 }
@@ -260,26 +263,62 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
 
     @Override
     public void createLoanableDescriptor(LoanableDescriptorRegistration registration, int officeId) {
-        String sql = """
-                INSERT INTO descriptors
-                (descriptor_name, is_loanable, info_template, office_id)
-                VALUES (?, TRUE, ?, ?)
-                """;
 
         Databaseconnection db = new Databaseconnection();
 
-        try (Connection conn = db.getDbConnection();
-                PreparedStatement statement = conn.prepareStatement(sql)) {
-            statement.setString(1, registration.name());
-            statement.setString(2, registration.infoTemplate());
-            statement.setInt(3, officeId);
-            statement.executeUpdate();
-        } catch (SQLException e) {
-            // 23505 code for unique constraint broken
-            if ("23505".equals(e.getSQLState())) {
-                throw new AlreadyExistsException("An item type with this name already exists", e);
+        try (Connection connection = db.newConnection(false)) {
+            try {
+                final String SQL_CREATE_DESCRIPTOR = """
+                        INSERT INTO descriptors
+                        (descriptor_name, is_loanable, info_template, office_id)
+                        VALUES (?, TRUE, ?, ?)
+                        RETURNING descriptor_id
+                            """;
+
+                int descriptorId;
+
+                try (PreparedStatement statement = connection.prepareStatement(SQL_CREATE_DESCRIPTOR)) {
+                    statement.setString(1, registration.name());
+                    statement.setString(2, registration.infoTemplate());
+                    statement.setInt(3, officeId);
+
+                    try (ResultSet resultSet = statement.executeQuery()) {
+                        if (!resultSet.next()) {
+                            throw new SQLException("Unable to create loanable descriptor: No descriptor ID returned");
+                        }
+                        descriptorId = resultSet.getInt("descriptor_id");
+                    }
+                }
+
+                final String SQL_ADD_STOCK_ALERT = """
+                        INSERT INTO stock_alerts (urgency, raised, muted, min_quantity, stock_alert_deleted, descriptor_id)
+                        VALUES ('WARNING', ?, FALSE, ?, NULL, ?)
+                        """;
+
+                try (PreparedStatement statement = connection.prepareStatement(SQL_ADD_STOCK_ALERT)) {
+
+                    // Clear stock alert if minimum quantity is 0, else raise immediately when
+                    // created
+                    statement.setObject(1, registration.minQuantity() > 0 ? OffsetDateTime.now() : null);
+                    statement.setInt(2, registration.minQuantity());
+                    statement.setInt(3, descriptorId);
+
+                    if (statement.executeUpdate() != 1) {
+                        throw new SQLException("Unable to create loanable descriptor: Failed to add stock alert");
+                    }
+                }
+
+                db.executeCommit(connection);
+
+            } catch (SQLException e) {
+                db.executeRollback(connection);
+                if ("23505".equals(e.getSQLState())) {
+                    throw new AlreadyExistsException("An item type with this name already exists", e);
+                }
+                throw new DataAccessException("Failed to create loanable descriptor", e);
             }
-            throw new DataAccessException("Failed to create loanable descriptor", e);
+        } catch (SQLException e) {
+            throw new DataAccessException("Unable to create loanable descriptor: Failed to close connection", e);
         }
     }
 

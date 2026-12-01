@@ -252,6 +252,7 @@ BEGIN
     -- =========================================
 
     -- Alert states correspond to seeded quantities.
+    -- One laptop is available and two are on loan, so the laptop alert is raised.
 
     INSERT INTO stock_alerts
         (urgency, raised, muted,
@@ -260,7 +261,8 @@ BEGIN
         ('WARNING', NULL, FALSE, 10, cable_id),
         ('WARNING', CURRENT_TIMESTAMP, FALSE, 5, toner_id),
         ('CRITICAL', CURRENT_TIMESTAMP, FALSE, 4, battery_id),
-        ('WARNING', NULL, FALSE, 5, aarhus_cable_id);
+        ('WARNING', NULL, FALSE, 5, aarhus_cable_id),
+        ('WARNING', CURRENT_TIMESTAMP, FALSE, 2, laptop_id);
 
 
     -- =========================================

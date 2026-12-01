@@ -13,17 +13,32 @@ public class LoanService {
 
     LoanAgreementRepository loanAgreementRepository;
     LoanableService loanableService;
+    AlertService alertService;
 
-    public LoanService(LoanAgreementRepository loanAgreementRepository, LoanableService loanableService) {
+    public LoanService(
+        LoanAgreementRepository loanAgreementRepository, 
+        LoanableService loanableService,
+        AlertService alertService) {
         this.loanAgreementRepository = loanAgreementRepository;
         this.loanableService = loanableService;
+        this.alertService = alertService;
     }
 
-    public void receive(String barcode) {
+    public void receive(String barcode, int officeId) {
         loanAgreementRepository.softDelete(Barcodes.normalize(barcode));
+
+        // Check quantity and clear stock alert if quantity is above threshold
+        Optional<Loanable> optionalLoanable = loanableService.getLoanable(barcode);
+
+        if (!optionalLoanable.isEmpty()) {
+
+            int loanableId = optionalLoanable.get().id();
+            int quantity = loanableService.getQuantity(loanableId, officeId);
+            alertService.clearStockAlertIfNeeded(loanableId, quantity, officeId);
+        }
     }
 
-    public boolean lend(LoanAgreementRegistration loanAgreementRegistration, int lenderId) {
+    public boolean lend(LoanAgreementRegistration loanAgreementRegistration, int lenderId, int officeId) {
 
         Optional<Loanable> loanable = loanableService.getLoanable(loanAgreementRegistration.loanableBarcode());
 
@@ -34,6 +49,16 @@ public class LoanService {
             return false;
 
         loanAgreementRepository.create(loanAgreementRegistration, loanable.get().id(), lenderId);
+
+        // Check quantity and clear stock alert if quantity is above threshold
+        Optional<Loanable> optionalLoanable = loanableService.getLoanable(loanAgreementRegistration.loanableBarcode());
+
+        if (!optionalLoanable.isEmpty()) {
+
+            int loanableId = optionalLoanable.get().id();
+            int quantity = loanableService.getQuantity(loanableId, officeId);
+            alertService.raiseStockAlertIfNeeded(loanableId, quantity, officeId);
+        }
 
         return true;
     }

@@ -35,7 +35,7 @@ public interface DescriptorRepository {
 
     public boolean softDelete(int descriptor_id, int office_id);
 
-    public boolean createNew(
+    public boolean createNewConsumableDescriptor(
             String descriptorName,
             boolean isLoanable,
             String infoField,

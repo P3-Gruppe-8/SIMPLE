@@ -63,7 +63,7 @@ public class DescriptorService {
         String barcode = consumableRegistration.barcode();
         String shelfName = consumableRegistration.shelf();
         int minQuantity = consumableRegistration.minQuantity();
-        descriptorRepository.createNew(
+        descriptorRepository.createNewConsumableDescriptor(
                 descriptorName, isLoanable, infoField, officeId, barcode, shelfName, minQuantity);
     }
 
