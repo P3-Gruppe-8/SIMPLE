@@ -27,9 +27,9 @@ public class JdbcLoanableDAO implements LoanableDAO {
         Databaseconnection db = new Databaseconnection();
 
         try (Connection conn = db.getDbConnection();
-                PreparedStatement statement = conn.prepareStatement(sql); ) {
+                PreparedStatement statement = conn.prepareStatement(sql);) {
             statement.setString(1, barcode);
-            try (ResultSet result = statement.executeQuery(); ) {
+            try (ResultSet result = statement.executeQuery();) {
                 return result.next() ? Optional.of(LoanableMap.mapRow(result)) : Optional.empty();
             }
         } catch (SQLException e) {
@@ -37,13 +37,13 @@ public class JdbcLoanableDAO implements LoanableDAO {
         }
     }
 
-    // Add descriptor så der kan row mappes i loan.
     public ArrayList<Loanable> findAllByDescriptor(int descriptorId) {
         String sql = """
-                SELECT *
+                SELECT loanables.*, descriptors.*
                 FROM loanables
-                WHERE descriptor_id = ?
-                AND loanable_deleted IS NULL
+                JOIN descriptors ON loanables.descriptor_id = descriptors.descriptor_id
+                WHERE loanables.descriptor_id = ?
+                AND loanables.loanable_deleted IS NULL
                 ORDER BY unit_number
                 """;
 
@@ -52,15 +52,15 @@ public class JdbcLoanableDAO implements LoanableDAO {
         ArrayList<Loanable> loanables = new ArrayList<>();
 
         try (Connection conn = db.getDbConnection();
-                PreparedStatement statement = conn.prepareStatement(sql); ) {
+                PreparedStatement statement = conn.prepareStatement(sql);) {
             statement.setInt(1, descriptorId);
-            try (ResultSet result = statement.executeQuery(); ) {
+            try (ResultSet result = statement.executeQuery();) {
                 while (result.next()) {
                     loanables.add(LoanableMap.mapRow(result));
                 }
             }
         } catch (SQLException e) {
-            throw new DataAccessException("Failed to find loanable by desciptor id", e);
+            throw new DataAccessException("Failed to find loanables by descriptor id", e);
         }
 
         return loanables;
