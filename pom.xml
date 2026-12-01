@@ -111,6 +111,31 @@
         </executions>
       </plugin>
       <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-failsafe-plugin</artifactId>
+        <version>3.6.0</version>
+        <configuration>
+          <!-- The default also includes IT*, which matches ITStaff classes. -->
+          <includes>
+            <include>**/*IT.java</include>
+          </includes>
+          <classesDirectory>${project.build.outputDirectory}</classesDirectory>
+          <environmentVariables>
+            <DB_URL>jdbc:postgresql://localhost:54329/simple_test</DB_URL>
+            <DB_USER>test</DB_USER>
+            <DB_PASSWORD>test</DB_PASSWORD>
+          </environmentVariables>
+        </configuration>
+        <executions>
+          <execution>
+            <goals>
+              <goal>integration-test</goal>
+              <goal>verify</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
         <groupId>com.diffplug.spotless</groupId>
         <artifactId>spotless-maven-plugin</artifactId>
         <version>3.11.0</version>

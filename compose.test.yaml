@@ -1,0 +1,17 @@
+name: simple-test
+
+services:
+    postgres-test:
+        image: postgres:16
+        environment:
+            POSTGRES_DB: simple_test
+            POSTGRES_USER: test
+            POSTGRES_PASSWORD: test
+        ports:
+            - "127.0.0.1:54329:5432"
+        tmpfs:
+            - /var/lib/postgresql/data
+        healthcheck:
+            test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "test", "-d", "simple_test"]
+            interval: 1s
+            retries: 30
