@@ -58,11 +58,11 @@ public class DescriptorController {
     }
 
     public void createLoanable(Context context) {
-        requireStaffId(context); // TODO: pass to the service
         LoanableDescriptorRegistration registration = context.bodyAsClass(LoanableDescriptorRegistration.class);
         requireNotBlank(registration.name(), "name");
         try {
-            descriptorService.registerLoanableDescriptor(registration, requireOfficeId(context));
+            descriptorService.registerLoanableDescriptor(
+                    registration, requireOfficeId(context), requireStaffId(context));
         } catch (AlreadyExistsException e) {
             context.status(HttpStatus.CONFLICT).result(e.getMessage());
             return;

@@ -94,8 +94,19 @@ public class DescriptorService {
         JdbcLogEntryDAO.insert(entry);
     }
 
-    public void registerLoanableDescriptor(LoanableDescriptorRegistration registration, int officeId) {
-        descriptorRepository.createLoanableDescriptor(registration, officeId);
+    public void registerLoanableDescriptor(
+            LoanableDescriptorRegistration registration, int officeId, String itStaffUsername) {
+
+        Descriptor descriptor = descriptorRepository.createLoanableDescriptor(registration, officeId);
+
+        // Create log-entry for registering consumable descriptor
+        Optional<ITStaff> itStaff = itStaffService.findByUsername(itStaffUsername, officeId);
+
+        LogEntry entry = new LogEntry(LogEntryType.LOANABLE_DESCRIPTOR_CREATED, officeId)
+                .descriptor(descriptor.id())
+                .itStaff(itStaff.get().id());
+
+        JdbcLogEntryDAO.insert(entry);
     }
 
     public void getItemDetails(String barcode) {}
