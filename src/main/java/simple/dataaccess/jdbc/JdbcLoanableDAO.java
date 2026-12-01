@@ -4,7 +4,7 @@ import java.sql.*;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Optional;
-import simple.dataaccess.config.Databaseconnection;
+import simple.dataaccess.config.DatabaseConnection;
 import simple.dataaccess.jdbc.rowMapping.LoanableMap;
 import simple.domain.dao.LoanableDAO;
 import simple.domain.exception.AffectedRowsException;
@@ -24,7 +24,7 @@ public class JdbcLoanableDAO implements LoanableDAO {
                   AND loanables.loanable_deleted IS NULL
                 """;
 
-        Databaseconnection db = new Databaseconnection();
+        DatabaseConnection db = new DatabaseConnection();
 
         try (Connection conn = db.getDbConnection();
                 PreparedStatement statement = conn.prepareStatement(sql); ) {
@@ -47,7 +47,7 @@ public class JdbcLoanableDAO implements LoanableDAO {
                 ORDER BY unit_number
                 """;
 
-        Databaseconnection db = new Databaseconnection();
+        DatabaseConnection db = new DatabaseConnection();
 
         ArrayList<Loanable> loanables = new ArrayList<>();
 
@@ -72,7 +72,7 @@ public class JdbcLoanableDAO implements LoanableDAO {
                 (loanable_barcode, unit_number, loanable_info_field, descriptor_id, shelf_id)
                 VALUES (?, ?, ?, ?, ?)
                 """;
-        Databaseconnection db = new Databaseconnection();
+        DatabaseConnection db = new DatabaseConnection();
 
         try (Connection conn = db.getDbConnection();
                 PreparedStatement statement = conn.prepareStatement(sql)) {
@@ -110,7 +110,7 @@ public class JdbcLoanableDAO implements LoanableDAO {
                     )
                 """;
 
-        Databaseconnection db = new Databaseconnection();
+        DatabaseConnection db = new DatabaseConnection();
 
         try (Connection conn = db.getDbConnection()) {
             conn.setAutoCommit(false);
@@ -156,7 +156,7 @@ public class JdbcLoanableDAO implements LoanableDAO {
                     )
                 """;
 
-        Databaseconnection databaseConnection = new Databaseconnection();
+        DatabaseConnection databaseConnection = new DatabaseConnection();
 
         try (Connection connection = databaseConnection.getDbConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {

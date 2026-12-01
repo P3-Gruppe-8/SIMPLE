@@ -5,7 +5,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
-import simple.dataaccess.config.Databaseconnection;
+import simple.dataaccess.config.DatabaseConnection;
 import simple.dataaccess.jdbc.rowMapping.LoanAlertMap;
 import simple.domain.alert.LoanAlert;
 import simple.domain.dao.LoanAlertDAO;
@@ -38,7 +38,7 @@ public class JdbcLoanAlertDAO implements LoanAlertDAO {
 
         ArrayList<LoanAlert> loanAlerts = new ArrayList<>();
 
-        try (Connection connection = new Databaseconnection().getDbConnection();
+        try (Connection connection = new DatabaseConnection().getDbConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setInt(1, officeId);
 

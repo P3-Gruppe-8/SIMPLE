@@ -1,6 +1,6 @@
 package simple;
 
-import simple.dataaccess.config.Databaseconnection;
+import simple.dataaccess.config.DatabaseConnection;
 import simple.dataaccess.jdbc.JdbcDescriptorRepository;
 import simple.dataaccess.jdbc.JdbcITStaffDAO;
 import simple.dataaccess.jdbc.JdbcInventory;
@@ -24,7 +24,7 @@ import simple.service.ShelfService;
 public class Main {
     public static void main(String[] args) {
 
-        Databaseconnection db = new Databaseconnection();
+        DatabaseConnection db = new DatabaseConnection();
 
         // Applies pending database migrations before starting the server.
         db.migrate();

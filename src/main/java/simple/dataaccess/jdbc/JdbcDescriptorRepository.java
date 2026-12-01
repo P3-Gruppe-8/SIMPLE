@@ -3,7 +3,7 @@ package simple.dataaccess.jdbc;
 import java.sql.*;
 import java.time.OffsetDateTime;
 import java.util.Optional;
-import simple.dataaccess.config.Databaseconnection;
+import simple.dataaccess.config.DatabaseConnection;
 import simple.dataaccess.jdbc.rowMapping.DescriptorMap;
 import simple.domain.exception.AffectedRowsException;
 import simple.domain.exception.AlreadyExistsException;
@@ -18,7 +18,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
 
     @Override
     public Optional<Descriptor> changeQuantity(String barcode, int officeId, int delta) {
-        Databaseconnection db = new Databaseconnection();
+        DatabaseConnection db = new DatabaseConnection();
         Connection conn = db.newConnection(false);
 
         String sql = """
@@ -65,7 +65,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
 
     @Override
     public Optional<Descriptor> findByBarcode(String barcode, int office_id) {
-        Databaseconnection db = new Databaseconnection();
+        DatabaseConnection db = new DatabaseConnection();
         Connection conn = db.newConnection(true);
 
         String sql = """
@@ -97,7 +97,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
     }
 
     public boolean softDelete(int descriptor_id, int office_id) {
-        Databaseconnection db = new Databaseconnection();
+        DatabaseConnection db = new DatabaseConnection();
         Connection conn = db.newConnection(false);
 
         String sqlDeleteDescriptor = """
@@ -146,7 +146,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
             String shelfName,
             int minQuantity) {
 
-        Databaseconnection db = new Databaseconnection();
+        DatabaseConnection db = new DatabaseConnection();
 
         try (Connection conn = db.newConnection(false)) {
             try {
@@ -247,7 +247,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                 VALUES (?, TRUE, ?, ?)
                 """;
 
-        Databaseconnection db = new Databaseconnection();
+        DatabaseConnection db = new DatabaseConnection();
 
         try (Connection conn = db.getDbConnection();
                 PreparedStatement statement = conn.prepareStatement(sql)) {
@@ -265,7 +265,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
     }
 
     public boolean addBarcode(int descriptor_id, String barcode, int office_id) {
-        Databaseconnection db = new Databaseconnection();
+        DatabaseConnection db = new DatabaseConnection();
         Connection conn = db.newConnection(false);
 
         String sql = """
