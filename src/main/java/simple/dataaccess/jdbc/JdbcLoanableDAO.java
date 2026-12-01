@@ -102,6 +102,12 @@ public class JdbcLoanableDAO implements LoanableDAO {
                     AND loanables.loanable_id = ?
                     AND loanables.loanable_deleted IS NULL
                     AND descriptors.office_id = ?
+                    AND NOT EXISTS (
+                        SELECT 1
+                        FROM loan_agreements
+                        WHERE loan_agreements.loanable_id = loanables.loanable_id
+                            AND loan_agreements.actual_return_date IS NULL
+                    )
                 """;
 
         Databaseconnection db = new Databaseconnection();
