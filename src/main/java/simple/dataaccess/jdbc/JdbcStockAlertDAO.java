@@ -51,7 +51,7 @@ public class JdbcStockAlertDAO implements StockAlertDAO {
 
     // For consumable descriptors
     @Override
-    public void raiseConsumableAlertIfNeeded(Descriptor descriptor) {
+    public void raiseAlertIfNeeded(Descriptor descriptor) {
         String sql = """
                 UPDATE stock_alerts
                 SET raised = ?
@@ -89,7 +89,7 @@ public class JdbcStockAlertDAO implements StockAlertDAO {
 
     // For consumable descriptors
     @Override
-    public void clearConsumableAlertIfNeeded(Descriptor descriptor) {
+    public void clearAlertIfNeeded(Descriptor descriptor) {
 
         String sql = """
                 UPDATE stock_alerts
@@ -125,10 +125,10 @@ public class JdbcStockAlertDAO implements StockAlertDAO {
         }
     }
 
-    // For consumable descriptors
+    // For loanable descriptors
     @Override
-    public void raiseLoanableAlertIfNeeded(Loanable loanable, int quantityOnShelf) {
-        String sql = """
+    public void raiseAlertIfNeeded(int loanableId, int quantityOnShelf) {
+        final String SQL = """
                 UPDATE stock_alerts
                 SET raised = ?
                 FROM descriptors
@@ -143,7 +143,7 @@ public class JdbcStockAlertDAO implements StockAlertDAO {
         Databaseconnection db = new Databaseconnection();
         try (Connection connection = db.getDbConnection()) {
             connection.setAutoCommit(false);
-            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            try (PreparedStatement statement = connection.prepareStatement(SQL)) {
                 statement.setObject(1, OffsetDateTime.now());
                 // statement.setInt(2, descriptor.id());
 
@@ -164,9 +164,9 @@ public class JdbcStockAlertDAO implements StockAlertDAO {
         }
     }
 
-    // For consumable descriptors
+    // For loanable descriptors
     @Override
-    public void clearLoanableAlertIfNeeded(Loanable loanable, int quantityOnShelf) {
+    public void clearAlertIfNeeded(int loanableId, int quantityOnShelf) {
 
         String sql = """
                 UPDATE stock_alerts

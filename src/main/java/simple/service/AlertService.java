@@ -23,11 +23,29 @@ public class AlertService {
         return new AlertOverview(stockAlerts, loanAlerts);
     }
 
-    public void checkAndRaiseStockAlert(Descriptor descriptor) {
-        stockAlertDAO.raiseConsumableAlertIfNeeded(descriptor);
+    public void raiseStockAlertIfNeeded(Descriptor descriptor) {
+        requireConsumable(descriptor);
+        stockAlertDAO.raiseAlertIfNeeded(descriptor);
     }
 
-    public void checkAndClearStockAlert(Descriptor descriptor) {
-        stockAlertDAO.clearConsumableAlertIfNeeded(descriptor);
+    public void clearStockAlertIfNeeded(Descriptor descriptor) {
+        requireConsumable(descriptor);
+        stockAlertDAO.clearAlertIfNeeded(descriptor);
+    }
+
+    public void raiseStockAlertIfNeeded(int loanableId, int quantityOnShelf) {
+        stockAlertDAO.raiseAlertIfNeeded(loanableId, quantityOnShelf);
+    }
+
+    public void clearStockAlertIfNeeded(int loanableId, int quantityOnShelf) {
+        stockAlertDAO.clearAlertIfNeeded(loanableId, quantityOnShelf);
+    }
+
+    private void requireConsumable(Descriptor descriptor) {
+        if (descriptor.is_loanable()) {
+            throw new IllegalArgumentException(
+                    "Expected a consumable descriptor, but descriptor "
+                            + descriptor.id() + " is loanable.");
+        }
     }
 }
