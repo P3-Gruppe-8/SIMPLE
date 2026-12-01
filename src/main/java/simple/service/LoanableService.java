@@ -35,11 +35,11 @@ public class LoanableService {
         dao.create(loanableRegistration, expected);
     }
 
-    void softDelete(int loanableId, int officeId) {
+    public void softDelete(int loanableId, int officeId) {
         dao.softDelete(loanableId, officeId);
     }
 
-    int getQuantity(int loanableId, int officeId) {
+    public int getQuantity(int loanableId, int officeId) {
         return dao.findQuantity(loanableId, officeId);
     }
 }

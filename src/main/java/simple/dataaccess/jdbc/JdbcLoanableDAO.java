@@ -37,13 +37,13 @@ public class JdbcLoanableDAO implements LoanableDAO {
         }
     }
 
-    // Add descriptor så der kan row mappes i loan.
     public ArrayList<Loanable> findAllByDescriptor(int descriptorId) {
         String sql = """
-                SELECT *
+                SELECT loanables.*, descriptors.*
                 FROM loanables
-                WHERE descriptor_id = ?
-                AND loanable_deleted IS NULL
+                JOIN descriptors ON loanables.descriptor_id = descriptors.descriptor_id
+                WHERE loanables.descriptor_id = ?
+                AND loanables.loanable_deleted IS NULL
                 ORDER BY unit_number
                 """;
 
@@ -60,7 +60,7 @@ public class JdbcLoanableDAO implements LoanableDAO {
                 }
             }
         } catch (SQLException e) {
-            throw new DataAccessException("Failed to find loanable by desciptor id", e);
+            throw new DataAccessException("Failed to find loanables by descriptor id", e);
         }
 
         return loanables;
@@ -102,6 +102,12 @@ public class JdbcLoanableDAO implements LoanableDAO {
                     AND loanables.loanable_id = ?
                     AND loanables.loanable_deleted IS NULL
                     AND descriptors.office_id = ?
+                    AND NOT EXISTS (
+                        SELECT 1
+                        FROM loan_agreements
+                        WHERE loan_agreements.loanable_id = loanables.loanable_id
+                            AND loan_agreements.actual_return_date IS NULL
+                    )
                 """;
 
         Databaseconnection db = new Databaseconnection();
