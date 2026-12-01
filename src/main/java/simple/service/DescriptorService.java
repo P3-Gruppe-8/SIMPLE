@@ -73,7 +73,7 @@ public class DescriptorService {
 
     public void getItemDetails(String barcode) {}
 
-    public void removeShelf(String barcode, int shelf_id) {}
+    public void removeShelf(String barcode, int shelfId) {}
 
-    public void addShelf(String barcode, int shelf_id) {}
+    public void addShelf(String barcode, int shelfId) {}
 }

@@ -48,7 +48,7 @@ public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
         }
     }
 
-    public void create(LoanAgreementRegistration loanAgreementRegistration, int loanable_id, int lender_id) {
+    public void create(LoanAgreementRegistration loanAgreementRegistration, int loanableId, int lenderId) {
 
         String sql = """
                 INSERT INTO loan_agreements (loan_time, agreed_return_date, borrower, note, loanable_id, lender_id)
@@ -62,11 +62,11 @@ public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
             try (PreparedStatement statement = conn.prepareStatement(sql)) {
 
                 statement.setObject(1, OffsetDateTime.now());
-                statement.setObject(2, loanAgreementRegistration.agreed_return_date());
+                statement.setObject(2, loanAgreementRegistration.agreedReturnDate());
                 statement.setString(3, loanAgreementRegistration.borrower());
                 statement.setString(4, loanAgreementRegistration.note());
-                statement.setInt(5, loanable_id);
-                statement.setInt(6, lender_id);
+                statement.setInt(5, loanableId);
+                statement.setInt(6, lenderId);
                 int rowsAffected = statement.executeUpdate();
                 if (rowsAffected != 1) {
                     throw new AffectedRowsException("Expected 1 row affected, but was " + rowsAffected);

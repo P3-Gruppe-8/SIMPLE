@@ -25,7 +25,7 @@ public class LoanService {
 
     public boolean lend(LoanAgreementRegistration loanAgreementRegistration, int lenderId) {
 
-        Optional<Loanable> loanable = loanableService.getLoanable(loanAgreementRegistration.loanable_barcode());
+        Optional<Loanable> loanable = loanableService.getLoanable(loanAgreementRegistration.loanableBarcode());
 
         if (loanable.isEmpty()) return false;
 
