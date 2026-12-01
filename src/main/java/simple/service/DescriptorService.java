@@ -2,6 +2,7 @@ package simple.service;
 
 import java.util.Optional;
 import simple.dataaccess.jdbc.JdbcLogEntryDAO;
+import simple.domain.employee.ITStaff;
 import simple.domain.itemmanagement.Barcodes;
 import simple.domain.itemmanagement.ConsumableRegistration;
 import simple.domain.itemmanagement.Descriptor;
@@ -13,10 +14,13 @@ import simple.domain.repository.DescriptorRepository;
 public class DescriptorService {
     private final DescriptorRepository descriptorRepository;
     private final AlertService alertService;
+    private final ITStaffService itStaffService;
 
-    public DescriptorService(DescriptorRepository descriptorRepository, AlertService alertService) {
+    public DescriptorService(
+            DescriptorRepository descriptorRepository, AlertService alertService, ITStaffService itStaffService) {
         this.descriptorRepository = descriptorRepository;
         this.alertService = alertService;
+        this.itStaffService = itStaffService;
     }
 
     public Optional<Descriptor> findByBarcode(String barcode, int officeId) {
@@ -69,15 +73,25 @@ public class DescriptorService {
         return descriptor;
     }
 
-    public void registerConsumable(ConsumableRegistration consumableRegistration, int officeId) {
+    public void registerConsumable(
+            ConsumableRegistration consumableRegistration, int officeId, String itStaffUsername) {
         String descriptorName = consumableRegistration.name();
         Boolean isLoanable = false;
         String infoField = null;
         String barcode = consumableRegistration.barcode();
         String shelfName = consumableRegistration.shelf();
         int minQuantity = consumableRegistration.minQuantity();
-        descriptorRepository.createNew(
+        Descriptor descriptor = descriptorRepository.createNew(
                 descriptorName, isLoanable, infoField, officeId, barcode, shelfName, minQuantity);
+
+        // Create log-entry for registering consumable descriptor
+        Optional<ITStaff> itStaff = itStaffService.findByUsername(itStaffUsername, officeId);
+
+        LogEntry entry = new LogEntry(LogEntryType.CONSUMABLE_DESCRIPTOR_CREATED, officeId)
+                .descriptor(descriptor.id())
+                .itStaff(itStaff.get().id());
+
+        JdbcLogEntryDAO.insert(entry);
     }
 
     public void registerLoanableDescriptor(LoanableDescriptorRegistration registration, int officeId) {
