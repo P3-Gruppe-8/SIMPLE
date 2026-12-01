@@ -56,13 +56,8 @@ public class DescriptorService {
         return descriptor;
     }
 
-    public void registerConsumable(ConsumableRegistration consumableRegistration, int officeId) {
-        String descriptorName = consumableRegistration.name();
-        Boolean isLoanable = false;
-        String infoField = null;
-        String barcode = consumableRegistration.barcode();
-        int minQuantity = consumableRegistration.minQuantity();
-        descriptorRepository.createNew(descriptorName, isLoanable, infoField, officeId, barcode, minQuantity);
+    public void registerConsumable(ConsumableRegistration registration, int officeId) {
+        descriptorRepository.createConsumable(registration, officeId);
     }
 
     public void registerLoanableDescriptor(LoanableDescriptorRegistration registration, int officeId) {

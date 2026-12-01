@@ -9,6 +9,7 @@ import simple.domain.exception.AffectedRowsException;
 import simple.domain.exception.AlreadyExistsException;
 import simple.domain.exception.DataAccessException;
 import simple.domain.exception.QuantityException;
+import simple.domain.itemmanagement.ConsumableRegistration;
 import simple.domain.itemmanagement.Descriptor;
 import simple.domain.itemmanagement.LoanableDescriptorRegistration;
 import simple.domain.repository.DescriptorRepository;
@@ -136,13 +137,8 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
         }
     }
 
-    public boolean createNew(
-            String descriptorName,
-            boolean isLoanable,
-            String infoField,
-            int officeId,
-            String barcode,
-            int minQuantity) {
+    @Override
+    public void createConsumable(ConsumableRegistration registration, int officeId) {
 
         Databaseconnection db = new Databaseconnection();
 
@@ -150,18 +146,16 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
             try {
                 String sqlCreateDescriptor = """
                         INSERT INTO descriptors
-                        (descriptor_name, is_loanable, quantity, descriptor_info_field, office_id)
-                        VALUES (?, ?, 0, ?, ?)
+                        (descriptor_name, is_loanable, quantity, office_id)
+                        VALUES (?, FALSE, 0, ?)
                         RETURNING descriptor_id
                         """;
 
                 int descriptorId;
 
                 try (PreparedStatement statement = conn.prepareStatement(sqlCreateDescriptor)) {
-                    statement.setString(1, descriptorName);
-                    statement.setBoolean(2, isLoanable);
-                    statement.setString(3, infoField);
-                    statement.setInt(4, officeId);
+                    statement.setString(1, registration.name());
+                    statement.setInt(2, officeId);
 
                     try (ResultSet rs = statement.executeQuery()) {
                         if (!rs.next()) {
@@ -178,7 +172,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                         """;
 
                 try (PreparedStatement statement = conn.prepareStatement(sqlAddBarcode)) {
-                    statement.setString(1, barcode);
+                    statement.setString(1, registration.barcode());
                     statement.setInt(2, descriptorId);
                     statement.setInt(3, officeId);
 
@@ -194,7 +188,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
 
                 try (PreparedStatement statement = conn.prepareStatement(sqlAddStockAlert)) {
                     statement.setObject(1, OffsetDateTime.now());
-                    statement.setInt(2, minQuantity);
+                    statement.setInt(2, registration.minQuantity());
                     statement.setInt(3, descriptorId);
 
                     if (statement.executeUpdate() != 1) {
@@ -203,8 +197,6 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                 }
 
                 db.executeCommit(conn);
-                return true;
-
             } catch (SQLException e) {
                 db.executeRollback(conn);
                 if ("23505".equals(e.getSQLState())) {
