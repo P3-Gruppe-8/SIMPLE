@@ -1,12 +1,16 @@
 package simple.presentation;
 
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
 import io.javalin.http.Context;
+import simple.domain.alert.LoanAlert;
 import simple.domain.alert.StockAlert;
 import simple.domain.alert.Urgency;
 import simple.domain.itemmanagement.Descriptor;
+import simple.domain.itemmanagement.Loanable;
+import simple.domain.transactionmanagement.LoanAgreement;
 import simple.service.AlertService;
 
 public class AlertController {
@@ -28,15 +32,22 @@ public class AlertController {
                                         new Descriptor(3, "3D_Fillament", false, 0, "info_fields", "info_templates",
                                                         1)));
 
-        // private static final List<LoanAlert> DUMMY_ALERTS_STOCK_2 = List.of(new
-        // LoanAlert(4, 1, true, false, new LoanAgreement(1, OffsetDateTime.now() )));
+        /*private static final List<LoanAlert> DUMMY_ALERTS_STOCK_2 = List.of(
+                        new LoanAlert(4, Urgency.INFO, true, false,
+                                        new LoanAgreement(1, OffsetDateTime.now(), OffsetDateTime.now(), "lauritz",
+                                                        "note", null,
+                                                        new Loanable(1, "barcode", 1, "Infofield", null,
+                                                                        new Descriptor(3, "3D_Fillament", false, 0,
+                                                                                        "info_fields",
+                                                                                        "info_templates", 1),
+                                                                        1))));*/
 
         // TODO: change when service layer is finished
         public void getDummyAlerts(Context context) {
                 List<Object> DUMMY_ALERTS = new ArrayList<>();
 
                 DUMMY_ALERTS.add(DUMMY_ALERTS_STOCK);
-                // DUMMY_ALERTS.add(DUMMY_ALERTS_STOCK_2);
+                //DUMMY_ALERTS.add(DUMMY_ALERTS_STOCK_2);
 
                 context.json(DUMMY_ALERTS);
         }
