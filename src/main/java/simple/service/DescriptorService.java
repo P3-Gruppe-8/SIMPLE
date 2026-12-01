@@ -1,10 +1,13 @@
 package simple.service;
 
 import java.util.Optional;
+import simple.dataaccess.jdbc.JdbcLogEntryDAO;
 import simple.domain.itemmanagement.Barcodes;
 import simple.domain.itemmanagement.ConsumableRegistration;
 import simple.domain.itemmanagement.Descriptor;
 import simple.domain.itemmanagement.LoanableDescriptorRegistration;
+import simple.domain.logging.LogEntry;
+import simple.domain.logging.LogEntryType;
 import simple.domain.repository.DescriptorRepository;
 
 public class DescriptorService {
@@ -28,6 +31,11 @@ public class DescriptorService {
             // Convert from optional to descriptor
             Descriptor changedDescriptor = optionalChangedDescriptor.get();
 
+            // Create log entry for write-off
+            JdbcLogEntryDAO.insert(new LogEntry(LogEntryType.WRITEOFF, officeId)
+                    .descriptor(changedDescriptor.id())
+                    .quantity(-amount));
+
             // Raise stock alert if needed
             alertService.checkAndRaiseStockAlert(changedDescriptor);
         }
@@ -41,6 +49,11 @@ public class DescriptorService {
 
             // Convert from optional to descriptor
             Descriptor changedDescriptor = optionalChangedDescriptor.get();
+
+            // Create log entry for restock
+            JdbcLogEntryDAO.insert(new LogEntry(LogEntryType.RESTOCK, officeId)
+                    .descriptor(changedDescriptor.id())
+                    .quantity(amount));
 
             // Clear stock alert if needed
             alertService.checkAndClearStockAlert(changedDescriptor);
