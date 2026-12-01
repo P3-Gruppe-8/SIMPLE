@@ -36,10 +36,10 @@ public class LoanableService {
     }
 
     void softDelete(int loanableId, int officeId) {
-        dao.softDelete(loanableId, officeId);
+        loanableDao.softDelete(loanableId, officeId);
     }
 
     int getQuantity(int loanableId, int officeId) {
-        return dao.findQuantity(loanableId, officeId);
+        return loanableDao.findQuantity(loanableId, officeId);
     }
 }
