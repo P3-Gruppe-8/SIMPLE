@@ -2,6 +2,7 @@ import {
     deleteStaff,
     getAllDescriptors,
     getAllLoanables,
+    getAllLoans,
     getAllStaff,
     registerLoanableDescriptor,
     registerStaff,
@@ -220,7 +221,54 @@ async function removeStaff(member) {
     await loadStaff();
 }
 
+const loanList = document.getElementById("loanList");
+const loanListEmpty = document.getElementById("loanListEmpty");
+
+async function loadLoans() {
+    let loans;
+    try {
+        loans = await getAllLoans();
+    } catch (error) {
+        showToast(error.message, true);
+        return;
+    }
+    loans.sort(
+        (a, b) => new Date(a.agreedReturnDate) - new Date(b.agreedReturnDate),
+    );
+    loanList.replaceChildren();
+    for (const loan of loans) {
+        loanList.append(createLoanRow(loan));
+    }
+    loanListEmpty.classList.toggle("invisible", loans.length > 0);
+}
+
+function createLoanRow(loan) {
+    const row = createRow(
+        loan.descriptorName + " #" + loan.unitNumber,
+        loan.barcode,
+        loan.borrower,
+        loan.lender,
+        formatDate(loan.loanTime),
+        formatDate(loan.agreedReturnDate),
+        loan.note ?? "",
+    );
+    row.classList.toggle("overdue", loan.overdue);
+    row.cells[2].className = "staff-id";
+    row.cells[3].className = "staff-id";
+    return row;
+}
+
+// e.g. "27 Nov 2026"
+function formatDate(isoText) {
+    return new Date(isoText).toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+    });
+}
+
 if (loggedIn) {
     loadInventory();
     loadStaff();
+    loadLoans();
 }

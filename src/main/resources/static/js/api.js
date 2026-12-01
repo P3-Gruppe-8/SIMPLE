@@ -118,3 +118,9 @@ export async function getAllDescriptors() {
 export async function getAllLoanables() {
     return JSON.parse(await send("GET", "loanables"));
 }
+
+// the office's active loans, as a list of
+// { id, descriptorName, unitNumber, barcode, borrower, lender, loanTime, agreedReturnDate, note, overdue }
+export async function getAllLoans() {
+    return JSON.parse(await send("GET", "loan-agreements"));
+}

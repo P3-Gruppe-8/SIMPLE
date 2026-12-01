@@ -1099,6 +1099,11 @@ main.admin {
     font-size: 1rem;
 }
 
+.admin-table tr.overdue {
+    color: var(--red);
+    font-weight: 800;
+}
+
 /* Admin login page */
 main.login {
     align-items: center;
