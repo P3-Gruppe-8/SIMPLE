@@ -1,5 +1,6 @@
 package simple.presentation;
 
+import static simple.presentation.RequestBody.requireNotBlank;
 import static simple.presentation.RequestHeaders.requireOfficeId;
 import static simple.presentation.RequestHeaders.requireStaffId;
 
@@ -14,9 +15,10 @@ import java.util.Optional;
 import simple.domain.exception.AlreadyExistsException;
 import simple.domain.exception.NotFoundException;
 import simple.domain.exception.QuantityException;
+import simple.domain.itemmanagement.ConsumableRegistration;
 import simple.domain.itemmanagement.Descriptor;
 import simple.domain.itemmanagement.Inventory;
-import simple.domain.itemmanagement.Loanable;
+import simple.domain.itemmanagement.LoanableDescriptorRegistration;
 import simple.service.DescriptorService;
 import simple.service.InventoryService;
 
@@ -38,6 +40,11 @@ public class DescriptorController {
     public void create(Context context) {
         requireStaffId(context); // TODO: pass to the service
         ConsumableRegistration registration = context.bodyAsClass(ConsumableRegistration.class);
+        requireNotBlank(registration.name(), "name");
+        requireNotBlank(registration.barcode(), "barcode");
+        if (registration.minQuantity() < 0) {
+            throw new BadRequestResponse("The minimum quantity can't be negative");
+        }
         // the register dialog only registers consumables, and has no info field yet
         try {
             descriptorService.registerConsumable(registration, requireOfficeId(context));
@@ -51,20 +58,27 @@ public class DescriptorController {
         context.status(HttpStatus.CREATED).result("Registered " + registration.name());
     }
 
+    public void createLoanable(Context context) {
+        requireStaffId(context); // TODO: pass to the service
+        LoanableDescriptorRegistration registration = context.bodyAsClass(LoanableDescriptorRegistration.class);
+        requireNotBlank(registration.name(), "name");
+        try {
+            descriptorService.registerLoanableDescriptor(registration, requireOfficeId(context));
+        } catch (AlreadyExistsException e) {
+            context.status(HttpStatus.CONFLICT).result(e.getMessage());
+            return;
+        }
+        context.status(HttpStatus.CREATED).result("Registered " + registration.name());
+    }
+
     public void getAll(Context context) {
         Inventory inventory = inventoryService.getOverviewByOffice(requireOfficeId(context));
         List<DescriptorSummary> summaries = new ArrayList<>();
         for (Descriptor consumable : inventory.consumables()) {
             summaries.add(new DescriptorSummary(consumable.id(), false, consumable.name(), consumable.quantity()));
         }
-        // TODO: include loanable descriptors without units
-        int previousId = -1;
-        for (Loanable loanable : inventory.loanables()) {
-            Descriptor descriptor = loanable.descriptor();
-            if (descriptor.id() != previousId) {
-                summaries.add(new DescriptorSummary(descriptor.id(), true, descriptor.name(), null));
-                previousId = descriptor.id();
-            }
+        for (Descriptor descriptor : inventory.loanableDescriptors()) {
+            summaries.add(new DescriptorSummary(descriptor.id(), true, descriptor.name(), null));
         }
         context.json(summaries);
     }

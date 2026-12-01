@@ -975,6 +975,52 @@ dialog form {
 }
 
 /* Admin panel */
+main.admin {
+    flex-direction: row;
+}
+
+.admin-menu {
+    display: flex;
+    flex-direction: column;
+    width: 220px;
+    background-color: var(--navy-dark);
+}
+
+.admin-tab {
+    padding: 1rem;
+    border: none;
+    background: transparent;
+    color: var(--blue-gray);
+    font-size: 1.1rem;
+    text-align: left;
+}
+
+.admin-tab.active {
+    background-color: var(--blue);
+    color: var(--white);
+}
+
+.admin-add {
+    padding: 0.5rem 1.5rem;
+    border-radius: 12px;
+    font-size: 1.1rem;
+    margin-bottom: 1.5rem;
+}
+
+.field-hint {
+    color: var(--text-muted);
+}
+
+.row-actions {
+    text-align: right;
+}
+
+.row-actions button {
+    padding: 0.4rem 1rem;
+    border-radius: 8px;
+    font-size: 1rem;
+}
+
 .admin-content {
     flex: 1 1 0;
     padding: 1rem 2rem;
@@ -1070,4 +1116,8 @@ main.login {
     padding: 0.75rem;
     border-radius: 12px;
     font-size: 1.25rem;
+}
+
+.staff-id {
+    text-transform: uppercase;
 }

@@ -37,6 +37,11 @@ export async function registerItemType(itemType) {
     return await send("POST", "descriptors", itemType);
 }
 
+// descriptor as { name, infoTemplate }
+export async function registerLoanableDescriptor(descriptor) {
+    return await send("POST", "descriptors/loanable", descriptor);
+}
+
 // the item type as { barcode, name, quantity }
 export async function getItemDetails(barcode) {
     return JSON.parse(await send("GET", descriptorPath(barcode)));
@@ -88,6 +93,20 @@ export async function getOffices() {
 // succeeds if the username belongs to IT staff in the tablet's office, and throws otherwise
 export async function checkStaff(username) {
     return await send("GET", "staff/" + encodeURIComponent(username));
+}
+
+// the office's IT staff, as a list of { id, username, firstName, lastName }
+export async function getAllStaff() {
+    return JSON.parse(await send("GET", "staff"));
+}
+
+// staff as { username, firstName, lastName }
+export async function registerStaff(staff) {
+    return await send("POST", "staff", staff);
+}
+
+export async function deleteStaff(id) {
+    return await send("DELETE", "staff/id/" + id);
 }
 
 // the office's descriptors, as a list of { id, loanable, name, quantity }

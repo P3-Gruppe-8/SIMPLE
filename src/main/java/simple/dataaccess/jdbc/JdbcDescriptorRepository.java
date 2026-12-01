@@ -11,6 +11,7 @@ import simple.domain.exception.DataAccessException;
 import simple.domain.exception.NotFoundException;
 import simple.domain.exception.QuantityException;
 import simple.domain.itemmanagement.Descriptor;
+import simple.domain.itemmanagement.LoanableDescriptorRegistration;
 import simple.domain.repository.DescriptorRepository;
 
 public class JdbcDescriptorRepository implements DescriptorRepository {
@@ -254,6 +255,31 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
             }
         } catch (SQLException e) {
             throw new DataAccessException("Unable to create descriptor: Failed to close connection", e);
+        }
+    }
+
+    @Override
+    public void createLoanableDescriptor(LoanableDescriptorRegistration registration, int officeId) {
+        String sql = """
+                INSERT INTO descriptors
+                (descriptor_name, is_loanable, info_template, office_id)
+                VALUES (?, TRUE, ?, ?)
+                """;
+
+        Databaseconnection db = new Databaseconnection();
+
+        try (Connection conn = db.getDbConnection();
+                PreparedStatement statement = conn.prepareStatement(sql)) {
+            statement.setString(1, registration.name());
+            statement.setString(2, registration.infoTemplate());
+            statement.setInt(3, officeId);
+            statement.executeUpdate();
+        } catch (SQLException e) {
+            // 23505 code for unique constraint broken
+            if ("23505".equals(e.getSQLState())) {
+                throw new AlreadyExistsException("An item type with this name already exists", e);
+            }
+            throw new DataAccessException("Failed to create loanable descriptor", e);
         }
     }
 

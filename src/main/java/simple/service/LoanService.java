@@ -23,7 +23,7 @@ public class LoanService {
         loanAgreementRepository.softDelete(Barcodes.normalize(barcode));
     }
 
-    public boolean lend(LoanAgreementRegistration loanAgreementRegistration) {
+    public boolean lend(LoanAgreementRegistration loanAgreementRegistration, int lenderId) {
 
         Optional<Loanable> loanable = loanableService.getLoanable(loanAgreementRegistration.loanableBarcode());
 
@@ -33,7 +33,7 @@ public class LoanService {
         if (loanable.get().deleted() != null)
             return false;
 
-        loanAgreementRepository.create(loanAgreementRegistration, loanable.get().id());
+        loanAgreementRepository.create(loanAgreementRegistration, loanable.get().id(), lenderId);
 
         return true;
     }

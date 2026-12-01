@@ -223,13 +223,13 @@ BEGIN
 
     INSERT INTO loan_agreements
         (loan_time, agreed_return_date,
-         borrower, note, loanable_id)
+         borrower, note, loanable_id, lender_id)
     VALUES
         (CURRENT_TIMESTAMP - INTERVAL '2 days',
          CURRENT_TIMESTAMP + INTERVAL '5 days',
          'maan',
          'Temporary replacement laptop.',
-         borrowed_laptop_id)
+         borrowed_laptop_id, anna_id)
     RETURNING loan_id INTO current_loan_id;
 
     -- Overdue loan: borrowed ten days ago,
@@ -237,13 +237,13 @@ BEGIN
 
     INSERT INTO loan_agreements
         (loan_time, agreed_return_date,
-         borrower, note, loanable_id)
+         borrower, note, loanable_id, lender_id)
     VALUES
         (CURRENT_TIMESTAMP - INTERVAL '10 days',
          CURRENT_TIMESTAMP - INTERVAL '3 days',
          'lijo',
          'Laptop for a business trip.',
-         overdue_laptop_id)
+         overdue_laptop_id, peter_id)
     RETURNING loan_id INTO overdue_loan_id;
 
 

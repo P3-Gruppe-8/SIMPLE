@@ -19,12 +19,12 @@ public class ITStaffService {
                 .isPresent();
     }
 
-    public void create(ITStaffRegistration itStaffRegistration) {
-        itStaffDAO.create(itStaffRegistration);
+    public void create(ITStaffRegistration itStaffRegistration, int officeId) {
+        itStaffDAO.create(itStaffRegistration, officeId);
     }
 
-    public void delete(int id) {
-        itStaffDAO.softDelete(id);
+    public void delete(int id, int officeId) {
+        itStaffDAO.softDelete(id, officeId);
     }
 
     public ArrayList<ITStaff> getAll(int officeId) {

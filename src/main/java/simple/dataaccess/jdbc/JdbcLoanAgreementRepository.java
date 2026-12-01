@@ -71,7 +71,9 @@ public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
         }
     }
 
-    public void create(LoanAgreementRegistration loanAgreementRegistration, int loanableId) {
+
+
+    public void create(LoanAgreementRegistration loanAgreementRegistration, int loanableId, int lenderId) {
 
         Databaseconnection db = new Databaseconnection();
 
@@ -80,8 +82,8 @@ public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
             try {
 
                 final String SQL_CREATE_LOAN_AGREEMENT = """
-                        INSERT INTO loan_agreements (loan_time, agreed_return_date, borrower, note, loanable_id)
-                        VALUES (?, ?, ?, ?, ?)
+                    INSERT INTO loan_agreements (loan_time, agreed_return_date, borrower, note, loanable_id, lender_id)
+                    VALUES (?, ?, ?, ?, ?, ?)
                         RETURNING loan_id
                         """;
 
@@ -93,6 +95,7 @@ public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
                     statement.setString(3, loanAgreementRegistration.borrower());
                     statement.setString(4, loanAgreementRegistration.note());
                     statement.setInt(5, loanableId);
+                    statement.setInt(6, lenderId);
 
                     try (ResultSet result = statement.executeQuery()) {
                         if (!result.next()) {
@@ -164,10 +167,11 @@ public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
         ArrayList<LoanAgreement> loanAgreements = new ArrayList<LoanAgreement>();
 
         String sql = """
-                SELECT loan_agreements.*, loanables.*, descriptors.*
+                SELECT loan_agreements.*, loanables.*, descriptors.*, it_staffs.username AS lender
                 FROM loan_agreements
                 JOIN loanables ON loan_agreements.loanable_id = loanables.loanable_id
                 JOIN descriptors ON loanables.descriptor_id = descriptors.descriptor_id
+                JOIN it_staffs ON loan_agreements.lender_id = it_staffs.it_staff_id
                 WHERE loan_agreements.actual_return_date IS NULL
                 AND descriptors.office_id = ?
                 """;
