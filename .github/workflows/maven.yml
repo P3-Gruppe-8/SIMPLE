@@ -24,5 +24,7 @@ jobs:
                   java-version: "25"
                   distribution: "temurin"
                   cache: maven
+            - name: Start the test database
+              run: docker compose -f compose.test.yaml up -d --wait
             - name: Build with Maven
               run: ./mvnw -B clean verify
