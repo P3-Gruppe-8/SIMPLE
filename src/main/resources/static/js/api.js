@@ -63,28 +63,6 @@ export async function writeOff(barcode, amount) {
     });
 }
 
-// the item type's possible shelves, as a list of shelf names
-export async function getItemTypeLocations(barcode) {
-    return JSON.parse(await send("GET", descriptorPath(barcode) + "/shelves"));
-}
-
-// replaces the item type's possible shelves with `shelves`, a list of shelf names
-export async function setItemTypeLocations(barcode, shelves) {
-    return await send("PUT", descriptorPath(barcode) + "/shelves", shelves);
-}
-
-export async function addItemTypeLocation(barcode, shelf) {
-    return await send(
-        "PUT",
-        descriptorPath(barcode) + "/shelves/" + encodeURIComponent(shelf),
-    );
-}
-
-// the office's shelves, as a list of shelf names
-export async function getShelves() {
-    return JSON.parse(await send("GET", "shelves"));
-}
-
 // the offices as a list of { id, name }
 export async function getOffices() {
     return JSON.parse(await send("GET", "offices"));
