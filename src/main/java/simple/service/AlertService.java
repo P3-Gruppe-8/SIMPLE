@@ -18,16 +18,16 @@ public class AlertService {
     }
 
     public AlertOverview getActiveByOfficeId(int officeId) {
-        ArrayList<StockAlert> stockAlerts = stockAlertDAO.getAllActiveConsumable(officeId);
+        ArrayList<StockAlert> stockAlerts = stockAlertDAO.getAllActive(officeId);
         ArrayList<LoanAlert> loanAlerts = loanAlertDAO.getActiveAlerts(officeId);
         return new AlertOverview(stockAlerts, loanAlerts);
     }
 
     public void checkAndRaiseStockAlert(Descriptor descriptor) {
-        stockAlertDAO.checkAndRaiseNewAlert(descriptor);
+        stockAlertDAO.raiseConsumableAlertIfNeeded(descriptor);
     }
 
     public void checkAndClearStockAlert(Descriptor descriptor) {
-        stockAlertDAO.checkAndClearAlert(descriptor);
+        stockAlertDAO.clearConsumableAlertIfNeeded(descriptor);
     }
 }

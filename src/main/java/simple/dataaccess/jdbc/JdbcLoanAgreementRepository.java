@@ -14,34 +14,27 @@ import simple.domain.transactionmanagement.LoanAgreementRegistration;
 public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
     public void softDelete(String barcode) {
 
-        String sql = """
-                UPDATE loan_agreements
-                SET actual_return_date = ?
-                FROM loanables
-                WHERE loan_agreements.loanable_id = loanables.loanable_id
-                  AND loanables.loanable_barcode = ?
-                  AND loanables.loanable_deleted IS NULL
-                  AND loan_agreements.actual_return_date IS NULL
-                RETURNING loan_agreements.loan_id
-                """;
-
-        String sqlSoftDeleteLoanAlerts = """
-                UPDATE loan_alerts
-                SET loan_alert_deleted = ?
-                WHERE loan_id = ?
-                  AND loan_alert_deleted IS NULL
-                """;
-
         Databaseconnection db = new Databaseconnection();
 
-        try (Connection conn = db.getDbConnection()) {
-            conn.setAutoCommit(false);
+        try (Connection connection = db.getDbConnection()) {
+            connection.setAutoCommit(false);
             try {
-                OffsetDateTime returnedAt = OffsetDateTime.now();
+                OffsetDateTime timeReturned = OffsetDateTime.now();
                 int loanId;
 
-                try (PreparedStatement statement = conn.prepareStatement(sql)) {
-                    statement.setObject(1, returnedAt);
+                final String SQL_SOFT_DELETE_LOAN_AGREEMENT = """
+                        UPDATE loan_agreements
+                        SET actual_return_date = ?
+                        FROM loanables
+                        WHERE loan_agreements.loanable_id = loanables.loanable_id
+                          AND loanables.loanable_barcode = ?
+                          AND loanables.loanable_deleted IS NULL
+                          AND loan_agreements.actual_return_date IS NULL
+                        RETURNING loan_agreements.loan_id
+                        """;
+
+                try (PreparedStatement statement = connection.prepareStatement(SQL_SOFT_DELETE_LOAN_AGREEMENT)) {
+                    statement.setObject(1, timeReturned);
                     statement.setString(2, barcode);
 
                     try (ResultSet result = statement.executeQuery()) {
@@ -55,19 +48,26 @@ public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
                     }
                 }
 
-                try (PreparedStatement statement = conn.prepareStatement(sqlSoftDeleteLoanAlerts)) {
-                    statement.setObject(1, returnedAt);
+                final String SQL_SOFT_DELETE_LOAN_ALERTS = """
+                        UPDATE loan_alerts
+                        SET loan_alert_deleted = ?
+                        WHERE loan_id = ?
+                          AND loan_alert_deleted IS NULL
+                        """;
+
+                try (PreparedStatement statement = connection.prepareStatement(SQL_SOFT_DELETE_LOAN_ALERTS)) {
+                    statement.setObject(1, timeReturned);
                     statement.setInt(2, loanId);
                     statement.executeUpdate();
                 }
 
-                conn.commit();
+                connection.commit();
             } catch (SQLException | RuntimeException e) {
-                conn.rollback();
+                connection.rollback();
                 throw e;
             }
         } catch (SQLException e) {
-            throw new DataAccessException("Failed to change return date", e);
+            throw new DataAccessException("Failed to delete loan agreement", e);
         }
     }
 
@@ -79,7 +79,7 @@ public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
             connection.setAutoCommit(false);
             try {
 
-                final String SQL = """
+                final String SQL_CREATE_LOAN_AGREEMENT = """
                         INSERT INTO loan_agreements (loan_time, agreed_return_date, borrower, note, loanable_id)
                         VALUES (?, ?, ?, ?, ?)
                         RETURNING loan_id
@@ -87,7 +87,7 @@ public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
 
                 int loanId;
 
-                try (PreparedStatement statement = connection.prepareStatement(SQL)) {
+                try (PreparedStatement statement = connection.prepareStatement(SQL_CREATE_LOAN_AGREEMENT)) {
                     statement.setObject(1, OffsetDateTime.now());
                     statement.setObject(2, loanAgreementRegistration.agreedReturnDate());
                     statement.setString(3, loanAgreementRegistration.borrower());
