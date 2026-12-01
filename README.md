@@ -36,6 +36,16 @@ Test:
 .\mvnw.cmd test
 ```
 
+## Integration tests
+
+`test` only runs the unit tests. The integration tests (classes ending in `IT`) run with `verify`
+and need the test database, which is separate from the development database:
+
+```bash
+docker compose -f compose.test.yaml up -d --wait
+./mvnw verify
+```
+
 ## Troubleshooting
 
 Scanning does nothing: browser extensions with keyboard shortcuts (e.g. Vimium) can stop the
