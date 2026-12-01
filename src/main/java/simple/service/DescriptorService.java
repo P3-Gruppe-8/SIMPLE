@@ -108,7 +108,7 @@ public class DescriptorService {
 
         Descriptor descriptor = descriptorRepository.createLoanableDescriptor(registration, officeId);
 
-        // Create log-entry for registering consumable descriptor
+        // Create log-entry for registering loanable descriptor
         Optional<ITStaff> itStaff = itStaffService.findByUsername(itStaffUsername, officeId);
 
         LogEntry entry = new LogEntry(LogEntryType.LOANABLE_DESCRIPTOR_CREATED, officeId)
