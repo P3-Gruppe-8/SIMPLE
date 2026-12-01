@@ -61,10 +61,8 @@ public class DescriptorService {
         Boolean isLoanable = false;
         String infoField = null;
         String barcode = consumableRegistration.barcode();
-        String shelfName = consumableRegistration.shelf();
         int minQuantity = consumableRegistration.minQuantity();
-        descriptorRepository.createNew(
-                descriptorName, isLoanable, infoField, officeId, barcode, shelfName, minQuantity);
+        descriptorRepository.createNew(descriptorName, isLoanable, infoField, officeId, barcode, minQuantity);
     }
 
     public void registerLoanableDescriptor(LoanableDescriptorRegistration registration, int officeId) {
@@ -72,8 +70,4 @@ public class DescriptorService {
     }
 
     public void getItemDetails(String barcode) {}
-
-    public void removeShelf(String barcode, int shelfId) {}
-
-    public void addShelf(String barcode, int shelfId) {}
 }

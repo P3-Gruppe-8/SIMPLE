@@ -10,8 +10,6 @@ public interface DescriptorRepository {
     /*
      * public Optional<Descriptor> findById(int id);
      *
-     * public List<Shelf> findPossibleShelves(int descriptorId);
-     *
      * public Optional<Descriptor> findByName(String name);
      *
      * public List<Descriptor> findAll();
@@ -36,13 +34,7 @@ public interface DescriptorRepository {
     public boolean softDelete(int descriptorId, int officeId);
 
     public boolean createNew(
-            String descriptorName,
-            boolean isLoanable,
-            String infoField,
-            int officeId,
-            String barcode,
-            String shelfName,
-            int minQuantity);
+            String descriptorName, boolean isLoanable, String infoField, int officeId, String barcode, int minQuantity);
 
     public void createLoanableDescriptor(LoanableDescriptorRegistration registration, int officeId);
 }

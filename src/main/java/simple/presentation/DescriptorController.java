@@ -10,10 +10,8 @@ import io.javalin.http.HttpStatus;
 import io.javalin.http.NotFoundResponse;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import simple.domain.exception.AlreadyExistsException;
-import simple.domain.exception.NotFoundException;
 import simple.domain.exception.QuantityException;
 import simple.domain.itemmanagement.ConsumableRegistration;
 import simple.domain.itemmanagement.Descriptor;
@@ -48,9 +46,6 @@ public class DescriptorController {
         // the register dialog only registers consumables, and has no info field yet
         try {
             descriptorService.registerConsumable(registration, requireOfficeId(context));
-        } catch (NotFoundException e) {
-            context.status(HttpStatus.NOT_FOUND).result(e.getMessage());
-            return;
         } catch (AlreadyExistsException e) {
             context.status(HttpStatus.CONFLICT).result(e.getMessage());
             return;
@@ -133,39 +128,5 @@ public class DescriptorController {
             }
             context.status(HttpStatus.CONFLICT).result("Not enough " + name + " in stock");
         }
-    }
-
-    // TODO: replace when shelves come from the database
-    private static final Map<String, List<String>> DUMMY_POSSIBLE_SHELVES = Map.of(
-            "5056784902424", List.of("a1", "a2", "Kælderrum ved serverrummet, øverste hylde"),
-            "5060337502290", List.of("b1"),
-            "5741000142899", List.of("c1", "c2", "c3"));
-
-    public void getPossibleShelves(Context context) {
-        String barcode = context.pathParam("barcode");
-        // TODO: descriptorService.getPossibleShelves(barcode)
-        descriptorService.findByBarcode(barcode, requireOfficeId(context)).orElseThrow(() -> noSuchItemType(barcode));
-        context.json(DUMMY_POSSIBLE_SHELVES.getOrDefault(barcode, List.of()));
-    }
-
-    // replaces the whole possible shelves list
-    public void setPossibleShelves(Context context) {
-        requireStaffId(context);
-        String barcode = context.pathParam("barcode");
-        String[] shelves = context.bodyAsClass(String[].class);
-        // TODO: descriptorService.setPossibleShelves(barcode, shelves), in one database
-        // transaction
-        Descriptor descriptor = descriptorService
-                .findByBarcode(barcode, requireOfficeId(context))
-                .orElseThrow(() -> noSuchItemType(barcode));
-        context.result("Updated the possible shelves of " + descriptor.name());
-    }
-
-    // adds one shelf to a descriptor's possible shelves list
-    public void addShelf(Context context) {
-        String barcode = context.pathParam("barcode");
-        String shelf = context.pathParam("shelf");
-        // TODO: descriptorService.addShelf(barcode, shelf)
-        context.result("Added shelf " + shelf + " to " + barcode);
     }
 }

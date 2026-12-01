@@ -8,7 +8,6 @@ import simple.dataaccess.jdbc.rowMapping.DescriptorMap;
 import simple.domain.exception.AffectedRowsException;
 import simple.domain.exception.AlreadyExistsException;
 import simple.domain.exception.DataAccessException;
-import simple.domain.exception.NotFoundException;
 import simple.domain.exception.QuantityException;
 import simple.domain.itemmanagement.Descriptor;
 import simple.domain.itemmanagement.LoanableDescriptorRegistration;
@@ -143,7 +142,6 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
             String infoField,
             int officeId,
             String barcode,
-            String shelfName,
             int minQuantity) {
 
         Databaseconnection db = new Databaseconnection();
@@ -186,26 +184,6 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
 
                     if (statement.executeUpdate() != 1) {
                         throw new SQLException("Unable to create descriptor: Failed to add barcode");
-                    }
-                }
-
-                String sqlAddShelf = """
-                        INSERT INTO descriptor_shelves (descriptor_id, shelf_id)
-                        SELECT ?, shelf_id
-                        FROM shelves
-                        WHERE shelf_name = ?
-                          AND office_id = ?
-                          AND shelf_deleted IS NULL
-                        """;
-
-                try (PreparedStatement statement = conn.prepareStatement(sqlAddShelf)) {
-                    statement.setInt(1, descriptorId);
-                    statement.setString(2, shelfName);
-                    statement.setInt(3, officeId);
-
-                    if (statement.executeUpdate() != 1) {
-                        db.executeRollback(conn);
-                        throw new NotFoundException("No shelf named " + shelfName);
                     }
                 }
 

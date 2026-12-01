@@ -69,8 +69,8 @@ public class JdbcLoanableDAO implements LoanableDAO {
     public void create(LoanableRegistration loanableRegistration, int unitNumber) {
         String sql = """
                 INSERT INTO loanables
-                (loanable_barcode, unit_number, loanable_info_field, descriptor_id, shelf_id)
-                VALUES (?, ?, ?, ?, ?)
+                (loanable_barcode, unit_number, loanable_info_field, descriptor_id)
+                VALUES (?, ?, ?, ?)
                 """;
         Databaseconnection db = new Databaseconnection();
 
@@ -81,7 +81,6 @@ public class JdbcLoanableDAO implements LoanableDAO {
             statement.setInt(2, unitNumber);
             statement.setString(3, loanableRegistration.infoField());
             statement.setInt(4, loanableRegistration.descriptorId());
-            statement.setInt(5, loanableRegistration.shelfId());
 
             statement.executeUpdate();
         } catch (SQLException e) {

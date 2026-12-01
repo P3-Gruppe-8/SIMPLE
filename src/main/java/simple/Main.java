@@ -8,7 +8,6 @@ import simple.dataaccess.jdbc.JdbcLoanAgreementRepository;
 import simple.dataaccess.jdbc.JdbcLoanAlertDAO;
 import simple.dataaccess.jdbc.JdbcLoanableDAO;
 import simple.dataaccess.jdbc.JdbcOfficeDAO;
-import simple.dataaccess.jdbc.JdbcShelfDAO;
 import simple.dataaccess.jdbc.JdbcStockAlertDAO;
 import simple.presentation.DescriptorController;
 import simple.presentation.ITStaffController;
@@ -16,7 +15,6 @@ import simple.presentation.LoanController;
 import simple.presentation.LoanableController;
 import simple.presentation.OfficeController;
 import simple.presentation.Server;
-import simple.presentation.ShelfController;
 import simple.service.AlertService;
 import simple.service.DescriptorService;
 import simple.service.ITStaffService;
@@ -24,7 +22,6 @@ import simple.service.InventoryService;
 import simple.service.LoanService;
 import simple.service.LoanableService;
 import simple.service.OfficeService;
-import simple.service.ShelfService;
 
 public class Main {
     public static void main(String[] args) {
@@ -100,7 +97,6 @@ public class Main {
         LoanableService loanableService = new LoanableService(new JdbcLoanableDAO());
         LoanService loanService = new LoanService(new JdbcLoanAgreementRepository(), loanableService);
         OfficeService officeService = new OfficeService(new JdbcOfficeDAO());
-        ShelfService shelfService = new ShelfService(new JdbcShelfDAO());
 
         Server.start(
                 port,
@@ -108,7 +104,6 @@ public class Main {
                 new LoanableController(inventoryService),
                 new LoanController(loanService),
                 new ITStaffController(itStaffService),
-                new OfficeController(officeService),
-                new ShelfController(shelfService));
+                new OfficeController(officeService));
     }
 }
