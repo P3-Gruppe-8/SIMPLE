@@ -65,10 +65,19 @@ public class DescriptorService {
         return optionalChangedDescriptor;
     }
 
-    public Optional<Descriptor> deregister(String barcode, int officeId) {
+    public Optional<Descriptor> deregisterConsumable(String barcode, int officeId, String itStaffUsername) {
         Optional<Descriptor> descriptor = descriptorRepository.findByBarcode(Barcodes.normalize(barcode), officeId);
         if (descriptor.isPresent()) {
             descriptorRepository.softDelete(descriptor.get().id(), officeId);
+
+            // Log entry for delete descriptor
+            Optional<ITStaff> itStaff = itStaffService.findByUsername(itStaffUsername, officeId);
+
+            LogEntry entry = new LogEntry(LogEntryType.CONSUMABLE_DESCRIPTOR_DELETED, officeId)
+                    .descriptor(descriptor.get().id())
+                    .itStaff(itStaff.get().id());
+
+            JdbcLogEntryDAO.insert(entry);
         }
         return descriptor;
     }

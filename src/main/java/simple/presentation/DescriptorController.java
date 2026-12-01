@@ -91,10 +91,9 @@ public class DescriptorController {
     }
 
     public void delete(Context context) {
-        requireStaffId(context);
         String barcode = context.pathParam("barcode");
         Descriptor deleted = descriptorService
-                .deregister(barcode, requireOfficeId(context))
+                .deregisterConsumable(barcode, requireOfficeId(context), requireStaffId(context))
                 .orElseThrow(() -> noSuchItemType(barcode));
         context.result("Deleted item type " + deleted.name());
     }
