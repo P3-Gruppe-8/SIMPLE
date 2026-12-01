@@ -137,7 +137,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
         }
     }
 
-    public boolean createNew(
+    public Descriptor createNew(
             String descriptor_name,
             boolean is_loanable,
             String info_field,
@@ -154,10 +154,10 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                         INSERT INTO descriptors
                         (descriptor_name, is_loanable, quantity, descriptor_info_field, office_id)
                         VALUES (?, ?, 0, ?, ?)
-                        RETURNING descriptor_id
+                        RETURNING *
                         """;
 
-                int descriptor_id;
+                Descriptor descriptor;
 
                 try (PreparedStatement statement = conn.prepareStatement(sqlCreateDescriptor)) {
                     statement.setString(1, descriptor_name);
@@ -169,7 +169,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                         if (!rs.next()) {
                             throw new SQLException("Unable to create descriptor: No descriptor ID returned");
                         }
-                        descriptor_id = rs.getInt("descriptor_id");
+                        descriptor = DescriptorMap.mapRow(rs);
                     }
                 }
 
@@ -181,7 +181,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
 
                 try (PreparedStatement statement = conn.prepareStatement(sqlAddBarcode)) {
                     statement.setString(1, barcode);
-                    statement.setInt(2, descriptor_id);
+                    statement.setInt(2, descriptor.id());
                     statement.setInt(3, office_id);
 
                     if (statement.executeUpdate() != 1) {
@@ -199,7 +199,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                         """;
 
                 try (PreparedStatement statement = conn.prepareStatement(sqlAddShelf)) {
-                    statement.setInt(1, descriptor_id);
+                    statement.setInt(1, descriptor.id());
                     statement.setString(2, shelfName);
                     statement.setInt(3, office_id);
 
@@ -217,7 +217,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                 try (PreparedStatement statement = conn.prepareStatement(sqlAddStockAlert)) {
                     statement.setObject(1, OffsetDateTime.now());
                     statement.setInt(2, minQuantity);
-                    statement.setInt(3, descriptor_id);
+                    statement.setInt(3, descriptor.id());
 
                     if (statement.executeUpdate() != 1) {
                         throw new SQLException("Unable to create descriptor: Failed to add stock alert");
@@ -225,7 +225,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                 }
 
                 db.executeCommit(conn);
-                return true;
+                return descriptor;
 
             } catch (SQLException e) {
                 db.executeRollback(conn);
@@ -240,11 +240,12 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
     }
 
     @Override
-    public void createLoanableDescriptor(LoanableDescriptorRegistration registration, int officeId) {
+    public Descriptor createLoanableDescriptor(LoanableDescriptorRegistration registration, int officeId) {
         String sql = """
                 INSERT INTO descriptors
                 (descriptor_name, is_loanable, info_template, office_id)
                 VALUES (?, TRUE, ?, ?)
+                RETURNING *
                 """;
 
         DatabaseConnection db = new DatabaseConnection();
@@ -254,7 +255,12 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
             statement.setString(1, registration.name());
             statement.setString(2, registration.infoTemplate());
             statement.setInt(3, officeId);
-            statement.executeUpdate();
+            try (ResultSet result = statement.executeQuery()) {
+                if (!result.next()) {
+                    throw new AffectedRowsException("Loanable descriptor has not been created");
+                }
+                return DescriptorMap.mapRow(result);
+            }
         } catch (SQLException e) {
             // 23505 code for unique constraint broken
             if ("23505".equals(e.getSQLState())) {
