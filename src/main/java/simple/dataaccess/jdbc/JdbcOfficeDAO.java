@@ -20,7 +20,7 @@ public class JdbcOfficeDAO implements OfficeDAO {
                 """;
 
         List<Office> offices = new ArrayList<>();
-        
+
         DatabaseConnection db = new DatabaseConnection();
         try (Connection connection = db.getDbConnection();
                 PreparedStatement statement = connection.prepareStatement(sql);

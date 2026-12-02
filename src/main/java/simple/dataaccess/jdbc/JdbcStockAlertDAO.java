@@ -31,7 +31,7 @@ public class JdbcStockAlertDAO implements StockAlertDAO {
                 """;
 
         ArrayList<StockAlert> stockAlerts = new ArrayList<>();
-        
+
         DatabaseConnection db = new DatabaseConnection();
         try (Connection connection = db.getDbConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {

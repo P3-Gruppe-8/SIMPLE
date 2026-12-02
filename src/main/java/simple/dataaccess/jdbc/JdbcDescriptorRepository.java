@@ -93,7 +93,8 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                 throw new DataAccessException("Failed to find descriptor by barcode", e);
             }
         } catch (SQLException e) {
-            throw new DataAccessException("Failed to find descriptor by barcode: Failed to initialize/hold connection", e);
+            throw new DataAccessException(
+                    "Failed to find descriptor by barcode: Failed to initialize/hold connection", e);
         }
     }
 
@@ -220,7 +221,8 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                 deleteDescriptor.setInt(2, officeId);
                 if (deleteDescriptor.executeUpdate() != 1) {
                     connection.rollback();
-                    throw new AffectedRowsException("Failed to delete loanable descriptor: 0 or more than 1 row affected");
+                    throw new AffectedRowsException(
+                            "Failed to delete loanable descriptor: 0 or more than 1 row affected");
                 }
 
                 deleteUnits.setInt(1, descriptorId);
@@ -299,7 +301,9 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
             } catch (SQLException e) {
                 connection.rollback();
                 if ("23505".equals(e.getSQLState())) {
-                    throw new AlreadyExistsException("Failed to create consumable descriptor: An item type with this name or barcode already exists", e);
+                    throw new AlreadyExistsException(
+                            "Failed to create consumable descriptor: An item type with this name or barcode already exists",
+                            e);
                 }
                 throw new DataAccessException("Failed to create consumable descriptor", e);
             }
@@ -358,7 +362,8 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
             } catch (SQLException e) {
                 connection.rollback();
                 if ("23505".equals(e.getSQLState())) {
-                    throw new AlreadyExistsException("Failed to create loanable descriptor: An item type with this name already exists", e);
+                    throw new AlreadyExistsException(
+                            "Failed to create loanable descriptor: An item type with this name already exists", e);
                 }
                 throw new DataAccessException("Failed to create loanable descriptor", e);
             }
