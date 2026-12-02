@@ -6,6 +6,7 @@ import simple.domain.dao.ITStaffDAO;
 import simple.domain.employee.ITStaff;
 import simple.domain.employee.ITStaffRegistration;
 import simple.domain.employee.Usernames;
+import simple.domain.exception.UnknownStaffException;
 
 public class ITStaffService {
     private final ITStaffDAO itStaffDAO;
@@ -33,6 +34,15 @@ public class ITStaffService {
     }
 
     public Optional<ITStaff> findByUsername(String username, int officeId) {
-        return itStaffDAO.findByUsername(username, officeId);
+        return itStaffDAO.findByUsername(Usernames.normalize(username), officeId);
+    }
+
+    // for actions that must name who did them in the log
+    public int requireId(String username, int officeId) {
+        Optional<ITStaff> itStaff = findByUsername(username, officeId);
+        if (itStaff.isEmpty()) {
+            throw new UnknownStaffException(username);
+        }
+        return itStaff.get().id();
     }
 }
