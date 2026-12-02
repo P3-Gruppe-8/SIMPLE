@@ -277,6 +277,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                 }
 
             } catch (SQLException e) {
+                db.executeRollback(connection);
                 if ("23505".equals(e.getSQLState())) {
                     db.closeConnection(connection);
                     throw new AlreadyExistsException("An item type with this name already exists", e);
@@ -303,10 +304,12 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
             statement.setInt(3, officeId);
 
             statement.executeUpdate();
+            db.executeCommit(conn);
             db.closeConnection(conn);
 
             return true;
         } catch (SQLException e) {
+            db.executeRollback(conn);
             db.closeConnection(conn);
             throw new DataAccessException("Failed to add barcode to descriptor", e);
         }
