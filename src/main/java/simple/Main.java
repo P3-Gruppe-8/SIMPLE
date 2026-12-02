@@ -92,12 +92,12 @@ public class Main {
 
         AlertService alertService = new AlertService(new JdbcStockAlertDAO(), new JdbcLoanAlertDAO());
         ITStaffService itStaffService = new ITStaffService(new JdbcITStaffDAO());
-        DescriptorService descriptorService =
-                new DescriptorService(new JdbcDescriptorRepository(), alertService, itStaffService);
+        DescriptorService descriptorService = new DescriptorService(new JdbcDescriptorRepository(), alertService,
+                itStaffService);
         InventoryService inventoryService = new InventoryService(new JdbcInventory());
-        LoanableService loanableService = new LoanableService(new JdbcLoanableDAO(), alertService);
-        LoanService loanService =
-                new LoanService(new JdbcLoanAgreementRepository(), loanableService, alertService, itStaffService);
+        LoanableService loanableService = new LoanableService(new JdbcLoanableDAO(), alertService, itStaffService);
+        LoanService loanService = new LoanService(new JdbcLoanAgreementRepository(), loanableService, alertService,
+                itStaffService);
 
         OfficeService officeService = new OfficeService(new JdbcOfficeDAO());
 
