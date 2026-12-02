@@ -173,7 +173,9 @@ async function removeLoanableDescriptor(descriptor, unitCount) {
     try {
         showToast(await deleteLoanableDescriptor(descriptor.id));
     } catch (error) {
+        // nothing was deleted, so keep the list as it is
         showToast(error.message, true);
+        return;
     }
     await loadInventory();
 }
