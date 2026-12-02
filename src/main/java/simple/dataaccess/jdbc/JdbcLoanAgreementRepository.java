@@ -48,36 +48,33 @@ public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
         }
     }
 
-    public void create(LoanAgreementRegistration loanAgreementRegistration, int loanableId, int lenderId) {
+    public LoanAgreement create(LoanAgreementRegistration loanAgreementRegistration, int loanableId, int lenderId) {
 
         String sql = """
                 INSERT INTO loan_agreements (loan_time, agreed_return_date, borrower, note, loanable_id, lender_id)
                 VALUES (?, ?, ?, ?, ?, ?)
+                RETURNING *
                 """;
 
         DatabaseConnection db = new DatabaseConnection();
 
-        try (Connection conn = db.getDbConnection()) {
-            conn.setAutoCommit(false);
-            try (PreparedStatement statement = conn.prepareStatement(sql)) {
+        try (Connection conn = db.getDbConnection();
+                PreparedStatement statement = conn.prepareStatement(sql)) {
 
-                statement.setObject(1, OffsetDateTime.now());
-                statement.setObject(2, loanAgreementRegistration.agreedReturnDate());
-                statement.setString(3, loanAgreementRegistration.borrower());
-                statement.setString(4, loanAgreementRegistration.note());
-                statement.setInt(5, loanableId);
-                statement.setInt(6, lenderId);
-                int rowsAffected = statement.executeUpdate();
-                if (rowsAffected != 1) {
-                    throw new AffectedRowsException("Expected 1 row affected, but was " + rowsAffected);
+            statement.setObject(1, OffsetDateTime.now());
+            statement.setObject(2, loanAgreementRegistration.agreedReturnDate());
+            statement.setString(3, loanAgreementRegistration.borrower());
+            statement.setString(4, loanAgreementRegistration.note());
+            statement.setInt(5, loanableId);
+            statement.setInt(6, lenderId);
+            try (ResultSet result = statement.executeQuery()) {
+                if (!result.next()) {
+                    throw new AffectedRowsException("Loan agreement was not created");
                 }
-                conn.commit();
-            } catch (SQLException | RuntimeException e) {
-                conn.rollback();
-                throw e;
+                return LoanAgreementMap.mapRow(result);
             }
         } catch (SQLException e) {
-            throw new DataAccessException("Failed to create loan agreement: Unresponsive database", e);
+            throw new DataAccessException("Failed to create loan agreement", e);
         }
     }
 
