@@ -48,7 +48,7 @@ public class JdbcInventory implements InventoryRepository {
                 int previousId = -1;
                 while (result.next()) {
                     Descriptor descriptor = DescriptorMap.mapRow(result);
-                    if (!descriptor.is_loanable()) {
+                    if (!descriptor.isLoanable()) {
                         consumables.add(descriptor);
                         continue;
                     }

@@ -20,7 +20,7 @@ public interface DescriptorRepository {
     /**
      * Adjusts the stored stock quantity by the given amount.
      *
-     * @param descriptor_id the ID of the descriptor to update
+     * @param descriptorId the ID of the descriptor to update
      * @param change        the quantity adjustment, positive for restocking
      *                      and negative for write-offs
      * @return {@code true} if a descriptor row was updated,
@@ -31,9 +31,9 @@ public interface DescriptorRepository {
      */
     public Optional<Descriptor> changeQuantity(String barcode, int officeId, int delta);
 
-    public Optional<Descriptor> findByBarcode(String barcode, int office_id);
+    public Optional<Descriptor> findByBarcode(String barcode, int officeId);
 
-    public boolean softDelete(int descriptor_id, int office_id);
+    public boolean softDelete(int descriptorId, int officeId);
 
     public Descriptor createNew(
             String descriptorName,
