@@ -162,7 +162,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
 
     public List<Integer> softDeleteLoanableDescriptor(int descriptorId, int officeId) {
         DatabaseConnection db = new DatabaseConnection();
-        Connection conn = db.newConnection(false);
+        Connection connection = db.newConnection(false);
 
         // FOR UPDATE makes a loan of one of the units wait until we are done
         String sqlLockUnits = """
@@ -197,15 +197,15 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                     AND loanable_deleted IS NULL
                 """;
 
-        try (PreparedStatement lockUnits = conn.prepareStatement(sqlLockUnits);
-                PreparedStatement countActiveLoans = conn.prepareStatement(sqlCountActiveLoans);
-                PreparedStatement deleteDescriptor = conn.prepareStatement(sqlDeleteDescriptor);
-                PreparedStatement deleteUnits = conn.prepareStatement(sqlDeleteUnits)) {
-            List<Integer> unitIds = new ArrayList<>();
+        try (PreparedStatement lockUnits = connection.prepareStatement(sqlLockUnits);
+                PreparedStatement countActiveLoans = connection.prepareStatement(sqlCountActiveLoans);
+                PreparedStatement deleteDescriptor = connection.prepareStatement(sqlDeleteDescriptor);
+                PreparedStatement deleteUnits = connection.prepareStatement(sqlDeleteUnits)) {
+            List<Integer> loanableIds = new ArrayList<>();
             lockUnits.setInt(1, descriptorId);
             try (ResultSet result = lockUnits.executeQuery()) {
                 while (result.next()) {
-                    unitIds.add(result.getInt("loanable_id"));
+                    loanableIds.add(result.getInt("loanable_id"));
                 }
             }
 
@@ -216,28 +216,28 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                 activeLoans = result.getInt(1);
             }
             if (activeLoans > 0) {
-                db.executeRollback(conn);
-                db.closeConnection(conn);
+                db.executeRollback(connection);
+                db.closeConnection(connection);
                 throw new ActiveLoanException(activeLoans);
             }
 
             deleteDescriptor.setInt(1, descriptorId);
             deleteDescriptor.setInt(2, officeId);
             if (deleteDescriptor.executeUpdate() != 1) {
-                db.executeRollback(conn);
-                db.closeConnection(conn);
+                db.executeRollback(connection);
+                db.closeConnection(connection);
                 throw new AffectedRowsException("Failed to delete descriptor: 0 or more than 1 row affected");
             }
 
             deleteUnits.setInt(1, descriptorId);
             deleteUnits.executeUpdate();
 
-            db.executeCommit(conn);
-            db.closeConnection(conn);
-            return unitIds;
+            db.executeCommit(connection);
+            db.closeConnection(connection);
+            return loanableIds;
         } catch (SQLException e) {
-            db.executeRollback(conn);
-            db.closeConnection(conn);
+            db.executeRollback(connection);
+            db.closeConnection(connection);
             throw new DataAccessException("Failed to delete loanable descriptor", e);
         }
     }
