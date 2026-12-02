@@ -6,7 +6,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
-import simple.dataaccess.config.Databaseconnection;
+import simple.dataaccess.config.DatabaseConnection;
 import simple.dataaccess.jdbc.rowMapping.StockAlertMap;
 import simple.domain.alert.StockAlert;
 import simple.domain.dao.StockAlertDAO;
@@ -33,7 +33,7 @@ public class JdbcStockAlertDAO implements StockAlertDAO {
 
         ArrayList<StockAlert> stockAlerts = new ArrayList<>();
 
-        try (Connection connection = new Databaseconnection().getDbConnection();
+        try (Connection connection = new DatabaseConnection().getDbConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setInt(1, officeId);
 
@@ -63,7 +63,7 @@ public class JdbcStockAlertDAO implements StockAlertDAO {
                 AND descriptors.quantity <= stock_alerts.min_quantity;
                 """;
 
-        Databaseconnection db = new Databaseconnection();
+        DatabaseConnection db = new DatabaseConnection();
         try (Connection connection = db.getDbConnection()) {
             connection.setAutoCommit(false);
             try (PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -101,7 +101,7 @@ public class JdbcStockAlertDAO implements StockAlertDAO {
                 AND descriptors.quantity > stock_alerts.min_quantity
                 """;
 
-        Databaseconnection db = new Databaseconnection();
+        DatabaseConnection db = new DatabaseConnection();
         try (Connection connection = db.getDbConnection()) {
             connection.setAutoCommit(false);
             try (PreparedStatement statement = connection.prepareStatement(sql)) {

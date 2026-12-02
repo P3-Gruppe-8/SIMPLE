@@ -4,7 +4,7 @@ import java.sql.*;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Optional;
-import simple.dataaccess.config.Databaseconnection;
+import simple.dataaccess.config.DatabaseConnection;
 import simple.dataaccess.jdbc.rowMapping.ITStaffMap;
 import simple.domain.dao.ITStaffDAO;
 import simple.domain.employee.ITStaff;
@@ -25,7 +25,7 @@ public class JdbcITStaffDAO implements ITStaffDAO {
                   AND it_staff_deleted is NULL
                 """;
 
-        Databaseconnection db = new Databaseconnection();
+        DatabaseConnection db = new DatabaseConnection();
 
         try (Connection connection = db.getDbConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -48,7 +48,7 @@ public class JdbcITStaffDAO implements ITStaffDAO {
                 (username, first_name, last_name, office_id)
                 VALUES (?, ?, ?, ?)
                 """;
-        Databaseconnection db = new Databaseconnection();
+        DatabaseConnection db = new DatabaseConnection();
 
         try (Connection conn = db.getDbConnection();
                 PreparedStatement statement = conn.prepareStatement(sql)) {
@@ -76,7 +76,7 @@ public class JdbcITStaffDAO implements ITStaffDAO {
                 AND office_id = ?
                 AND it_staff_deleted IS NULL
                 """;
-        Databaseconnection db = new Databaseconnection();
+        DatabaseConnection db = new DatabaseConnection();
 
         try (Connection conn = db.getDbConnection()) {
             conn.setAutoCommit(false);
@@ -112,7 +112,7 @@ public class JdbcITStaffDAO implements ITStaffDAO {
 
         ArrayList<ITStaff> itStaffs = new ArrayList<>();
 
-        Databaseconnection databaseConnection = new Databaseconnection();
+        DatabaseConnection databaseConnection = new DatabaseConnection();
 
         try (Connection connection = databaseConnection.getDbConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {

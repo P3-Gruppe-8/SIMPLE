@@ -1,7 +1,7 @@
 package simple.domain.dao;
 
 import java.util.List;
-import simple.domain.LogEntry;
+import simple.domain.logging.LogEntry;
 
 public interface LogEntriesDAO {
     public void create(LogEntry logEntry);
