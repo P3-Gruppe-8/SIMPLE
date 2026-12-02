@@ -3,7 +3,7 @@ package simple.dataaccess.jdbc;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
-import simple.dataaccess.config.Databaseconnection;
+import simple.dataaccess.config.DatabaseConnection;
 import simple.domain.dao.ShelfDAO;
 import simple.domain.exception.DataAccessException;
 import simple.domain.itemmanagement.Shelf;
@@ -20,7 +20,7 @@ public class JdbcShelfDAO implements ShelfDAO {
                 ORDER BY shelf_name
                 """;
 
-        Databaseconnection db = new Databaseconnection();
+        DatabaseConnection db = new DatabaseConnection();
         List<Shelf> shelves = new ArrayList<>();
 
         try (Connection connection = db.getDbConnection();

@@ -5,7 +5,7 @@ import java.sql.*;
 import org.flywaydb.core.Flyway;
 import simple.domain.exception.DataAccessException;
 
-public class Databaseconnection {
+public class DatabaseConnection {
 
     // Reads local .env values for development
     // or Azure environment variables when live.
@@ -18,7 +18,7 @@ public class Databaseconnection {
     private final String url = dotenv.get("DB_URL");
 
     // Throws error if environment variables are not configured
-    public Databaseconnection() {
+    public DatabaseConnection() {
         if (url == null
                 || url.isBlank()
                 || username == null
@@ -45,7 +45,7 @@ public class Databaseconnection {
     }
 
     public Connection newConnection(boolean autoCommit) {
-        Databaseconnection db = new Databaseconnection();
+        DatabaseConnection db = new DatabaseConnection();
         try {
             Connection conn = db.getDbConnection();
             conn.setAutoCommit(autoCommit);

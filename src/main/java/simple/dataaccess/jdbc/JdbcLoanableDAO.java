@@ -4,7 +4,7 @@ import java.sql.*;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Optional;
-import simple.dataaccess.config.Databaseconnection;
+import simple.dataaccess.config.DatabaseConnection;
 import simple.dataaccess.jdbc.rowMapping.LoanableMap;
 import simple.domain.dao.LoanableDAO;
 import simple.domain.exception.AffectedRowsException;
@@ -24,7 +24,7 @@ public class JdbcLoanableDAO implements LoanableDAO {
                   AND loanables.loanable_deleted IS NULL
                 """;
 
-        Databaseconnection db = new Databaseconnection();
+        DatabaseConnection db = new DatabaseConnection();
 
         try (Connection conn = db.getDbConnection();
                 PreparedStatement statement = conn.prepareStatement(sql); ) {
@@ -37,17 +37,17 @@ public class JdbcLoanableDAO implements LoanableDAO {
         }
     }
 
-    // Add descriptor så der kan row mappes i loan.
     public ArrayList<Loanable> findAllByDescriptor(int descriptorId) {
         String sql = """
-                SELECT *
+                SELECT loanables.*, descriptors.*
                 FROM loanables
-                WHERE descriptor_id = ?
-                AND loanable_deleted IS NULL
+                JOIN descriptors ON loanables.descriptor_id = descriptors.descriptor_id
+                WHERE loanables.descriptor_id = ?
+                AND loanables.loanable_deleted IS NULL
                 ORDER BY unit_number
                 """;
 
-        Databaseconnection db = new Databaseconnection();
+        DatabaseConnection db = new DatabaseConnection();
 
         ArrayList<Loanable> loanables = new ArrayList<>();
 
@@ -60,7 +60,7 @@ public class JdbcLoanableDAO implements LoanableDAO {
                 }
             }
         } catch (SQLException e) {
-            throw new DataAccessException("Failed to find loanable by desciptor id", e);
+            throw new DataAccessException("Failed to find loanables by descriptor id", e);
         }
 
         return loanables;
@@ -72,7 +72,7 @@ public class JdbcLoanableDAO implements LoanableDAO {
                 (loanable_barcode, unit_number, loanable_info_field, descriptor_id, shelf_id)
                 VALUES (?, ?, ?, ?, ?)
                 """;
-        Databaseconnection db = new Databaseconnection();
+        DatabaseConnection db = new DatabaseConnection();
 
         try (Connection conn = db.getDbConnection();
                 PreparedStatement statement = conn.prepareStatement(sql)) {
@@ -102,9 +102,15 @@ public class JdbcLoanableDAO implements LoanableDAO {
                     AND loanables.loanable_id = ?
                     AND loanables.loanable_deleted IS NULL
                     AND descriptors.office_id = ?
+                    AND NOT EXISTS (
+                        SELECT 1
+                        FROM loan_agreements
+                        WHERE loan_agreements.loanable_id = loanables.loanable_id
+                            AND loan_agreements.actual_return_date IS NULL
+                    )
                 """;
 
-        Databaseconnection db = new Databaseconnection();
+        DatabaseConnection db = new DatabaseConnection();
 
         try (Connection conn = db.getDbConnection()) {
             conn.setAutoCommit(false);
@@ -150,7 +156,7 @@ public class JdbcLoanableDAO implements LoanableDAO {
                     )
                 """;
 
-        Databaseconnection databaseConnection = new Databaseconnection();
+        DatabaseConnection databaseConnection = new DatabaseConnection();
 
         try (Connection connection = databaseConnection.getDbConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
