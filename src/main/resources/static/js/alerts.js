@@ -294,11 +294,15 @@ function prepareAlertArray(splitAlertArray) {
     let newAlertArray = [];
     addAlertType(splitAlertArray);
 
+    // index 0 are stock alerts
+    setStockAlertUrgency(splitAlertArray[0]);
+
     // flattens the split array
     newAlertArray = splitAlertArray.flat();
 
-    setStockAlertUrgency(newAlertArray);
     addIsNewAlertAttribute(newAlertArray);
+
+    console.log(newAlertArray);
 
     addAlertTextContent(newAlertArray);
     sortAlerts(newAlertArray);
@@ -382,27 +386,38 @@ function addIsNewAlertAttribute(alertArray) {
 }
 
 function addAlertTextContent(alertArray) {
-    for (let alert in alertArray) {
-        const alertType = alertArray[alert].alertType;
-        const urgency = alertArray[alert].urgency;
+    for (let alerts in alertArray) {
+        const alert = alertArray[alerts];
+        const alertType = alert.alertType;
+        const urgency = alert.urgency;
 
         switch (alertType) {
             case "stock":
-                const descriptorName = alertArray[alert].descriptor.name;
+                const descriptorName = alert.descriptor.name;
                 const descriptorQuantity =
-                    " (" + alertArray[alert].descriptor.quantity + ")";
+                    " (" + alert.descriptor.quantity + ")";
 
-                const urgencyText = getStockAlertUrgencyText(urgency);
+                const stockUrgencyText = getStockAlertUrgencyText(urgency);
                 const stockAlertTextContent = descriptorName.concat(
                     "",
-                    urgencyText,
+                    stockUrgencyText,
                     "",
                     descriptorQuantity,
                 );
 
-                alertArray[alert].textContent = stockAlertTextContent;
+                alert.textContent = stockAlertTextContent;
                 break;
             case "loan":
+                const LoanableName =
+                    alert.loanAgreement.loanable.descriptor.name +
+                    " " +
+                    alert.loanAgreement.loanable.unitNumber;
+                const borrowerName = alert.borrower;
+
+                const loanUrgencyText = getLoanAlertUrgencyText(urgency);
+                const timeText = getLoanAlertTimeText(alert);
+                console.log(timeText);
+
                 break;
             case "inactivity":
                 break;
@@ -428,6 +443,103 @@ function getStockAlertUrgencyText(urgency) {
                 "Could not determine urgency of alert when building",
             );
     }
+}
+
+function getLoanAlertUrgencyText(urgency) {
+    const infoTextString = "is due";
+    const warningTextString = "was due";
+    const criticalTextString = "was due";
+
+    switch (urgency) {
+        case "INFO":
+            return infoTextString;
+        case "WARNING":
+            return warningTextString;
+        case "CRITICAL":
+            return criticalTextString;
+        default:
+            throw new Error(
+                "Could not determine urgency of alert when building",
+            );
+    }
+}
+
+function getLoanAlertTimeText(loanAlert) {
+    let timeTextString = "";
+    const isoLoanTime = loanAlert.loanAgreement.loanTime * 1000;
+
+    const isoAgreedReturnTime = loanAlert.loanAgreement.agreedReturnDate * 1000;
+    const loanTime = new Date(isoLoanTime);
+
+    const agreedReturnTime = new Date(isoAgreedReturnTime);
+    const currentTime = Date.now();
+
+    const minute = 1000 * 60;
+    const hour = minute * 60;
+    const day = hour * 24;
+
+    let currentDay1 = new Date();
+    let currentDay2 = new Date();
+
+    console.log(currentDay1.setHours(23, 59, 59, 99));
+    console.log(currentDay2.setHours(0, 0, 0, 0));
+
+    const currentDayEndTime = currentDay1.setHours(23, 59, 59, 99);
+    const currentDayBeginningTime = new Date(currentDay2.setHours(0, 0, 0, 0));
+
+    const returnDateIsAfterToday = agreedReturnTime > currentDayEndTime;
+
+    if (returnDateIsAfterToday) {
+        const startString = "in";
+        const daysUntilReturnDate = Math.ceil(
+            (agreedReturnTime - currentDayEndTime) / day,
+        );
+
+        const isSeveralDays = daysUntilReturnDate > 1;
+        const dayString = isSeveralDays ? "days" : "tomorrow";
+
+        if (isSeveralDays) {
+            timeTextString = timeTextString.concat(
+                " ",
+                startString,
+                " ",
+                String(daysUntilReturnDate),
+                " ",
+                dayString,
+            );
+            return timeTextString;
+        }
+
+        timeTextString = timeTextString.concat(" ", dayString);
+        return timeTextString;
+    }
+
+    const returnDateWasBeforeToday = agreedReturnTime < currentDayBeginningTime;
+
+    if (returnDateWasBeforeToday) {
+        const daysSinceReturnDate = Math.ceil(
+            (-1 * (agreedReturnTime - currentDayBeginningTime)) / day,
+        );
+        console.log(daysSinceReturnDate);
+
+        const isSeveralDays = daysSinceReturnDate > 1;
+        const dayString = isSeveralDays ? "days ago" : "yesterday";
+
+        if (isSeveralDays) {
+            timeTextString = timeTextString.concat(" ", dayString);
+            return timeTextString;
+        }
+
+        timeTextString = timeTextString.concat(
+            " ",
+            String(daysSinceReturnDate),
+            " ",
+            dayString,
+        );
+        return timeTextString;
+    }
+
+    // return date is today
 }
 
 function calculateActivationTimeInMs() {
