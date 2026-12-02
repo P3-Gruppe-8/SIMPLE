@@ -82,6 +82,18 @@ public class DescriptorService {
         return descriptor;
     }
 
+    public void deregisterLoanableDescriptor(int descriptorId, int officeId, String itStaffUsername) {
+        descriptorRepository.softDelete(descriptorId, officeId);
+
+        Optional<ITStaff> itStaff = itStaffService.findByUsername(itStaffUsername, officeId);
+
+        LogEntry entry = new LogEntry(LogEntryType.LOANABLE_DESCRIPTOR_DELETED, officeId)
+                .descriptor(descriptorId)
+                .itStaff(itStaff.get().id());
+
+        JdbcLogEntryDAO.insert(entry);
+    }
+
     public void registerConsumable(ConsumableRegistration registration, int officeId, String itStaffUsername) {
         Descriptor descriptor = descriptorRepository.createConsumable(registration, officeId);
 

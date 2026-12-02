@@ -54,6 +54,7 @@ public class Server {
                     get(descriptorController::getAll);
                     post(descriptorController::create);
                     post("/loanable", descriptorController::createLoanable);
+                    delete("/loanable/{id}", descriptorController::deleteLoanable);
                     path("/{barcode}", () -> {
                         get(descriptorController::getOne);
                         post("/restock", descriptorController::restock);
