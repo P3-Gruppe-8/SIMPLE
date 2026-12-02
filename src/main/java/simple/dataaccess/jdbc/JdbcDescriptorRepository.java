@@ -161,7 +161,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
 
         DatabaseConnection db = new DatabaseConnection();
 
-        try (Connection connection = db.newConnection(true)) {
+        try (Connection connection = db.newConnection(false)) {
             try {
                 String sqlCreateDescriptor = """
                         INSERT INTO descriptors
@@ -213,19 +213,22 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
 
                     statement.executeUpdate();
                 }
+                db.executeCommit(connection);
                 db.closeConnection(connection);
                 return descriptor;
 
             } catch (SQLException e) {
                 if ("23505".equals(e.getSQLState())) {
+                    db.executeRollback(connection);
                     db.closeConnection(connection);
                     throw new AlreadyExistsException("An item type with this name or barcode already exists", e);
                 }
+                db.executeRollback(connection);
                 db.closeConnection(connection);
                 throw new DataAccessException("Unable to create descriptor: Failed to create descriptor", e);
             }
         } catch (SQLException e) {
-            throw new DataAccessException("Unable to create descriptor: Failed to close connection", e);
+            throw new DataAccessException("Unable to create descriptor: Failed to initialize/hold connection", e);
         }
     }
 
@@ -234,7 +237,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
 
         DatabaseConnection db = new DatabaseConnection();
 
-        try (Connection connection = db.newConnection(true)) {
+        try (Connection connection = db.newConnection(false)) {
             try {
                 final String SQL_CREATE_DESCRIPTOR = """
                         INSERT INTO descriptors
@@ -272,6 +275,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                     statement.setInt(3, descriptor.id());
 
                     statement.executeUpdate();
+                    db.executeCommit(connection);
                     db.closeConnection(connection);
                     return descriptor;
                 }
@@ -286,7 +290,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                 throw new DataAccessException("Failed to create loanable descriptor", e);
             }
         } catch (SQLException e) {
-            throw new DataAccessException("Unable to create loanable descriptor: Failed to close connection", e);
+            throw new DataAccessException("Unable to create loanable descriptor: Failed to initialize/hold connection", e);
         }
     }
 
