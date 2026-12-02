@@ -21,7 +21,6 @@ public class JdbcLogEntryDAO {
                 """;
 
         DatabaseConnection db = new DatabaseConnection();
-
         try (Connection connection = db.getDbConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, entry.getType().name());

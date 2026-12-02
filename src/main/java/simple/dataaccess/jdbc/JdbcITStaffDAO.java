@@ -26,7 +26,6 @@ public class JdbcITStaffDAO implements ITStaffDAO {
                 """;
 
         DatabaseConnection db = new DatabaseConnection();
-
         try (Connection connection = db.getDbConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
 
@@ -48,10 +47,10 @@ public class JdbcITStaffDAO implements ITStaffDAO {
                 (username, first_name, last_name, office_id)
                 VALUES (?, ?, ?, ?)
                 """;
-        DatabaseConnection db = new DatabaseConnection();
 
-        try (Connection conn = db.getDbConnection();
-                PreparedStatement statement = conn.prepareStatement(sql)) {
+        DatabaseConnection db = new DatabaseConnection();
+        try (Connection connection = db.getDbConnection();
+                PreparedStatement statement = connection.prepareStatement(sql)) {
 
             statement.setString(1, itStaffRegistration.username());
             statement.setString(2, itStaffRegistration.firstName());
@@ -76,11 +75,11 @@ public class JdbcITStaffDAO implements ITStaffDAO {
                 AND office_id = ?
                 AND it_staff_deleted IS NULL
                 """;
-        DatabaseConnection db = new DatabaseConnection();
 
-        try (Connection conn = db.getDbConnection()) {
-            conn.setAutoCommit(false);
-            try (PreparedStatement statement = conn.prepareStatement(sql)) {
+        DatabaseConnection db = new DatabaseConnection();
+        try (Connection connection = db.getDbConnection()) {
+            connection.setAutoCommit(false);
+            try (PreparedStatement statement = connection.prepareStatement(sql)) {
                 statement.setObject(1, OffsetDateTime.now());
                 statement.setInt(2, itStaffId);
                 statement.setInt(3, officeId);
@@ -91,9 +90,9 @@ public class JdbcITStaffDAO implements ITStaffDAO {
                     throw new AffectedRowsException("Expected 1 row affected, but was " + rowsAffected);
                 }
 
-                conn.commit();
+                connection.commit();
             } catch (SQLException | RuntimeException e) {
-                conn.rollback();
+                connection.rollback();
                 throw e;
             }
         } catch (SQLException e) {
@@ -112,9 +111,8 @@ public class JdbcITStaffDAO implements ITStaffDAO {
 
         ArrayList<ITStaff> itStaffs = new ArrayList<>();
 
-        DatabaseConnection databaseConnection = new DatabaseConnection();
-
-        try (Connection connection = databaseConnection.getDbConnection();
+        DatabaseConnection db = new DatabaseConnection();
+        try (Connection connection = db.getDbConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setInt(1, officeId);
 

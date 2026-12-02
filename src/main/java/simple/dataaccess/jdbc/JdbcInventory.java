@@ -37,9 +37,9 @@ public class JdbcInventory implements InventoryRepository {
                 ORDER BY descriptors.descriptor_name, descriptors.descriptor_id, loanables.unit_number
                 """;
 
-        DatabaseConnection databaseConnection = new DatabaseConnection();
+        DatabaseConnection db = new DatabaseConnection();
 
-        try (Connection connection = databaseConnection.getDbConnection();
+        try (Connection connection = db.getDbConnection();
                 PreparedStatement statement = connection.prepareStatement(Sql)) {
             statement.setInt(1, officeId);
 
