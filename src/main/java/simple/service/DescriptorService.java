@@ -28,8 +28,8 @@ public class DescriptorService {
     }
 
     public Optional<Descriptor> writeOff(String barcode, int officeId, int amount) {
-        Optional<Descriptor> optionalChangedDescriptor = descriptorRepository
-                .changeQuantity(Barcodes.normalize(barcode), officeId, -amount);
+        Optional<Descriptor> optionalChangedDescriptor =
+                descriptorRepository.changeQuantity(Barcodes.normalize(barcode), officeId, -amount);
         if (!optionalChangedDescriptor.isEmpty()) {
 
             // Convert from optional to descriptor
@@ -47,8 +47,8 @@ public class DescriptorService {
     }
 
     public Optional<Descriptor> restock(String barcode, int officeId, int amount) {
-        Optional<Descriptor> optionalChangedDescriptor = descriptorRepository
-                .changeQuantity(Barcodes.normalize(barcode), officeId, amount);
+        Optional<Descriptor> optionalChangedDescriptor =
+                descriptorRepository.changeQuantity(Barcodes.normalize(barcode), officeId, amount);
         if (!optionalChangedDescriptor.isEmpty()) {
 
             // Convert from optional to descriptor
@@ -122,6 +122,5 @@ public class DescriptorService {
         JdbcLogEntryDAO.insert(entry);
     }
 
-    public void getItemDetails(String barcode) {
-    }
+    public void getItemDetails(String barcode) {}
 }
