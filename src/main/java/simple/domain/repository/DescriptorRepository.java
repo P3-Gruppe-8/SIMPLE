@@ -33,8 +33,8 @@ public interface DescriptorRepository {
 
     public boolean softDelete(int descriptorId, int officeId);
 
-    public boolean createNew(
+    public Descriptor createNew(
             String descriptorName, boolean isLoanable, String infoField, int officeId, String barcode, int minQuantity);
 
-    public void createLoanableDescriptor(LoanableDescriptorRegistration registration, int officeId);
+    public Descriptor createLoanableDescriptor(LoanableDescriptorRegistration registration, int officeId);
 }

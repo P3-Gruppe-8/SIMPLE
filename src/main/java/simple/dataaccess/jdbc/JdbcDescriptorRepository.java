@@ -3,7 +3,7 @@ package simple.dataaccess.jdbc;
 import java.sql.*;
 import java.time.OffsetDateTime;
 import java.util.Optional;
-import simple.dataaccess.config.Databaseconnection;
+import simple.dataaccess.config.DatabaseConnection;
 import simple.dataaccess.jdbc.rowMapping.DescriptorMap;
 import simple.domain.exception.AffectedRowsException;
 import simple.domain.exception.AlreadyExistsException;
@@ -17,7 +17,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
 
     @Override
     public Optional<Descriptor> changeQuantity(String barcode, int officeId, int delta) {
-        Databaseconnection db = new Databaseconnection();
+        DatabaseConnection db = new DatabaseConnection();
         Connection conn = db.newConnection(false);
 
         String sql = """
@@ -64,7 +64,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
 
     @Override
     public Optional<Descriptor> findByBarcode(String barcode, int officeId) {
-        Databaseconnection db = new Databaseconnection();
+        DatabaseConnection db = new DatabaseConnection();
         Connection conn = db.newConnection(true);
 
         String sql = """
@@ -96,7 +96,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
     }
 
     public boolean softDelete(int descriptorId, int officeId) {
-        Databaseconnection db = new Databaseconnection();
+        DatabaseConnection db = new DatabaseConnection();
         Connection conn = db.newConnection(false);
 
         String sqlDeleteDescriptor = """
@@ -136,7 +136,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
         }
     }
 
-    public boolean createNew(
+    public Descriptor createNew(
             String descriptorName,
             boolean isLoanable,
             String infoField,
@@ -144,7 +144,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
             String barcode,
             int minQuantity) {
 
-        Databaseconnection db = new Databaseconnection();
+        DatabaseConnection db = new DatabaseConnection();
 
         try (Connection conn = db.newConnection(false)) {
             try {
@@ -152,10 +152,10 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                         INSERT INTO descriptors
                         (descriptor_name, is_loanable, quantity, descriptor_info_field, office_id)
                         VALUES (?, ?, 0, ?, ?)
-                        RETURNING descriptor_id
+                        RETURNING *
                         """;
 
-                int descriptorId;
+                Descriptor descriptor;
 
                 try (PreparedStatement statement = conn.prepareStatement(sqlCreateDescriptor)) {
                     statement.setString(1, descriptorName);
@@ -167,7 +167,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                         if (!rs.next()) {
                             throw new SQLException("Unable to create descriptor: No descriptor ID returned");
                         }
-                        descriptorId = rs.getInt("descriptor_id");
+                        descriptor = DescriptorMap.mapRow(rs);
                     }
                 }
 
@@ -179,7 +179,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
 
                 try (PreparedStatement statement = conn.prepareStatement(sqlAddBarcode)) {
                     statement.setString(1, barcode);
-                    statement.setInt(2, descriptorId);
+                    statement.setInt(2, descriptor.id());
                     statement.setInt(3, officeId);
 
                     if (statement.executeUpdate() != 1) {
@@ -195,7 +195,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                 try (PreparedStatement statement = conn.prepareStatement(sqlAddStockAlert)) {
                     statement.setObject(1, OffsetDateTime.now());
                     statement.setInt(2, minQuantity);
-                    statement.setInt(3, descriptorId);
+                    statement.setInt(3, descriptor.id());
 
                     if (statement.executeUpdate() != 1) {
                         throw new SQLException("Unable to create descriptor: Failed to add stock alert");
@@ -203,7 +203,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                 }
 
                 db.executeCommit(conn);
-                return true;
+                return descriptor;
 
             } catch (SQLException e) {
                 db.executeRollback(conn);
@@ -218,21 +218,27 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
     }
 
     @Override
-    public void createLoanableDescriptor(LoanableDescriptorRegistration registration, int officeId) {
+    public Descriptor createLoanableDescriptor(LoanableDescriptorRegistration registration, int officeId) {
         String sql = """
                 INSERT INTO descriptors
                 (descriptor_name, is_loanable, info_template, office_id)
                 VALUES (?, TRUE, ?, ?)
+                RETURNING *
                 """;
 
-        Databaseconnection db = new Databaseconnection();
+        DatabaseConnection db = new DatabaseConnection();
 
         try (Connection conn = db.getDbConnection();
                 PreparedStatement statement = conn.prepareStatement(sql)) {
             statement.setString(1, registration.name());
             statement.setString(2, registration.infoTemplate());
             statement.setInt(3, officeId);
-            statement.executeUpdate();
+            try (ResultSet result = statement.executeQuery()) {
+                if (!result.next()) {
+                    throw new AffectedRowsException("Loanable descriptor has not been created");
+                }
+                return DescriptorMap.mapRow(result);
+            }
         } catch (SQLException e) {
             // 23505 code for unique constraint broken
             if ("23505".equals(e.getSQLState())) {
@@ -243,7 +249,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
     }
 
     public boolean addBarcode(int descriptorId, String barcode, int officeId) {
-        Databaseconnection db = new Databaseconnection();
+        DatabaseConnection db = new DatabaseConnection();
         Connection conn = db.newConnection(false);
 
         String sql = """
