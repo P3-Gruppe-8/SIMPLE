@@ -2,9 +2,12 @@ package simple.dataaccess.jdbc;
 
 import java.sql.*;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import simple.dataaccess.config.DatabaseConnection;
 import simple.dataaccess.jdbc.rowMapping.DescriptorMap;
+import simple.domain.exception.ActiveLoanException;
 import simple.domain.exception.AffectedRowsException;
 import simple.domain.exception.AlreadyExistsException;
 import simple.domain.exception.DataAccessException;
@@ -105,6 +108,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                 SET descriptor_deleted = ?
                 WHERE descriptor_id = ?
                     AND office_id = ?
+                    AND descriptor_deleted IS NULL
                 """;
 
         String sqlDeleteBarcodes = """
@@ -156,6 +160,88 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
         }
     }
 
+    public List<Integer> softDeleteLoanableDescriptor(int descriptorId, int officeId) {
+        DatabaseConnection db = new DatabaseConnection();
+        Connection connection = db.newConnection(false);
+
+        // FOR UPDATE makes a loan of one of the units wait until we are done
+        String sqlLockUnits = """
+                SELECT loanable_id
+                FROM loanables
+                WHERE descriptor_id = ?
+                    AND loanable_deleted IS NULL
+                FOR UPDATE
+                """;
+
+        String sqlCountActiveLoans = """
+                SELECT COUNT(*)
+                FROM loan_agreements
+                JOIN loanables ON loanables.loanable_id = loan_agreements.loanable_id
+                WHERE loanables.descriptor_id = ?
+                    AND loanables.loanable_deleted IS NULL
+                    AND loan_agreements.actual_return_date IS NULL
+                """;
+
+        String sqlDeleteDescriptor = """
+                UPDATE descriptors
+                SET descriptor_deleted = now()
+                WHERE descriptor_id = ?
+                    AND office_id = ?
+                    AND descriptor_deleted IS NULL
+                """;
+
+        String sqlDeleteUnits = """
+                UPDATE loanables
+                SET loanable_deleted = now()
+                WHERE descriptor_id = ?
+                    AND loanable_deleted IS NULL
+                """;
+
+        try (PreparedStatement lockUnits = connection.prepareStatement(sqlLockUnits);
+                PreparedStatement countActiveLoans = connection.prepareStatement(sqlCountActiveLoans);
+                PreparedStatement deleteDescriptor = connection.prepareStatement(sqlDeleteDescriptor);
+                PreparedStatement deleteUnits = connection.prepareStatement(sqlDeleteUnits)) {
+            List<Integer> loanableIds = new ArrayList<>();
+            lockUnits.setInt(1, descriptorId);
+            try (ResultSet result = lockUnits.executeQuery()) {
+                while (result.next()) {
+                    loanableIds.add(result.getInt("loanable_id"));
+                }
+            }
+
+            countActiveLoans.setInt(1, descriptorId);
+            int activeLoans;
+            try (ResultSet result = countActiveLoans.executeQuery()) {
+                result.next();
+                activeLoans = result.getInt(1);
+            }
+            if (activeLoans > 0) {
+                db.executeRollback(connection);
+                db.closeConnection(connection);
+                throw new ActiveLoanException(activeLoans);
+            }
+
+            deleteDescriptor.setInt(1, descriptorId);
+            deleteDescriptor.setInt(2, officeId);
+            if (deleteDescriptor.executeUpdate() != 1) {
+                db.executeRollback(connection);
+                db.closeConnection(connection);
+                throw new AffectedRowsException("Failed to delete descriptor: 0 or more than 1 row affected");
+            }
+
+            deleteUnits.setInt(1, descriptorId);
+            deleteUnits.executeUpdate();
+
+            db.executeCommit(connection);
+            db.closeConnection(connection);
+            return loanableIds;
+        } catch (SQLException e) {
+            db.executeRollback(connection);
+            db.closeConnection(connection);
+            throw new DataAccessException("Failed to delete loanable descriptor", e);
+        }
+    }
+
     @Override
     public Descriptor createNewConsumableDescriptor(ConsumableRegistration registration, int officeId) {
 
@@ -195,9 +281,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                     statement.setInt(2, descriptor.id());
                     statement.setInt(3, officeId);
 
-                    if (statement.executeUpdate() != 1) {
-                        throw new SQLException("Unable to create descriptor: Failed to add barcode");
-                    }
+                    statement.executeUpdate();
                 }
 
                 String sqlAddStockAlert = """
@@ -213,23 +297,24 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                     statement.setInt(2, registration.minQuantity());
                     statement.setInt(3, descriptor.id());
 
-                    if (statement.executeUpdate() != 1) {
-                        throw new SQLException("Unable to create descriptor: Failed to add stock alert");
-                    }
+                    statement.executeUpdate();
                 }
-
                 db.executeCommit(connection);
+                db.closeConnection(connection);
                 return descriptor;
 
             } catch (SQLException e) {
-                db.executeRollback(connection);
                 if ("23505".equals(e.getSQLState())) {
+                    db.executeRollback(connection);
+                    db.closeConnection(connection);
                     throw new AlreadyExistsException("An item type with this name or barcode already exists", e);
                 }
+                db.executeRollback(connection);
+                db.closeConnection(connection);
                 throw new DataAccessException("Unable to create descriptor: Failed to create descriptor", e);
             }
         } catch (SQLException e) {
-            throw new DataAccessException("Unable to create descriptor: Failed to close connection", e);
+            throw new DataAccessException("Unable to create descriptor: Failed to initialize/hold connection", e);
         }
     }
 
@@ -275,29 +360,30 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                     statement.setInt(2, registration.minQuantity());
                     statement.setInt(3, descriptor.id());
 
-                    if (statement.executeUpdate() != 1) {
-                        throw new SQLException("Unable to create loanable descriptor: Failed to add stock alert");
-                    }
+                    statement.executeUpdate();
+                    db.executeCommit(connection);
+                    db.closeConnection(connection);
+                    return descriptor;
                 }
-
-                db.executeCommit(connection);
-                return descriptor;
 
             } catch (SQLException e) {
                 db.executeRollback(connection);
                 if ("23505".equals(e.getSQLState())) {
+                    db.closeConnection(connection);
                     throw new AlreadyExistsException("An item type with this name already exists", e);
                 }
+                db.closeConnection(connection);
                 throw new DataAccessException("Failed to create loanable descriptor", e);
             }
         } catch (SQLException e) {
-            throw new DataAccessException("Unable to create loanable descriptor: Failed to close connection", e);
+            throw new DataAccessException(
+                    "Unable to create loanable descriptor: Failed to initialize/hold connection", e);
         }
     }
 
     public boolean addBarcode(int descriptorId, String barcode, int officeId) {
         DatabaseConnection db = new DatabaseConnection();
-        Connection conn = db.newConnection(false);
+        Connection conn = db.newConnection(true);
 
         String sql = """
                 INSERT INTO descriptor_barcodes (barcode_key, descriptor_id, office_id)
@@ -307,17 +393,12 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
             statement.setString(1, barcode);
             statement.setInt(2, descriptorId);
             statement.setInt(3, officeId);
-            if (statement.executeUpdate() == 1) {
-                db.executeCommit(conn);
-                db.closeConnection(conn);
-                return true;
-            } else {
-                db.executeRollback(conn);
-                db.closeConnection(conn);
-                throw new AffectedRowsException("Failed to add barcode to descriptor: 0 or more than 1 row affected");
-            }
+
+            statement.executeUpdate();
+            db.closeConnection(conn);
+
+            return true;
         } catch (SQLException e) {
-            db.executeRollback(conn);
             db.closeConnection(conn);
             throw new DataAccessException("Failed to add barcode to descriptor", e);
         }

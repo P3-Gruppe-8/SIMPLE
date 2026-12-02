@@ -1,11 +1,14 @@
 package simple.presentation;
 
 import static simple.presentation.RequestHeaders.requireOfficeId;
+import static simple.presentation.RequestHeaders.requireStaffId;
 
 import io.javalin.http.Context;
+import io.javalin.http.NotFoundResponse;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import simple.domain.exception.AffectedRowsException;
 import simple.domain.itemmanagement.Loanable;
 import simple.domain.transactionmanagement.LoanAgreement;
 import simple.service.LoanService;
@@ -16,6 +19,16 @@ public class LoanController {
 
     public LoanController(LoanService loanService) {
         this.loanService = loanService;
+    }
+
+    public void delete(Context context) {
+        String staffId = requireStaffId(context);
+        try {
+            loanService.receive(context.pathParam("barcode"), requireOfficeId(context), staffId);
+        } catch (AffectedRowsException e) {
+            throw new NotFoundResponse("No such loan, it may already be returned");
+        }
+        context.result("Ended the loan");
     }
 
     public void getAll(Context context) {

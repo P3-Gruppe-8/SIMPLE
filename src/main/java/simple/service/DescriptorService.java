@@ -1,8 +1,8 @@
 package simple.service;
 
+import java.util.List;
 import java.util.Optional;
 import simple.dataaccess.jdbc.JdbcLogEntryDAO;
-import simple.domain.employee.ITStaff;
 import simple.domain.itemmanagement.Barcodes;
 import simple.domain.itemmanagement.ConsumableRegistration;
 import simple.domain.itemmanagement.Descriptor;
@@ -66,31 +66,44 @@ public class DescriptorService {
     }
 
     public Optional<Descriptor> deregisterConsumable(String barcode, int officeId, String itStaffUsername) {
+        int itStaffId = itStaffService.requireId(itStaffUsername, officeId);
         Optional<Descriptor> descriptor = descriptorRepository.findByBarcode(Barcodes.normalize(barcode), officeId);
         if (descriptor.isPresent()) {
             descriptorRepository.softDelete(descriptor.get().id(), officeId);
 
             // Log entry for delete descriptor
-            Optional<ITStaff> itStaff = itStaffService.findByUsername(itStaffUsername, officeId);
-
             LogEntry entry = new LogEntry(LogEntryType.CONSUMABLE_DESCRIPTOR_DELETED, officeId)
                     .descriptor(descriptor.get().id())
-                    .itStaff(itStaff.get().id());
+                    .itStaff(itStaffId);
 
             JdbcLogEntryDAO.insert(entry);
         }
         return descriptor;
     }
 
+    public void deregisterLoanableDescriptor(int descriptorId, int officeId, String itStaffUsername) {
+        int itStaffId = itStaffService.requireId(itStaffUsername, officeId);
+        List<Integer> loanableIds = descriptorRepository.softDeleteLoanableDescriptor(descriptorId, officeId);
+
+        for (int loanableId : loanableIds) {
+            JdbcLogEntryDAO.insert(new LogEntry(LogEntryType.LOANABLE_DELETED, officeId)
+                    .descriptor(descriptorId)
+                    .loanable(loanableId)
+                    .itStaff(itStaffId));
+        }
+        JdbcLogEntryDAO.insert(new LogEntry(LogEntryType.LOANABLE_DESCRIPTOR_DELETED, officeId)
+                .descriptor(descriptorId)
+                .itStaff(itStaffId));
+    }
+
     public void registerConsumable(ConsumableRegistration registration, int officeId, String itStaffUsername) {
+        int itStaffId = itStaffService.requireId(itStaffUsername, officeId);
         Descriptor descriptor = descriptorRepository.createNewConsumableDescriptor(registration, officeId);
 
         // Create log-entry for registering consumable descriptor
-        Optional<ITStaff> itStaff = itStaffService.findByUsername(itStaffUsername, officeId);
-
         LogEntry entry = new LogEntry(LogEntryType.CONSUMABLE_DESCRIPTOR_CREATED, officeId)
                 .descriptor(descriptor.id())
-                .itStaff(itStaff.get().id());
+                .itStaff(itStaffId);
 
         JdbcLogEntryDAO.insert(entry);
     }
@@ -98,14 +111,13 @@ public class DescriptorService {
     public void registerLoanableDescriptor(
             LoanableDescriptorRegistration registration, int officeId, String itStaffUsername) {
 
+        int itStaffId = itStaffService.requireId(itStaffUsername, officeId);
         Descriptor descriptor = descriptorRepository.createLoanableDescriptor(registration, officeId);
 
         // Create log-entry for registering loanable descriptor
-        Optional<ITStaff> itStaff = itStaffService.findByUsername(itStaffUsername, officeId);
-
         LogEntry entry = new LogEntry(LogEntryType.LOANABLE_DESCRIPTOR_CREATED, officeId)
                 .descriptor(descriptor.id())
-                .itStaff(itStaff.get().id());
+                .itStaff(itStaffId);
 
         JdbcLogEntryDAO.insert(entry);
     }
