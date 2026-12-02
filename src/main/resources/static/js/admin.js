@@ -1,4 +1,5 @@
 import {
+    deleteLoanableDescriptor,
     deleteStaff,
     getAllDescriptors,
     getAllLoanables,
@@ -103,8 +104,18 @@ function createLoanableDescriptor(loanableDescriptor, units) {
     count.textContent =
         units.length === 1 ? "1 unit" : units.length + " units";
 
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.className = "raised red";
+    deleteButton.textContent = "Delete";
+    deleteButton.addEventListener("click", (event) => {
+        // keep the accordion from toggling
+        event.preventDefault();
+        removeLoanableDescriptor(loanableDescriptor);
+    });
+
     const summary = document.createElement("summary");
-    summary.append(name, count);
+    summary.append(name, count, deleteButton);
 
     const table = document.createElement("table");
     table.className = "admin-table";
@@ -122,6 +133,18 @@ function createLoanableDescriptor(loanableDescriptor, units) {
     accordion.className = "loanable-descriptor";
     accordion.append(summary, table);
     return accordion;
+}
+
+async function removeLoanableDescriptor(descriptor) {
+    if (!confirm("Delete the item type " + descriptor.name + "?")) {
+        return;
+    }
+    try {
+        showToast(await deleteLoanableDescriptor(descriptor.id));
+    } catch (error) {
+        showToast(error.message, true);
+    }
+    await loadInventory();
 }
 
 const registerLoanableDescriptorDialog = document.getElementById(

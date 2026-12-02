@@ -1032,6 +1032,10 @@ main.admin {
     color: var(--text-muted);
 }
 
+.loanable-descriptor summary button {
+    margin-left: auto;
+}
+
 .loanable-descriptor .admin-table {
     border-top: 2px solid var(--white-edge);
 }
