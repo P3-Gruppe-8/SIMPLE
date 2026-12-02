@@ -28,8 +28,8 @@ public class DescriptorService {
     }
 
     public Optional<Descriptor> writeOff(String barcode, int officeId, int amount) {
-        Optional<Descriptor> optionalChangedDescriptor =
-                descriptorRepository.changeQuantity(Barcodes.normalize(barcode), officeId, -amount);
+        Optional<Descriptor> optionalChangedDescriptor = descriptorRepository
+                .changeQuantity(Barcodes.normalize(barcode), officeId, -amount);
         if (!optionalChangedDescriptor.isEmpty()) {
 
             // Convert from optional to descriptor
@@ -47,8 +47,8 @@ public class DescriptorService {
     }
 
     public Optional<Descriptor> restock(String barcode, int officeId, int amount) {
-        Optional<Descriptor> optionalChangedDescriptor =
-                descriptorRepository.changeQuantity(Barcodes.normalize(barcode), officeId, amount);
+        Optional<Descriptor> optionalChangedDescriptor = descriptorRepository
+                .changeQuantity(Barcodes.normalize(barcode), officeId, amount);
         if (!optionalChangedDescriptor.isEmpty()) {
 
             // Convert from optional to descriptor
@@ -83,12 +83,12 @@ public class DescriptorService {
 
     public void deregisterLoanableDescriptor(int descriptorId, int officeId, String itStaffUsername) {
         int itStaffId = itStaffService.requireId(itStaffUsername, officeId);
-        List<Integer> unitIds = descriptorRepository.softDeleteLoanableDescriptor(descriptorId, officeId);
+        List<Integer> loanableIds = descriptorRepository.softDeleteLoanableDescriptor(descriptorId, officeId);
 
-        for (int unitId : unitIds) {
+        for (int loanableId : loanableIds) {
             JdbcLogEntryDAO.insert(new LogEntry(LogEntryType.LOANABLE_DELETED, officeId)
                     .descriptor(descriptorId)
-                    .loanable(unitId)
+                    .loanable(loanableId)
                     .itStaff(itStaffId));
         }
         JdbcLogEntryDAO.insert(new LogEntry(LogEntryType.LOANABLE_DESCRIPTOR_DELETED, officeId)
@@ -122,5 +122,6 @@ public class DescriptorService {
         JdbcLogEntryDAO.insert(entry);
     }
 
-    public void getItemDetails(String barcode) {}
+    public void getItemDetails(String barcode) {
+    }
 }
