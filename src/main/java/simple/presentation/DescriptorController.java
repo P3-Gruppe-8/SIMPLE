@@ -11,6 +11,7 @@ import io.javalin.http.NotFoundResponse;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import simple.domain.exception.ActiveLoanException;
 import simple.domain.exception.AffectedRowsException;
 import simple.domain.exception.AlreadyExistsException;
 import simple.domain.exception.QuantityException;
@@ -100,6 +101,9 @@ public class DescriptorController {
             descriptorService.deregisterLoanableDescriptor(id, requireOfficeId(context), requireStaffId(context));
         } catch (AffectedRowsException e) {
             throw new NotFoundResponse("No such item type, it may already be deleted");
+        } catch (ActiveLoanException e) {
+            context.status(HttpStatus.CONFLICT).result("Can't delete the item type: " + e.getMessage());
+            return;
         }
         context.result("Deleted item type");
     }

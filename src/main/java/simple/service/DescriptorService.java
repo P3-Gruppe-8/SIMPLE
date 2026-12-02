@@ -1,5 +1,6 @@
 package simple.service;
 
+import java.util.List;
 import java.util.Optional;
 import simple.dataaccess.jdbc.JdbcLogEntryDAO;
 import simple.domain.employee.ITStaff;
@@ -83,15 +84,19 @@ public class DescriptorService {
     }
 
     public void deregisterLoanableDescriptor(int descriptorId, int officeId, String itStaffUsername) {
-        descriptorRepository.softDelete(descriptorId, officeId);
+        List<Integer> unitIds = descriptorRepository.softDeleteLoanableDescriptor(descriptorId, officeId);
 
-        Optional<ITStaff> itStaff = itStaffService.findByUsername(itStaffUsername, officeId);
-
-        LogEntry entry = new LogEntry(LogEntryType.LOANABLE_DESCRIPTOR_DELETED, officeId)
+        int itStaffId =
+                itStaffService.findByUsername(itStaffUsername, officeId).get().id();
+        for (int unitId : unitIds) {
+            JdbcLogEntryDAO.insert(new LogEntry(LogEntryType.LOANABLE_DELETED, officeId)
+                    .descriptor(descriptorId)
+                    .loanable(unitId)
+                    .itStaff(itStaffId));
+        }
+        JdbcLogEntryDAO.insert(new LogEntry(LogEntryType.LOANABLE_DESCRIPTOR_DELETED, officeId)
                 .descriptor(descriptorId)
-                .itStaff(itStaff.get().id());
-
-        JdbcLogEntryDAO.insert(entry);
+                .itStaff(itStaffId));
     }
 
     public void registerConsumable(ConsumableRegistration registration, int officeId, String itStaffUsername) {

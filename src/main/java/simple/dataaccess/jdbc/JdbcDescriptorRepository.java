@@ -2,9 +2,12 @@ package simple.dataaccess.jdbc;
 
 import java.sql.*;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import simple.dataaccess.config.DatabaseConnection;
 import simple.dataaccess.jdbc.rowMapping.DescriptorMap;
+import simple.domain.exception.ActiveLoanException;
 import simple.domain.exception.AffectedRowsException;
 import simple.domain.exception.AlreadyExistsException;
 import simple.domain.exception.DataAccessException;
@@ -135,6 +138,88 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
             db.executeRollback(conn);
             db.closeConnection(conn);
             throw new DataAccessException("Failed to delete descriptor", e);
+        }
+    }
+
+    public List<Integer> softDeleteLoanableDescriptor(int descriptorId, int officeId) {
+        DatabaseConnection db = new DatabaseConnection();
+        Connection conn = db.newConnection(false);
+
+        // FOR UPDATE makes a loan of one of the units wait until we are done
+        String sqlLockUnits = """
+                SELECT loanable_id
+                FROM loanables
+                WHERE descriptor_id = ?
+                    AND loanable_deleted IS NULL
+                FOR UPDATE
+                """;
+
+        String sqlCountActiveLoans = """
+                SELECT COUNT(*)
+                FROM loan_agreements
+                JOIN loanables ON loanables.loanable_id = loan_agreements.loanable_id
+                WHERE loanables.descriptor_id = ?
+                    AND loanables.loanable_deleted IS NULL
+                    AND loan_agreements.actual_return_date IS NULL
+                """;
+
+        String sqlDeleteDescriptor = """
+                UPDATE descriptors
+                SET descriptor_deleted = now()
+                WHERE descriptor_id = ?
+                    AND office_id = ?
+                    AND descriptor_deleted IS NULL
+                """;
+
+        String sqlDeleteUnits = """
+                UPDATE loanables
+                SET loanable_deleted = now()
+                WHERE descriptor_id = ?
+                    AND loanable_deleted IS NULL
+                """;
+
+        try (PreparedStatement lockUnits = conn.prepareStatement(sqlLockUnits);
+                PreparedStatement countActiveLoans = conn.prepareStatement(sqlCountActiveLoans);
+                PreparedStatement deleteDescriptor = conn.prepareStatement(sqlDeleteDescriptor);
+                PreparedStatement deleteUnits = conn.prepareStatement(sqlDeleteUnits)) {
+            List<Integer> unitIds = new ArrayList<>();
+            lockUnits.setInt(1, descriptorId);
+            try (ResultSet result = lockUnits.executeQuery()) {
+                while (result.next()) {
+                    unitIds.add(result.getInt("loanable_id"));
+                }
+            }
+
+            countActiveLoans.setInt(1, descriptorId);
+            int activeLoans;
+            try (ResultSet result = countActiveLoans.executeQuery()) {
+                result.next();
+                activeLoans = result.getInt(1);
+            }
+            if (activeLoans > 0) {
+                db.executeRollback(conn);
+                db.closeConnection(conn);
+                throw new ActiveLoanException(activeLoans);
+            }
+
+            deleteDescriptor.setInt(1, descriptorId);
+            deleteDescriptor.setInt(2, officeId);
+            if (deleteDescriptor.executeUpdate() != 1) {
+                db.executeRollback(conn);
+                db.closeConnection(conn);
+                throw new AffectedRowsException("Failed to delete descriptor: 0 or more than 1 row affected");
+            }
+
+            deleteUnits.setInt(1, descriptorId);
+            deleteUnits.executeUpdate();
+
+            db.executeCommit(conn);
+            db.closeConnection(conn);
+            return unitIds;
+        } catch (SQLException e) {
+            db.executeRollback(conn);
+            db.closeConnection(conn);
+            throw new DataAccessException("Failed to delete loanable descriptor", e);
         }
     }
 
