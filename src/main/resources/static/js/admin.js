@@ -27,6 +27,22 @@ document.getElementById("adminLogoutButton").addEventListener("click", () => {
     window.location.replace("login.html");
 });
 
+const confirmDialog = document.getElementById("confirmDialog");
+
+// shows the message in the confirm dialog, resolves to true if Delete was pressed
+function askToConfirm(message) {
+    confirmDialog.querySelector(".confirm-message").textContent = message;
+    confirmDialog.returnValue = "";
+    confirmDialog.showModal();
+    return new Promise((resolve) => {
+        confirmDialog.addEventListener(
+            "close",
+            () => resolve(confirmDialog.returnValue === "delete"),
+            { once: true },
+        );
+    });
+}
+
 const tabs = document.querySelectorAll(".admin-tab");
 for (const tab of tabs) {
     tab.addEventListener("click", () => {
@@ -150,7 +166,7 @@ async function removeLoanableDescriptor(descriptor, unitCount) {
             descriptor.name +
             ". Do you really want to delete them and the item type?";
     }
-    if (!confirm(message)) {
+    if (!(await askToConfirm(message))) {
         return;
     }
     try {
