@@ -290,7 +290,8 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                 throw new DataAccessException("Failed to create loanable descriptor", e);
             }
         } catch (SQLException e) {
-            throw new DataAccessException("Unable to create loanable descriptor: Failed to initialize/hold connection", e);
+            throw new DataAccessException(
+                    "Unable to create loanable descriptor: Failed to initialize/hold connection", e);
         }
     }
 
