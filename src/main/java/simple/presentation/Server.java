@@ -21,6 +21,7 @@ public class Server {
             int port,
             DescriptorController descriptorController,
             LoanableController loanableController,
+            LoanController loanController,
             ITStaffController itStaffController,
             OfficeController officeController,
             ShelfController shelfController) {
@@ -70,6 +71,9 @@ public class Server {
                 });
                 path("/loanables", () -> {
                     get(loanableController::getAll);
+                });
+                path("/loan-agreements", () -> {
+                    get(loanController::getAll);
                 });
                 path("/shelves", () -> {
                     get(shelfController::getAll);

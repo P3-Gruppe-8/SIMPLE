@@ -29,6 +29,7 @@
                 <button type="button" class="admin-tab active" data-tab="inventoryTab">
                     Inventory overview
                 </button>
+                <button type="button" class="admin-tab" data-tab="loansTab">Loans</button>
                 <button type="button" class="admin-tab" data-tab="staffTab">Staff</button>
             </aside>
             <section class="admin-content" id="inventoryTab">
@@ -84,6 +85,24 @@
                         </div>
                     </form>
                 </dialog>
+            </section>
+            <section class="admin-content invisible" id="loansTab">
+                <h2>Loans</h2>
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Item</th>
+                            <th>Barcode</th>
+                            <th>Borrower</th>
+                            <th>Lent by</th>
+                            <th>Lent</th>
+                            <th>Due</th>
+                            <th>Note</th>
+                        </tr>
+                    </thead>
+                    <tbody id="loanList"></tbody>
+                </table>
+                <p id="loanListEmpty" class="invisible">Nothing is on loan</p>
             </section>
             <section class="admin-content invisible" id="staffTab">
                 <h2>Staff</h2>
