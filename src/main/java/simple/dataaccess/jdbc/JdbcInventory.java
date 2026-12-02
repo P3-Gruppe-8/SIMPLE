@@ -2,7 +2,7 @@ package simple.dataaccess.jdbc;
 
 import java.sql.*;
 import java.util.ArrayList;
-import simple.dataaccess.config.Databaseconnection;
+import simple.dataaccess.config.DatabaseConnection;
 import simple.dataaccess.jdbc.rowMapping.DescriptorMap;
 import simple.dataaccess.jdbc.rowMapping.LoanableMap;
 import simple.domain.exception.DataAccessException;
@@ -37,7 +37,7 @@ public class JdbcInventory implements InventoryRepository {
                 ORDER BY descriptors.descriptor_name, descriptors.descriptor_id, loanables.unit_number
                 """;
 
-        Databaseconnection databaseConnection = new Databaseconnection();
+        DatabaseConnection databaseConnection = new DatabaseConnection();
 
         try (Connection connection = databaseConnection.getDbConnection();
                 PreparedStatement statement = connection.prepareStatement(Sql)) {

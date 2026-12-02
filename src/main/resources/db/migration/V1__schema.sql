@@ -176,6 +176,7 @@ CREATE TABLE log_entries (
   office_id INTEGER NOT NULL REFERENCES offices (office_id) ON DELETE RESTRICT,
   it_staff_id INTEGER REFERENCES it_staffs (it_staff_id) ON DELETE CASCADE,
   descriptor_id INTEGER REFERENCES descriptors (descriptor_id) ON DELETE CASCADE,
+  quantity_delta INTEGER,
   loanable_id INTEGER REFERENCES loanables (loanable_id) ON DELETE CASCADE,
   loan_id INTEGER REFERENCES loan_agreements (loan_id) ON DELETE CASCADE,
   stock_alert_id INTEGER REFERENCES stock_alerts (stock_alert_id) ON DELETE CASCADE,
