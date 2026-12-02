@@ -76,7 +76,6 @@ public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
         DatabaseConnection db = new DatabaseConnection();
 
         try (Connection connection = db.getDbConnection()) {
-            connection.setAutoCommit(false);
             try {
 
                 final String SQL_CREATE_LOAN_AGREEMENT = """
@@ -113,9 +112,7 @@ public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
                     statement.executeUpdate();
                 }
 
-                connection.commit();
             } catch (SQLException | RuntimeException e) {
-                connection.rollback();
                 throw e;
             }
         } catch (SQLException e) {

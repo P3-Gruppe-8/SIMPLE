@@ -161,7 +161,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
 
         DatabaseConnection db = new DatabaseConnection();
 
-        try (Connection connection = db.newConnection(false)) {
+        try (Connection connection = db.newConnection(true)) {
             try {
                 String sqlCreateDescriptor = """
                         INSERT INTO descriptors
@@ -213,15 +213,15 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
 
                     statement.executeUpdate();
                 }
-
-                db.executeCommit(connection);
+                db.closeConnection(connection);
                 return descriptor;
 
             } catch (SQLException e) {
-                db.executeRollback(connection);
                 if ("23505".equals(e.getSQLState())) {
+                    db.closeConnection(connection);
                     throw new AlreadyExistsException("An item type with this name or barcode already exists", e);
                 }
+                db.closeConnection(connection);
                 throw new DataAccessException("Unable to create descriptor: Failed to create descriptor", e);
             }
         } catch (SQLException e) {
@@ -234,7 +234,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
 
         DatabaseConnection db = new DatabaseConnection();
 
-        try (Connection connection = db.newConnection(false)) {
+        try (Connection connection = db.newConnection(true)) {
             try {
                 final String SQL_CREATE_DESCRIPTOR = """
                         INSERT INTO descriptors
@@ -272,13 +272,16 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                     statement.setInt(3, descriptor.id());
 
                     statement.executeUpdate();
+                    db.closeConnection(connection);
                     return descriptor;
                 }
 
             } catch (SQLException e) {
                 if ("23505".equals(e.getSQLState())) {
+                    db.closeConnection(connection);
                     throw new AlreadyExistsException("An item type with this name already exists", e);
                 }
+                db.closeConnection(connection);
                 throw new DataAccessException("Failed to create loanable descriptor", e);
             }
         } catch (SQLException e) {
@@ -288,7 +291,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
 
     public boolean addBarcode(int descriptorId, String barcode, int officeId) {
         DatabaseConnection db = new DatabaseConnection();
-        Connection conn = db.newConnection(false);
+        Connection conn = db.newConnection(true);
 
         String sql = """
                 INSERT INTO descriptor_barcodes (barcode_key, descriptor_id, office_id)
