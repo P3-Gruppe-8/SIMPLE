@@ -111,7 +111,7 @@ function createLoanableDescriptor(loanableDescriptor, units) {
     deleteButton.addEventListener("click", (event) => {
         // keep the accordion from toggling
         event.preventDefault();
-        removeLoanableDescriptor(loanableDescriptor);
+        removeLoanableDescriptor(loanableDescriptor, units.length);
     });
 
     const summary = document.createElement("summary");
@@ -135,8 +135,22 @@ function createLoanableDescriptor(loanableDescriptor, units) {
     return accordion;
 }
 
-async function removeLoanableDescriptor(descriptor) {
-    if (!confirm("Delete the item type " + descriptor.name + "?")) {
+async function removeLoanableDescriptor(descriptor, unitCount) {
+    let message = "Delete the item type " + descriptor.name + "?";
+    if (unitCount === 1) {
+        message =
+            "There is 1 loanable of " +
+            descriptor.name +
+            ". Do you really want to delete it and the item type?";
+    } else if (unitCount > 1) {
+        message =
+            "There are " +
+            unitCount +
+            " loanables of " +
+            descriptor.name +
+            ". Do you really want to delete them and the item type?";
+    }
+    if (!confirm(message)) {
         return;
     }
     try {
