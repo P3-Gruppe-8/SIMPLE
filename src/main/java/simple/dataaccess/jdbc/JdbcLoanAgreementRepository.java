@@ -3,7 +3,7 @@ package simple.dataaccess.jdbc;
 import java.sql.*;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
-import simple.dataaccess.config.Databaseconnection;
+import simple.dataaccess.config.DatabaseConnection;
 import simple.dataaccess.jdbc.rowMapping.LoanAgreementMap;
 import simple.domain.exception.AffectedRowsException;
 import simple.domain.exception.DataAccessException;
@@ -24,7 +24,7 @@ public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
                   AND loan_agreements.actual_return_date IS NULL
                 """;
 
-        Databaseconnection db = new Databaseconnection();
+        DatabaseConnection db = new DatabaseConnection();
 
         try (Connection conn = db.getDbConnection()) {
             conn.setAutoCommit(false);
@@ -55,7 +55,7 @@ public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
                 VALUES (?, ?, ?, ?, ?, ?)
                 """;
 
-        Databaseconnection db = new Databaseconnection();
+        DatabaseConnection db = new DatabaseConnection();
 
         try (Connection conn = db.getDbConnection()) {
             conn.setAutoCommit(false);
@@ -90,7 +90,7 @@ public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
                 AND actual_return_date IS NULL
                 """;
 
-        Databaseconnection db = new Databaseconnection();
+        DatabaseConnection db = new DatabaseConnection();
 
         try (Connection conn = db.getDbConnection()) {
             conn.setAutoCommit(false);
@@ -128,7 +128,7 @@ public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
                 AND descriptors.office_id = ?
                 """;
 
-        Databaseconnection databaseConnection = new Databaseconnection();
+        DatabaseConnection databaseConnection = new DatabaseConnection();
 
         try (Connection connection = databaseConnection.getDbConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
