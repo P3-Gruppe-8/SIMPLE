@@ -304,12 +304,10 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
             statement.setInt(3, officeId);
 
             statement.executeUpdate();
-            db.executeCommit(conn);
             db.closeConnection(conn);
 
             return true;
         } catch (SQLException e) {
-            db.executeRollback(conn);
             db.closeConnection(conn);
             throw new DataAccessException("Failed to add barcode to descriptor", e);
         }
