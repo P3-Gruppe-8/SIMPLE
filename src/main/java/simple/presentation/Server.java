@@ -11,6 +11,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import simple.Main;
 import simple.domain.exception.DataAccessException;
+import simple.domain.exception.UnknownStaffException;
 
 public class Server {
 
@@ -20,9 +21,10 @@ public class Server {
     public static void start(
             int port,
             DescriptorController descriptorController,
+            LoanableController loanableController,
+            LoanController loanController,
             ITStaffController itStaffController,
-            OfficeController officeController,
-            ShelfController shelfController) {
+            OfficeController officeController) {
 
         Javalin app = Javalin.create(config -> {
             config.requestLogger.http((context, ms) ->
@@ -47,29 +49,39 @@ public class Server {
                 log.error("Database error on {} {}", context.method(), context.path(), e);
                 context.status(HttpStatus.SERVICE_UNAVAILABLE).result("Database error: " + e.getMessage());
             });
+            config.routes.exception(UnknownStaffException.class, (e, context) -> {
+                context.status(HttpStatus.UNAUTHORIZED).result(e.getMessage());
+            });
 
             config.routes.apiBuilder(() -> {
                 path("/descriptors", () -> {
+                    get(descriptorController::getAll);
                     post(descriptorController::create);
+                    post("/loanable", descriptorController::createLoanable);
+                    delete("/loanable/{id}", descriptorController::deleteLoanable);
                     path("/{barcode}", () -> {
                         get(descriptorController::getOne);
                         post("/restock", descriptorController::restock);
                         post("/write-off", descriptorController::writeOff);
                         delete(descriptorController::delete);
-                        path("/shelves", () -> {
-                            get(descriptorController::getPossibleShelves);
-                            put(descriptorController::setPossibleShelves);
-                            path("/{shelf}", () -> {
-                                put(descriptorController::addShelf);
-                            });
-                        });
                     });
                 });
-                path("/shelves", () -> {
-                    get(shelfController::getAll);
+                path("/loanables", () -> {
+                    get(loanableController::getAll);
                 });
-                path("/staff/{username}", () -> {
-                    get(itStaffController::checkExists);
+                path("/loan-agreements", () -> {
+                    get(loanController::getAll);
+                    delete("/{barcode}", loanController::delete);
+                });
+                path("/staff", () -> {
+                    get(itStaffController::getAll);
+                    post(itStaffController::create);
+                    path("/{username}", () -> {
+                        get(itStaffController::checkExists);
+                    });
+                    path("/id/{id}", () -> {
+                        delete(itStaffController::delete);
+                    });
                 });
                 path("/offices", () -> {
                     get(officeController::getAll);

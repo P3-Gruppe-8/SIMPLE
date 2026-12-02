@@ -1,24 +1,32 @@
 package simple;
 
-import simple.dataaccess.config.Databaseconnection;
+import simple.dataaccess.config.DatabaseConnection;
 import simple.dataaccess.jdbc.JdbcDescriptorRepository;
 import simple.dataaccess.jdbc.JdbcITStaffDAO;
+import simple.dataaccess.jdbc.JdbcInventory;
+import simple.dataaccess.jdbc.JdbcLoanAgreementRepository;
+import simple.dataaccess.jdbc.JdbcLoanAlertDAO;
+import simple.dataaccess.jdbc.JdbcLoanableDAO;
 import simple.dataaccess.jdbc.JdbcOfficeDAO;
-import simple.dataaccess.jdbc.JdbcShelfDAO;
+import simple.dataaccess.jdbc.JdbcStockAlertDAO;
 import simple.presentation.DescriptorController;
 import simple.presentation.ITStaffController;
+import simple.presentation.LoanController;
+import simple.presentation.LoanableController;
 import simple.presentation.OfficeController;
 import simple.presentation.Server;
-import simple.presentation.ShelfController;
+import simple.service.AlertService;
 import simple.service.DescriptorService;
 import simple.service.ITStaffService;
+import simple.service.InventoryService;
+import simple.service.LoanService;
+import simple.service.LoanableService;
 import simple.service.OfficeService;
-import simple.service.ShelfService;
 
 public class Main {
     public static void main(String[] args) {
 
-        Databaseconnection db = new Databaseconnection();
+        DatabaseConnection db = new DatabaseConnection();
 
         // Applies pending database migrations before starting the server.
         db.migrate();
@@ -82,16 +90,23 @@ public class Main {
         String portValue = System.getenv("PORT");
         int port = (portValue == null || portValue.isBlank()) ? 7070 : Integer.parseInt(portValue);
 
-        DescriptorService descriptorService = new DescriptorService(new JdbcDescriptorRepository());
+        AlertService alertService = new AlertService(new JdbcStockAlertDAO(), new JdbcLoanAlertDAO());
         ITStaffService itStaffService = new ITStaffService(new JdbcITStaffDAO());
+        DescriptorService descriptorService =
+                new DescriptorService(new JdbcDescriptorRepository(), alertService, itStaffService);
+        InventoryService inventoryService = new InventoryService(new JdbcInventory());
+        LoanableService loanableService = new LoanableService(new JdbcLoanableDAO(), alertService);
+        LoanService loanService =
+                new LoanService(new JdbcLoanAgreementRepository(), loanableService, alertService, itStaffService);
+
         OfficeService officeService = new OfficeService(new JdbcOfficeDAO());
-        ShelfService shelfService = new ShelfService(new JdbcShelfDAO());
 
         Server.start(
                 port,
-                new DescriptorController(descriptorService),
+                new DescriptorController(descriptorService, inventoryService),
+                new LoanableController(inventoryService),
+                new LoanController(loanService),
                 new ITStaffController(itStaffService),
-                new OfficeController(officeService),
-                new ShelfController(shelfService));
+                new OfficeController(officeService));
     }
 }

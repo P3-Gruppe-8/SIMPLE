@@ -3,7 +3,6 @@ import { staffUsername } from "./session.js";
 import { showErrorToast } from "./toast.js";
 import { addBarcodeListener, disableEnterToSubmit } from "./scanning.js";
 import { setUpBarcodeField } from "./barcodeField.js";
-import { setUpShelfSelect } from "./shelfSelect.js";
 import { setUpReceipt } from "./receipt.js";
 import { setUpDialogs } from "./dialogs.js";
 import { askForStaffId } from "./staffIdDialog.js";
@@ -16,7 +15,6 @@ import { setUpDatePicker } from "./datePicker.js";
 disableEnterToSubmit();
 
 document.querySelectorAll(".barcode-field").forEach(setUpBarcodeField);
-document.querySelectorAll(".shelf-select").forEach(setUpShelfSelect);
 // not every .receipt: the results dialog has one too, but nothing to scan into it
 setUpReceipt(document.getElementById("write-off-receipt"));
 setUpReceipt(document.getElementById("restock-receipt"));

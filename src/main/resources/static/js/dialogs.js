@@ -1,12 +1,9 @@
 // Submit handlers and behaviour for the menu dialogs.
 import {
-    addItemTypeLocation,
     deregisterItemType,
     getItemDetails,
-    getItemTypeLocations,
     registerItemType,
     restock,
-    setItemTypeLocations,
     writeOff,
 } from "./api.js";
 import { hide, show } from "./navigation.js";
@@ -19,7 +16,6 @@ export function setUpDialogs() {
     setUpWriteOffDialog();
     setUpRestockDialog();
     setUpDeregisterDialog();
-    setUpLocationsDialog();
     setUpItemDetailsDialog();
 }
 
@@ -39,7 +35,6 @@ function setUpRegisterDialog() {
             const itemType = {
                 name: document.getElementById("item-type-name").value,
                 barcode: document.getElementById("item-id").value,
-                shelf: document.getElementById("item-type-shelf").value,
                 minQuantity: Number(
                     document.getElementById("item-type-min-quantity").value,
                 ),
@@ -69,17 +64,8 @@ function setUpRestockDialog() {
         .getElementById("restock-dialog-form")
         .addEventListener("submit", () => {
             const receipt = document.getElementById("restock-receipt");
-            const shelf = document.getElementById("restock-shelf").value;
-            showReceiptResults(
-                "Restock",
-                getReceiptItems(receipt),
-                async (item) => {
-                    await restock(item.barcode, item.amount);
-                    // adding a shelf is idempotent, so it's fine if the item type already has it
-                    if (shelf) {
-                        await addItemTypeLocation(item.barcode, shelf);
-                    }
-                },
+            showReceiptResults("Restock", getReceiptItems(receipt), (item) =>
+                restock(item.barcode, item.amount),
             );
         });
 }
@@ -177,98 +163,6 @@ function setUpDeregisterDialog() {
             forgetItem();
             hide(document.getElementById("deregister-item-details"));
         });
-}
-
-function setUpLocationsDialog() {
-    const dialog = document.getElementById("locations-dialog");
-    const input = document.getElementById("locations-item-id");
-    const details = document.getElementById("locations-item-details");
-    const shelfList = document.getElementById("locations-shelves");
-    const addShelf = document.getElementById("locations-add-shelf");
-    const addShelfField = addShelf.closest(".form-field");
-    const saveButton = document.querySelector(
-        '#locations-dialog-form button[type="submit"]',
-    );
-    let shownBarcode = null; // the item type whose shelves are shown
-
-    // every scan shows that item type's shelves, replacing any unsaved changes
-    input.closest(".barcode-field").addEventListener("scan", async () => {
-        const barcode = input.value;
-        hideShelves();
-        const item = await lookUpItem(barcode, details);
-        if (!item || input.value !== barcode) return; // not found, or another scan came in meanwhile
-        let shelves;
-        try {
-            shelves = await getItemTypeLocations(barcode);
-        } catch (error) {
-            console.error(error);
-            details.textContent = "Couldn't load the shelves";
-            return;
-        }
-        if (input.value !== barcode) return;
-        details.textContent = item.name; // shows the user the name of the item they scanned for confirmation
-        shelfList.replaceChildren(...shelves.map(createShelfRow));
-        shownBarcode = barcode;
-        show(shelfList);
-        show(addShelfField);
-        saveButton.disabled = false;
-    });
-
-    // picking or scanning a shelf adds it to the top of the list
-    addShelf.addEventListener("change", () => {
-        const shelf = addShelf.value;
-        if (shelf && !shownShelves().includes(shelf)) {
-            shelfList.prepend(createShelfRow(shelf));
-        }
-        addShelf.value = ""; // back to the placeholder, ready for the next one
-    });
-
-    // a row with the shelf's name and a button to remove it
-    function createShelfRow(shelf) {
-        const row = document.createElement("li");
-        row.className = "shelf-row";
-        row.dataset.shelf = shelf;
-        const name = document.createElement("span");
-        name.className = "shelf-row-name";
-        name.textContent = shelf;
-        const removeButton = document.createElement("button");
-        removeButton.type = "button";
-        removeButton.className = "red raised";
-        const label = document.createElement("span");
-        label.textContent = "Remove";
-        removeButton.append(label);
-        removeButton.addEventListener("click", () => row.remove());
-        row.append(name, removeButton);
-        return row;
-    }
-
-    function shownShelves() {
-        return [...shelfList.children].map((row) => row.dataset.shelf);
-    }
-
-    function hideShelves() {
-        shownBarcode = null;
-        shelfList.replaceChildren();
-        hide(shelfList);
-        hide(addShelfField);
-        saveButton.disabled = true; // nothing to save until an item type's shelves are shown
-    }
-    hideShelves();
-
-    document
-        .getElementById("locations-dialog-form")
-        .addEventListener("submit", () => {
-            if (shownBarcode === null) return;
-            setItemTypeLocations(shownBarcode, shownShelves())
-                .then((text) => showToast(text))
-                .catch((error) => console.error(error));
-        });
-
-    // form reset doesn't clear the shelves, so do it when the dialog closes
-    dialog.addEventListener("close", () => {
-        hideShelves();
-        hide(details);
-    });
 }
 
 function setUpItemDetailsDialog() {

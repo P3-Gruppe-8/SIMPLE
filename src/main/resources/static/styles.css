@@ -546,10 +546,6 @@ dialog.msgbox .dialog-footer span {
     font-size: clamp(1rem, 18cqw, 1.75rem);
 }
 
-#staff-id-dialog:has(#staff-id-entry.invisible) .staff-id-submit {
-    display: none;
-}
-
 dialog.msgbox h2 {
     font-size: 2.5rem;
     margin-bottom: 0;
@@ -716,7 +712,8 @@ dialog[open] {
     }
 }
 
-.barcode-manual {
+.barcode-manual,
+.barcode-submit {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -737,12 +734,6 @@ dialog[open] {
 
 .form-field select:has(option[value=""]:checked) {
     color: var(--placeholder);
-}
-
-.form-field select.invalid,
-.form-field select.invalid:has(option[value=""]:checked) {
-    border-color: var(--red);
-    color: var(--red);
 }
 
 .form-field select option {
@@ -815,56 +806,6 @@ dialog form {
     border-radius: 12px;
     white-space: pre-line;
     /* the server's line breaks separate the details */
-}
-
-/* the longest title, so it gets a smaller size to fit on one line */
-#locations-dialog h2 {
-    font-size: clamp(1rem, 6.5cqi, 3.5rem);
-    white-space: nowrap;
-}
-
-.shelf-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    /* takes the rest of the dialog's height, like a receipt */
-    flex: 1 1 0;
-    min-height: 6rem;
-    overflow-y: auto;
-}
-
-.shelf-list:empty::before {
-    content: "No shelves yet";
-    color: var(--text-muted);
-    font-size: clamp(1rem, 6cqi, 1.75rem);
-}
-
-.shelf-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 8px 8px 8px 16px;
-    border: 3px solid var(--border);
-    border-radius: 12px;
-    font-size: clamp(1rem, 6cqi, 1.75rem);
-}
-
-/* long shelf names (up to 50 characters) wrap instead of pushing the button out */
-.shelf-row-name {
-    flex: 1;
-    min-width: 0;
-    overflow-wrap: anywhere;
-}
-
-.shelf-row button {
-    flex-shrink: 0;
-    padding: 12px 16px;
-    border: none;
-    border-radius: 8px;
-    font-size: clamp(1rem, 5cqi, 1.5rem);
 }
 
 .receipt {
@@ -1094,4 +1035,168 @@ dialog form {
 .date-down.date-down-week::before {
     content: "-7";
     font-size: 3rem;
+}
+/* Admin panel */
+main.admin {
+    flex-direction: row;
+}
+
+.admin-menu {
+    display: flex;
+    flex-direction: column;
+    width: 220px;
+    background-color: var(--navy-dark);
+}
+
+.admin-tab {
+    padding: 1rem;
+    border: none;
+    background: transparent;
+    color: var(--blue-gray);
+    font-size: 1.1rem;
+    text-align: left;
+}
+
+.admin-tab.active {
+    background-color: var(--blue);
+    color: var(--white);
+}
+
+.admin-add {
+    padding: 0.5rem 1.5rem;
+    border-radius: 12px;
+    font-size: 1.1rem;
+    margin-bottom: 1.5rem;
+}
+
+.field-hint {
+    color: var(--text-muted);
+}
+
+.row-actions {
+    text-align: right;
+}
+
+.row-actions button {
+    padding: 0.4rem 1rem;
+    border-radius: 8px;
+    font-size: 1rem;
+}
+
+.trash-icon {
+    display: block;
+    height: 1.2rem;
+}
+
+.admin-content {
+    flex: 1 1 0;
+    padding: 1rem 2rem;
+    overflow: auto;
+}
+
+.admin-content h3 {
+    margin-top: 2rem;
+}
+
+.admin-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 1.1rem;
+}
+
+.admin-table th {
+    text-align: left;
+    border-bottom: 3px solid var(--border);
+}
+
+.admin-table th,
+.admin-table td {
+    padding: 0.75rem;
+}
+
+.admin-table td {
+    border-bottom: 2px solid var(--white-edge);
+}
+
+.loanable-descriptors {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.loanable-descriptor {
+    border: 2px solid var(--white-edge);
+    border-radius: 12px;
+}
+
+.loanable-descriptor summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0.75rem;
+    font-size: 1.1rem;
+    cursor: pointer;
+}
+
+.loanable-descriptor summary::before {
+    content: "▸";
+    transition: transform 0.15s;
+}
+
+.loanable-descriptor[open] summary::before {
+    transform: rotate(90deg);
+}
+
+.loanable-descriptor-name {
+    font-weight: 800;
+}
+
+.loanable-descriptor-count {
+    color: var(--text-muted);
+}
+
+.loanable-descriptor summary button {
+    margin-left: auto;
+    padding: 0.4rem 1rem;
+    border-radius: 8px;
+    font-size: 1rem;
+}
+
+.loanable-descriptor .admin-table {
+    border-top: 2px solid var(--white-edge);
+}
+
+#adminLogoutButton {
+    margin-left: 1rem;
+    padding: 0.4rem 1rem;
+    border-radius: 8px;
+    font-size: 1rem;
+}
+
+.admin-table tr.overdue {
+    color: var(--red);
+    font-weight: 800;
+}
+
+/* Admin login page */
+main.login {
+    align-items: center;
+    justify-content: center;
+}
+
+.login-form {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    width: min(28rem, 100% - 32px);
+}
+
+.login-form button {
+    padding: 0.75rem;
+    border-radius: 12px;
+    font-size: 1.25rem;
+}
+
+.staff-id {
+    text-transform: uppercase;
 }

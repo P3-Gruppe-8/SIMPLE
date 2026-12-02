@@ -1,5 +1,6 @@
 package simple.presentation;
 
+import static simple.presentation.RequestBody.requireNotBlank;
 import static simple.presentation.RequestHeaders.requireOfficeId;
 import static simple.presentation.RequestHeaders.requireStaffId;
 
@@ -7,22 +8,29 @@ import io.javalin.http.BadRequestResponse;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
 import io.javalin.http.NotFoundResponse;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
+import simple.domain.exception.ActiveLoanException;
+import simple.domain.exception.AffectedRowsException;
 import simple.domain.exception.AlreadyExistsException;
-import simple.domain.exception.NotFoundException;
 import simple.domain.exception.QuantityException;
+import simple.domain.itemmanagement.ConsumableRegistration;
 import simple.domain.itemmanagement.Descriptor;
+import simple.domain.itemmanagement.Inventory;
+import simple.domain.itemmanagement.LoanableDescriptorRegistration;
 import simple.service.DescriptorService;
+import simple.service.InventoryService;
 
 /** Handles the /descriptors routes. */
 public class DescriptorController {
 
     private final DescriptorService descriptorService;
+    private final InventoryService inventoryService;
 
-    public DescriptorController(DescriptorService descriptorService) {
+    public DescriptorController(DescriptorService descriptorService, InventoryService inventoryService) {
         this.descriptorService = descriptorService;
+        this.inventoryService = inventoryService;
     }
 
     private static NotFoundResponse noSuchItemType(String barcode) {
@@ -30,25 +38,45 @@ public class DescriptorController {
     }
 
     public void create(Context context) {
-        requireStaffId(context); // TODO: pass to the service
-        DescriptorRegistration registration = context.bodyAsClass(DescriptorRegistration.class);
+        ConsumableRegistration registration = context.bodyAsClass(ConsumableRegistration.class);
+        requireNotBlank(registration.name(), "name");
+        requireNotBlank(registration.barcode(), "barcode");
+        if (registration.minQuantity() < 0) {
+            throw new BadRequestResponse("The minimum quantity can't be negative");
+        }
         // the register dialog only registers consumables, and has no info field yet
         try {
-            descriptorService.register(
-                    registration.name(),
-                    false,
-                    null,
-                    requireOfficeId(context),
-                    registration.barcode(),
-                    registration.shelf());
-        } catch (NotFoundException e) {
-            context.status(HttpStatus.NOT_FOUND).result(e.getMessage());
-            return;
+            descriptorService.registerConsumable(registration, requireOfficeId(context), requireStaffId(context));
         } catch (AlreadyExistsException e) {
             context.status(HttpStatus.CONFLICT).result(e.getMessage());
             return;
         }
         context.status(HttpStatus.CREATED).result("Registered " + registration.name());
+    }
+
+    public void createLoanable(Context context) {
+        LoanableDescriptorRegistration registration = context.bodyAsClass(LoanableDescriptorRegistration.class);
+        requireNotBlank(registration.name(), "name");
+        try {
+            descriptorService.registerLoanableDescriptor(
+                    registration, requireOfficeId(context), requireStaffId(context));
+        } catch (AlreadyExistsException e) {
+            context.status(HttpStatus.CONFLICT).result(e.getMessage());
+            return;
+        }
+        context.status(HttpStatus.CREATED).result("Registered " + registration.name());
+    }
+
+    public void getAll(Context context) {
+        Inventory inventory = inventoryService.getOverviewByOffice(requireOfficeId(context));
+        List<DescriptorSummary> summaries = new ArrayList<>();
+        for (Descriptor consumable : inventory.consumables()) {
+            summaries.add(new DescriptorSummary(consumable.id(), false, consumable.name(), consumable.quantity()));
+        }
+        for (Descriptor descriptor : inventory.loanableDescriptors()) {
+            summaries.add(new DescriptorSummary(descriptor.id(), true, descriptor.name(), null));
+        }
+        context.json(summaries);
     }
 
     public void getOne(Context context) {
@@ -60,12 +88,24 @@ public class DescriptorController {
     }
 
     public void delete(Context context) {
-        requireStaffId(context);
         String barcode = context.pathParam("barcode");
         Descriptor deleted = descriptorService
-                .deregister(barcode, requireOfficeId(context))
+                .deregisterConsumable(barcode, requireOfficeId(context), requireStaffId(context))
                 .orElseThrow(() -> noSuchItemType(barcode));
         context.result("Deleted item type " + deleted.name());
+    }
+
+    public void deleteLoanable(Context context) {
+        int id = context.pathParamAsClass("id", Integer.class).get();
+        try {
+            descriptorService.deregisterLoanableDescriptor(id, requireOfficeId(context), requireStaffId(context));
+        } catch (AffectedRowsException e) {
+            throw new NotFoundResponse("No such item type, it may already be deleted");
+        } catch (ActiveLoanException e) {
+            context.status(HttpStatus.CONFLICT).result("Can't delete the item type: " + e.getMessage());
+            return;
+        }
+        context.result("Deleted item type");
     }
 
     private static int requirePositiveAmount(Context context) {
@@ -101,39 +141,5 @@ public class DescriptorController {
             }
             context.status(HttpStatus.CONFLICT).result("Not enough " + name + " in stock");
         }
-    }
-
-    // TODO: replace when shelves come from the database
-    private static final Map<String, List<String>> DUMMY_POSSIBLE_SHELVES = Map.of(
-            "5056784902424", List.of("a1", "a2", "Kælderrum ved serverrummet, øverste hylde"),
-            "5060337502290", List.of("b1"),
-            "5741000142899", List.of("c1", "c2", "c3"));
-
-    public void getPossibleShelves(Context context) {
-        String barcode = context.pathParam("barcode");
-        // TODO: descriptorService.getPossibleShelves(barcode)
-        descriptorService.findByBarcode(barcode, requireOfficeId(context)).orElseThrow(() -> noSuchItemType(barcode));
-        context.json(DUMMY_POSSIBLE_SHELVES.getOrDefault(barcode, List.of()));
-    }
-
-    // replaces the whole possible shelves list
-    public void setPossibleShelves(Context context) {
-        requireStaffId(context);
-        String barcode = context.pathParam("barcode");
-        String[] shelves = context.bodyAsClass(String[].class);
-        // TODO: descriptorService.setPossibleShelves(barcode, shelves), in one database
-        // transaction
-        Descriptor descriptor = descriptorService
-                .findByBarcode(barcode, requireOfficeId(context))
-                .orElseThrow(() -> noSuchItemType(barcode));
-        context.result("Updated the possible shelves of " + descriptor.name());
-    }
-
-    // adds one shelf to a descriptor's possible shelves list
-    public void addShelf(Context context) {
-        String barcode = context.pathParam("barcode");
-        String shelf = context.pathParam("shelf");
-        // TODO: descriptorService.addShelf(barcode, shelf)
-        context.result("Added shelf " + shelf + " to " + barcode);
     }
 }

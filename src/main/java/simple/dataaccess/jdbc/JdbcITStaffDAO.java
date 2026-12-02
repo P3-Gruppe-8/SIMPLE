@@ -4,7 +4,7 @@ import java.sql.*;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Optional;
-import simple.dataaccess.config.Databaseconnection;
+import simple.dataaccess.config.DatabaseConnection;
 import simple.dataaccess.jdbc.rowMapping.ITStaffMap;
 import simple.domain.dao.ITStaffDAO;
 import simple.domain.employee.ITStaff;
@@ -25,7 +25,7 @@ public class JdbcITStaffDAO implements ITStaffDAO {
                   AND it_staff_deleted is NULL
                 """;
 
-        Databaseconnection db = new Databaseconnection();
+        DatabaseConnection db = new DatabaseConnection();
 
         try (Connection connection = db.getDbConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -41,14 +41,14 @@ public class JdbcITStaffDAO implements ITStaffDAO {
         }
     }
 
-    public void create(ITStaffRegistration itStaffRegistration) {
+    public void create(ITStaffRegistration itStaffRegistration, int officeId) {
 
         String sql = """
                 INSERT INTO it_staffs
                 (username, first_name, last_name, office_id)
                 VALUES (?, ?, ?, ?)
                 """;
-        Databaseconnection db = new Databaseconnection();
+        DatabaseConnection db = new DatabaseConnection();
 
         try (Connection conn = db.getDbConnection();
                 PreparedStatement statement = conn.prepareStatement(sql)) {
@@ -56,7 +56,7 @@ public class JdbcITStaffDAO implements ITStaffDAO {
             statement.setString(1, itStaffRegistration.username());
             statement.setString(2, itStaffRegistration.firstName());
             statement.setString(3, itStaffRegistration.lastName());
-            statement.setInt(4, itStaffRegistration.officeId());
+            statement.setInt(4, officeId);
 
             statement.executeUpdate();
         } catch (SQLException e) {
@@ -68,20 +68,22 @@ public class JdbcITStaffDAO implements ITStaffDAO {
         }
     }
 
-    public void softDelete(int itStaffId) {
+    public void softDelete(int itStaffId, int officeId) {
         String sql = """
                 UPDATE it_staffs
                 SET it_staff_deleted = ?
                 WHERE it_staff_id = ?
+                AND office_id = ?
                 AND it_staff_deleted IS NULL
                 """;
-        Databaseconnection db = new Databaseconnection();
+        DatabaseConnection db = new DatabaseConnection();
 
         try (Connection conn = db.getDbConnection()) {
             conn.setAutoCommit(false);
             try (PreparedStatement statement = conn.prepareStatement(sql)) {
                 statement.setObject(1, OffsetDateTime.now());
                 statement.setInt(2, itStaffId);
+                statement.setInt(3, officeId);
 
                 int rowsAffected = statement.executeUpdate();
 
@@ -110,7 +112,7 @@ public class JdbcITStaffDAO implements ITStaffDAO {
 
         ArrayList<ITStaff> itStaffs = new ArrayList<>();
 
-        Databaseconnection databaseConnection = new Databaseconnection();
+        DatabaseConnection databaseConnection = new DatabaseConnection();
 
         try (Connection connection = databaseConnection.getDbConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {

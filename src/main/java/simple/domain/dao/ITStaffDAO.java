@@ -7,11 +7,11 @@ import simple.domain.employee.ITStaffRegistration;
 
 public interface ITStaffDAO {
 
-    public void create(ITStaffRegistration itStaffRegistration);
+    public void create(ITStaffRegistration itStaffRegistration, int officeId);
 
     public Optional<ITStaff> findByUsername(String username, int officeId);
 
-    public void softDelete(int id);
+    public void softDelete(int id, int officeId);
 
     public ArrayList<ITStaff> findAll(int officeId);
 }

@@ -4,17 +4,20 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
-import simple.dataaccess.config.Databaseconnection;
+import simple.dataaccess.config.DatabaseConnection;
 import simple.dataaccess.jdbc.rowMapping.StockAlertMap;
 import simple.domain.alert.StockAlert;
 import simple.domain.dao.StockAlertDAO;
+import simple.domain.exception.AffectedRowsException;
 import simple.domain.exception.DataAccessException;
+import simple.domain.itemmanagement.Descriptor;
 
 public class JdbcStockAlertDAO implements StockAlertDAO {
 
     @Override
-    public ArrayList<StockAlert> getActiveAlerts(int officeId) {
+    public ArrayList<StockAlert> getAllActive(int officeId) {
         String sql = """
                 SELECT stock_alerts.*, descriptors.*
                 FROM stock_alerts
@@ -24,13 +27,12 @@ public class JdbcStockAlertDAO implements StockAlertDAO {
                   AND descriptors.descriptor_deleted IS NULL
                   AND stock_alerts.stock_alert_deleted IS NULL
                   AND stock_alerts.raised IS NOT NULL
-                  AND descriptors.quantity <= stock_alerts.min_quantity
                 ORDER BY stock_alerts.urgency
                 """;
 
         ArrayList<StockAlert> stockAlerts = new ArrayList<>();
 
-        try (Connection connection = new Databaseconnection().getDbConnection();
+        try (Connection connection = new DatabaseConnection().getDbConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setInt(1, officeId);
 
@@ -44,5 +46,191 @@ public class JdbcStockAlertDAO implements StockAlertDAO {
         }
 
         return stockAlerts;
+    }
+
+    // For consumable descriptors
+    @Override
+    public void raiseAlertIfNeeded(Descriptor descriptor) {
+        String sql = """
+                UPDATE stock_alerts
+                SET raised = ?
+                FROM descriptors
+                WHERE stock_alerts.descriptor_id = descriptors.descriptor_id
+                AND descriptors.descriptor_id = ?
+                AND descriptors.descriptor_deleted IS NULL
+                AND stock_alerts.stock_alert_deleted IS NULL
+                AND stock_alerts.raised IS NULL
+                AND descriptors.quantity < stock_alerts.min_quantity;
+                """;
+
+        DatabaseConnection db = new DatabaseConnection();
+        try (Connection connection = db.getDbConnection()) {
+            connection.setAutoCommit(false);
+            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                statement.setObject(1, OffsetDateTime.now());
+                statement.setInt(2, descriptor.id());
+
+                int rowsAffected = statement.executeUpdate();
+
+                if (rowsAffected > 1) {
+                    throw new AffectedRowsException("Exptected 0 or 1 affected rows, but was " + rowsAffected);
+                }
+                connection.commit();
+            } catch (SQLException | RuntimeException e) {
+                connection.rollback();
+                throw e;
+            }
+
+        } catch (SQLException e) {
+            throw new DataAccessException(
+                    "Failed to raise stock alert for consumable descriptor: " + descriptor.name(), e);
+        }
+    }
+
+    // For consumable descriptors
+    @Override
+    public void clearAlertIfNeeded(Descriptor descriptor) {
+
+        String sql = """
+                UPDATE stock_alerts
+                SET raised = NULL
+                FROM descriptors
+                WHERE stock_alerts.descriptor_id = descriptors.descriptor_id
+                AND descriptors.descriptor_id = ?
+                AND descriptors.descriptor_deleted IS NULL
+                AND stock_alerts.stock_alert_deleted IS NULL
+                AND stock_alerts.raised IS NOT NULL
+                AND descriptors.quantity >= stock_alerts.min_quantity
+                """;
+
+        DatabaseConnection db = new DatabaseConnection();
+        try (Connection connection = db.getDbConnection()) {
+            connection.setAutoCommit(false);
+            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+                statement.setInt(1, descriptor.id());
+
+                int rowsAffected = statement.executeUpdate();
+
+                if (rowsAffected > 1) {
+                    throw new AffectedRowsException("Exptected 0 or 1 affected rows, but was " + rowsAffected);
+                }
+                connection.commit();
+            } catch (SQLException | RuntimeException e) {
+                connection.rollback();
+                throw e;
+            }
+
+        } catch (SQLException e) {
+            throw new DataAccessException(
+                    "Failed to clear stock alert for consumable descriptor: " + descriptor.name(), e);
+        }
+    }
+
+    // For loanable descriptors
+    @Override
+    public void raiseAlertIfNeeded(int loanableId, int quantityOnShelf, int officeId) {
+
+        final String SQL = """
+                    UPDATE stock_alerts
+                SET raised = ?
+                FROM loanables
+                JOIN descriptors ON descriptors.descriptor_id = loanables.descriptor_id
+                WHERE stock_alerts.descriptor_id = descriptors.descriptor_id
+                  AND loanables.loanable_id = ?
+                  AND descriptors.office_id = ?
+                  AND descriptors.descriptor_deleted IS NULL
+                  AND descriptors.is_loanable
+                  AND stock_alerts.stock_alert_deleted IS NULL
+                  AND stock_alerts.raised IS NULL
+                  AND ? < stock_alerts.min_quantity
+                RETURNING descriptors.descriptor_name, loanables.unit_number;
+                    """;
+
+        String loanableDescription = "loanable ID " + loanableId;
+
+        DatabaseConnection db = new DatabaseConnection();
+        try (Connection connection = db.getDbConnection()) {
+            connection.setAutoCommit(false);
+            try {
+                try (PreparedStatement statement = connection.prepareStatement(SQL)) {
+                    statement.setObject(1, OffsetDateTime.now());
+                    statement.setInt(2, loanableId);
+                    statement.setInt(3, officeId);
+                    statement.setInt(4, quantityOnShelf);
+
+                    try (ResultSet result = statement.executeQuery()) {
+                        if (result.next()) {
+                            loanableDescription =
+                                    result.getString("descriptor_name") + ", unit " + result.getInt("unit_number");
+
+                            if (result.next()) {
+                                throw new AffectedRowsException(
+                                        "Expected 0 or 1 stock alerts to be updated, but more than one was updated.");
+                            }
+                        }
+                    }
+                }
+                connection.commit();
+            } catch (SQLException | RuntimeException e) {
+                connection.rollback();
+                throw e;
+            }
+
+        } catch (SQLException e) {
+            throw new DataAccessException("Failed to raise stock alert for " + loanableDescription, e);
+        }
+    }
+
+    // For loanable descriptors
+    @Override
+    public void clearAlertIfNeeded(int loanableId, int quantityOnShelf, int officeId) {
+        final String SQL = """
+                UPDATE stock_alerts
+                SET raised = NULL
+                FROM loanables
+                JOIN descriptors ON descriptors.descriptor_id = loanables.descriptor_id
+                WHERE stock_alerts.descriptor_id = descriptors.descriptor_id
+                  AND loanables.loanable_id = ?
+                  AND descriptors.office_id = ?
+                  AND loanables.loanable_deleted IS NULL
+                  AND descriptors.descriptor_deleted IS NULL
+                  AND descriptors.is_loanable
+                  AND stock_alerts.stock_alert_deleted IS NULL
+                  AND stock_alerts.raised IS NOT NULL
+                  AND ? >= stock_alerts.min_quantity
+                RETURNING descriptors.descriptor_name, loanables.unit_number;
+                """;
+
+        String loanableDescription = "loanable ID " + loanableId;
+
+        DatabaseConnection db = new DatabaseConnection();
+        try (Connection connection = db.getDbConnection()) {
+            connection.setAutoCommit(false);
+            try {
+                try (PreparedStatement statement = connection.prepareStatement(SQL)) {
+                    statement.setInt(1, loanableId);
+                    statement.setInt(2, officeId);
+                    statement.setInt(3, quantityOnShelf);
+
+                    try (ResultSet result = statement.executeQuery()) {
+                        if (result.next()) {
+                            loanableDescription =
+                                    result.getString("descriptor_name") + ", unit " + result.getInt("unit_number");
+
+                            if (result.next()) {
+                                throw new AffectedRowsException(
+                                        "Expected 0 or 1 stock alerts to be cleared, but more than one was cleared.");
+                            }
+                        }
+                    }
+                }
+                connection.commit();
+            } catch (SQLException | RuntimeException e) {
+                connection.rollback();
+                throw e;
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("Failed to clear stock alert for " + loanableDescription, e);
+        }
     }
 }

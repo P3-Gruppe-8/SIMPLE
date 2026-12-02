@@ -832,18 +832,15 @@
                             autocapitalize="off" spellcheck="false" />
                     </div>
                 </div>
-                <div class="form-field">
-                    <label for="item-type-shelf">Shelf</label>
-                    <select id="item-type-shelf" class="shelf-select" required>
-                        <option value="" disabled selected>
-                            Loading shelves...
-                        </option>
-                    </select>
-                </div>
-                <div class="form-field">
-                    <label for="item-type-min-quantity">Minimum Quantity</label>
-                    <input type="text" autocomplete="off" id="item-type-min-quantity" class="short-input"
-                        inputmode="numeric" pattern="[0-9]+" title="Whole number, e.g. 5" required />
+                <div class="dialog-footer">
+                    <button
+                        type="button"
+                        commandfor="staff-id-dialog"
+                        command="close"
+                        class="red raised"
+                    >
+                        <span>Cancel</span>
+                    </button>
                 </div>
             </div>
             <div class="dialog-footer">

@@ -3,7 +3,7 @@ package simple.dataaccess.jdbc;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
-import simple.dataaccess.config.Databaseconnection;
+import simple.dataaccess.config.DatabaseConnection;
 import simple.domain.dao.OfficeDAO;
 import simple.domain.exception.DataAccessException;
 import simple.domain.itemmanagement.Office;
@@ -19,7 +19,7 @@ public class JdbcOfficeDAO implements OfficeDAO {
                 ORDER BY office_name
                 """;
 
-        Databaseconnection db = new Databaseconnection();
+        DatabaseConnection db = new DatabaseConnection();
         List<Office> offices = new ArrayList<>();
 
         try (Connection connection = db.getDbConnection();

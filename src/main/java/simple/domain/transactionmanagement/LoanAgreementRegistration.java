@@ -1,10 +1,18 @@
 package simple.domain.transactionmanagement;
 
 import java.time.OffsetDateTime;
+import simple.domain.employee.Usernames;
+import simple.domain.itemmanagement.Barcodes;
 
 public record LoanAgreementRegistration(
-        OffsetDateTime loan_time,
-        OffsetDateTime agreed_return_date,
+        OffsetDateTime loanTime,
+        OffsetDateTime agreedReturnDate,
         String borrower,
         String note,
-        String loanable_barcode) {}
+        String loanableBarcode) {
+
+    public LoanAgreementRegistration {
+        borrower = Usernames.normalize(borrower);
+        loanableBarcode = Barcodes.normalize(loanableBarcode);
+    }
+}
