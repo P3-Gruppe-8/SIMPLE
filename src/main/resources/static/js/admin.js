@@ -266,7 +266,8 @@ staffForm.addEventListener("submit", async () => {
 });
 
 async function removeStaff(member) {
-    if (!confirm("Delete " + member.username.toUpperCase() + " from IT staff?")) {
+    const message = "Delete " + member.username.toUpperCase() + " from IT staff?";
+    if (!(await askToConfirm(message))) {
         return;
     }
     try {
