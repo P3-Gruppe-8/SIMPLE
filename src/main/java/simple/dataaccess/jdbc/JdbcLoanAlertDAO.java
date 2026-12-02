@@ -101,14 +101,14 @@ public class JdbcLoanAlertDAO implements LoanAlertDAO {
             OR loan_agreements.agreed_return_date >= ?)
         """;
 
-    DatabaseConnection db = new DatabaseConnection();
-    try (Connection connection = db.getDbConnection();
-        PreparedStatement statement = connection.prepareStatement(SQL)) {
-      statement.setInt(1, loanAgreementId);
-      statement.setObject(2, OffsetDateTime.now());
-      statement.executeUpdate();
-    } catch (SQLException e) {
-      throw new DataAccessException("Failed to clear loan alert", e);
+        DatabaseConnection db = new DatabaseConnection();
+        try (Connection connection = db.getDbConnection();
+                PreparedStatement statement = connection.prepareStatement(SQL)) {
+            statement.setInt(1, loanAgreementId);
+            statement.setObject(2, OffsetDateTime.now());
+            statement.executeUpdate();
+        } catch (SQLException e) {
+            throw new DataAccessException("Failed to clear loan alert", e);
+        }
     }
-  }
 }
