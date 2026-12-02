@@ -13,6 +13,7 @@ import simple.domain.logging.LogEntryType;
 import simple.domain.repository.LoanAgreementRepository;
 import simple.domain.transactionmanagement.LoanAgreement;
 import simple.domain.transactionmanagement.LoanAgreementRegistration;
+import simple.domain.transactionmanagement.LoanAgreementLogEntry;
 
 public class LoanService {
 
@@ -33,8 +34,18 @@ public class LoanService {
     }
 
     public void receive(String barcode, int officeId, String itStaffUsername) {
-        itStaffService.requireId(itStaffUsername, officeId);
-        loanAgreementRepository.softDelete(Barcodes.normalize(barcode));
+        int itStaffId = itStaffService.requireId(itStaffUsername, officeId);
+
+        LoanAgreementLogEntry loanAgreement = loanAgreementRepository.softDelete(Barcodes.normalize(barcode));
+
+        // Create log entry for deleting a loan agreement
+        LogEntry entry = new LogEntry(LogEntryType.LOAN_RETURNED, officeId)
+                .itStaff(itStaffId)
+                .loan(loanAgreement.id())
+                .loanable(loanAgreement.loanableId())
+                .borrower(loanAgreement.borrower());
+
+        JdbcLogEntryDAO.insert(entry);
 
         // Check quantity and clear stock alert if quantity is above threshold
         Optional<Loanable> optionalLoanable = loanableService.getLoanable(barcode);
@@ -50,6 +61,7 @@ public class LoanService {
     public boolean lend(LoanAgreementRegistration loanAgreementRegistration, int lenderId, int officeId,
             String itStaffUsername) {
 
+        int itStaffId = itStaffService.requireId(itStaffUsername, officeId);
         Optional<Loanable> loanable = loanableService.getLoanable(loanAgreementRegistration.loanableBarcode());
 
         if (loanable.isEmpty())
@@ -58,15 +70,16 @@ public class LoanService {
         if (loanable.get().deleted() != null)
             return false;
 
-        LoanAgreement loanAgreement = loanAgreementRepository.create(loanAgreementRegistration, loanable.get().id(),
+        LoanAgreementLogEntry loanAgreement = loanAgreementRepository.create(loanAgreementRegistration,
+                loanable.get().id(),
                 lenderId);
 
         // Create log entry for making a loan agreement
-        Optional<ITStaff> itStaff = itStaffService.findByUsername(itStaffUsername, officeId);
-
         LogEntry entry = new LogEntry(LogEntryType.LOAN_CREATED, officeId)
-                .itStaff(itStaff.get().id())
-                .loan(loanAgreement.id()).loanable(loanAgreement.loanable().id()).borrower(loanAgreement.borrower());
+                .itStaff(itStaffId)
+                .loan(loanAgreement.id())
+                .loanable(loanAgreement.loanableId())
+                .borrower(loanAgreement.borrower());
 
         JdbcLogEntryDAO.insert(entry);
 
