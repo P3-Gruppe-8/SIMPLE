@@ -40,24 +40,6 @@ CREATE TABLE admins (
   it_staff_id INTEGER UNIQUE NOT NULL REFERENCES it_staffs (it_staff_id) ON DELETE CASCADE
 );
 
--- Represents physical storage locations within an office.
-CREATE TABLE shelves (
-  shelf_id SERIAL PRIMARY KEY,
-  -- Both the name and barcode key of the shelf.
-  shelf_name VARCHAR(50) NOT NULL,
-  -- Name of the room containing the shelf.
-  room_name VARCHAR(50),
-  -- Soft delete, null if not deleted
-  shelf_deleted TIMESTAMPTZ,
-  office_id INTEGER NOT NULL REFERENCES offices (office_id) ON DELETE CASCADE
-);
-
--- The shelf name has to be unique within its office,
--- for shelves which are not soft deleted.
-CREATE UNIQUE INDEX unique_active_shelf
-ON shelves (office_id, shelf_name)
-WHERE shelf_deleted IS NULL;
-
 CREATE TABLE descriptors (
   descriptor_id SERIAL PRIMARY KEY,
   descriptor_name VARCHAR(50) NOT NULL,
@@ -108,8 +90,7 @@ CREATE TABLE loanables (
   loanable_info_field VARCHAR(800),
   -- Soft delete, null if not deleted
   loanable_deleted TIMESTAMPTZ,
-  descriptor_id INTEGER NOT NULL REFERENCES descriptors (descriptor_id) ON DELETE CASCADE,
-  shelf_id INTEGER REFERENCES shelves (shelf_id) ON DELETE SET NULL
+  descriptor_id INTEGER NOT NULL REFERENCES descriptors (descriptor_id) ON DELETE CASCADE
 );
 
 -- Barcodes must be unique among active loanables.
@@ -122,14 +103,6 @@ WHERE loanable_deleted IS NULL;
 CREATE UNIQUE INDEX unique_active_loanable_unit_number
 ON loanables (descriptor_id, unit_number)
 WHERE loanable_deleted IS NULL;
-
--- Associates descriptors with their possible storage locations.
--- A descriptor may be stored on multiple shelves, and shelves can contain multible descriptors.
-CREATE TABLE descriptor_shelves (
-  descriptor_id INTEGER NOT NULL REFERENCES descriptors (descriptor_id) ON DELETE CASCADE,
-  shelf_id INTEGER NOT NULL REFERENCES shelves (shelf_id) ON DELETE CASCADE,
-  PRIMARY KEY (descriptor_id, shelf_id)
-);
 
 -- Records the borrowing of individual loanable items.
 -- Loan agreements cannot directly be deleted through deletion of a loanable.
@@ -202,7 +175,6 @@ CREATE TABLE log_entries (
   entry_time TIMESTAMPTZ NOT NULL,
   office_id INTEGER NOT NULL REFERENCES offices (office_id) ON DELETE RESTRICT,
   it_staff_id INTEGER REFERENCES it_staffs (it_staff_id) ON DELETE CASCADE,
-  shelf_id INTEGER REFERENCES shelves (shelf_id) ON DELETE CASCADE,
   descriptor_id INTEGER REFERENCES descriptors (descriptor_id) ON DELETE CASCADE,
   quantity_delta INTEGER,
   loanable_id INTEGER REFERENCES loanables (loanable_id) ON DELETE CASCADE,

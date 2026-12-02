@@ -228,17 +228,6 @@
                                             />
                                         </div>
                                     </div>
-                                    <div class="form-field">
-                                        <label for="restock-shelf">Shelf</label>
-                                        <select
-                                            id="restock-shelf"
-                                            class="shelf-select"
-                                        >
-                                            <option value="" disabled selected>
-                                                Loading shelves...
-                                            </option>
-                                        </select>
-                                    </div>
                                     <div id="restock-receipt" class="receipt">
                                         <table>
                                             <tbody></tbody>
@@ -405,103 +394,6 @@
                             />
                             <span class="button-label">Count Inventory</span>
                         </button>
-                        <button
-                            command="show-modal"
-                            commandfor="locations-dialog"
-                            class="menu-button raised"
-                        >
-                            <img
-                                src="images/right-left-solid-full.svg"
-                                class="button-icon"
-                            />
-                            <span class="button-label"
-                                >Edit Item Type Locations</span
-                            >
-                        </button>
-                        <dialog id="locations-dialog">
-                            <form id="locations-dialog-form" method="dialog">
-                                <div class="dialog-body">
-                                    <h2>Edit Item Type Locations</h2>
-                                    <div class="form-field">
-                                        <label for="locations-item-id"
-                                            >Barcode</label
-                                        >
-                                        <div
-                                            class="barcode-field"
-                                            data-keep-scanning
-                                            data-submit-on-pause
-                                        >
-                                            <div class="barcode-buttons">
-                                                <button
-                                                    type="button"
-                                                    class="barcode-scan raised"
-                                                >
-                                                    <span
-                                                        class="barcode-scan-label"
-                                                        >Scan barcode</span
-                                                    >
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    class="barcode-manual raised"
-                                                    title="Manual entry"
-                                                    aria-label="Manual entry"
-                                                >
-                                                    <img
-                                                        src="images/keyboard-solid-full.svg"
-                                                        class="barcode-manual-icon"
-                                                    />
-                                                </button>
-                                            </div>
-                                            <input
-                                                type="text"
-                                                autocomplete="off"
-                                                autocorrect="off"
-                                                autocapitalize="off"
-                                                spellcheck="false"
-                                                id="locations-item-id"
-                                                class="invisible"
-                                            />
-                                        </div>
-                                    </div>
-                                    <div
-                                        id="locations-item-details"
-                                        class="item-details-result invisible"
-                                    ></div>
-                                    <div class="form-field invisible">
-                                        <label for="locations-add-shelf"
-                                            >Add Shelf</label
-                                        >
-                                        <select
-                                            id="locations-add-shelf"
-                                            class="shelf-select"
-                                        >
-                                            <option value="" disabled selected>
-                                                Loading shelves...
-                                            </option>
-                                        </select>
-                                    </div>
-                                    <!-- one row per possible shelf, see setUpLocationsDialog in dialogs.js -->
-                                    <ul
-                                        id="locations-shelves"
-                                        class="shelf-list invisible"
-                                    ></ul>
-                                </div>
-                                <div class="dialog-footer">
-                                    <button
-                                        type="button"
-                                        commandfor="locations-dialog"
-                                        command="close"
-                                        class="red raised"
-                                    >
-                                        <span>Cancel</span>
-                                    </button>
-                                    <button type="submit" class="green raised">
-                                        <span>Save</span>
-                                    </button>
-                                </div>
-                            </form>
-                        </dialog>
                     </div>
 
                     <div class="button-row height-one-fifth">
@@ -660,13 +552,6 @@
                     <div class="button-row height-one-fifth">
                         <button class="menu-button raised">
                             <img
-                                src="images/right-left-solid-full.svg"
-                                class="button-icon"
-                            />
-                            <span class="button-label">Move Item</span>
-                        </button>
-                        <button class="menu-button raised">
-                            <img
                                 src="images/circle-info-solid-full.svg"
                                 class="button-icon"
                             />
@@ -736,18 +621,6 @@
                                 spellcheck="false"
                             />
                         </div>
-                    </div>
-                    <div class="form-field">
-                        <label for="item-type-shelf">Shelf</label>
-                        <select
-                            id="item-type-shelf"
-                            class="shelf-select"
-                            required
-                        >
-                            <option value="" disabled selected>
-                                Loading shelves...
-                            </option>
-                        </select>
                     </div>
                     <div class="form-field">
                         <label for="item-type-min-quantity"
@@ -926,7 +799,6 @@
             const CO2 = "2001000000029";
             const LO = "04a3f21a6b5c80";
             const LO2 = "04b71e9a2c4d80";
-            const SH = "nowaco shelf supply 1";
 
             // types the code and Enter as fast keystrokes, like a scanner does
             function s(code) {

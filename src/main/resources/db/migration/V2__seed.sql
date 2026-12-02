@@ -13,12 +13,6 @@ DECLARE
     anna_id INTEGER;
     peter_id INTEGER;
 
-    -- Shelves
-    aalborg_supply_a INTEGER;
-    aalborg_supply_b INTEGER;
-    aalborg_loan_shelf INTEGER;
-    aarhus_supply INTEGER;
-
     -- Descriptors
     cable_id INTEGER;
     toner_id INTEGER;
@@ -71,34 +65,8 @@ BEGIN
 
 
     -- =========================================
-    -- Shelves
-    -- =========================================
-
-    -- Shelf names also serve as barcode identifiers.
-
-    INSERT INTO shelves (shelf_name, room_name, office_id)
-    VALUES ('supply 1', 'IT storage', aalborg_id)
-    RETURNING shelf_id INTO aalborg_supply_a;
-
-    INSERT INTO shelves (shelf_name, room_name, office_id)
-    VALUES ('supply 2', 'IT storage', aalborg_id)
-    RETURNING shelf_id INTO aalborg_supply_b;
-
-    INSERT INTO shelves (shelf_name, room_name, office_id)
-    VALUES ('loan 1', 'IT storage', aalborg_id)
-    RETURNING shelf_id INTO aalborg_loan_shelf;
-
-    INSERT INTO shelves (shelf_name, room_name, office_id)
-    VALUES ('supply 1', 'IT storage', aarhus_id)
-    RETURNING shelf_id INTO aarhus_supply;
-
-
-    -- =========================================
     -- Descriptors
     -- =========================================
-
-    -- Consumable quantities are totals across
-    -- all their possible storage locations.
 
     INSERT INTO descriptors
         (descriptor_name, is_loanable, quantity,
@@ -166,51 +134,34 @@ BEGIN
 
 
     -- =========================================
-    -- Descriptor shelves
-    -- =========================================
-
-    -- Defines possible storage locations.
-
-    INSERT INTO descriptor_shelves
-        (descriptor_id, shelf_id)
-    VALUES
-        (cable_id, aalborg_supply_a),
-        (cable_id, aalborg_supply_b),
-        (toner_id, aalborg_supply_a),
-        (battery_id, aalborg_supply_b),
-        (laptop_id, aalborg_loan_shelf),
-        (aarhus_cable_id, aarhus_supply);
-
-
-    -- =========================================
     -- Loanables
     -- =========================================
 
-    -- Available laptop stored on a shelf.
+    -- Available laptop.
 
     INSERT INTO loanables
-        (loanable_barcode, unit_number, loanable_info_field, descriptor_id, shelf_id)
+        (loanable_barcode, unit_number, loanable_info_field, descriptor_id)
     VALUES
         ('04a3f21a6b5c80', 1,
          'Serial number: DEMO-L001',
-         laptop_id, aalborg_loan_shelf);
+         laptop_id);
 
-    -- Borrowed laptops have no current shelf.
+    -- Borrowed laptops.
 
     INSERT INTO loanables
-        (loanable_barcode, unit_number, loanable_info_field, descriptor_id, shelf_id)
+        (loanable_barcode, unit_number, loanable_info_field, descriptor_id)
     VALUES
         ('04b71e9a2c4d80', 2,
          'Serial number: DEMO-L002',
-         laptop_id, NULL)
+         laptop_id)
     RETURNING loanable_id INTO borrowed_laptop_id;
 
     INSERT INTO loanables
-        (loanable_barcode, unit_number, loanable_info_field, descriptor_id, shelf_id)
+        (loanable_barcode, unit_number, loanable_info_field, descriptor_id)
     VALUES
         ('04c58b3e7f1a80', 3,
          'Serial number: DEMO-L003',
-         laptop_id, NULL)
+         laptop_id)
     RETURNING loanable_id INTO overdue_laptop_id;
 
 

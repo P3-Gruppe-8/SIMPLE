@@ -26,8 +26,7 @@ public class JdbcInventory implements InventoryRepository {
                        loanables.loanable_barcode,
                        loanables.unit_number,
                        loanables.loanable_info_field,
-                       loanables.loanable_deleted,
-                       loanables.shelf_id
+                       loanables.loanable_deleted
                 FROM descriptors
                 LEFT JOIN loanables
                   ON loanables.descriptor_id = descriptors.descriptor_id
