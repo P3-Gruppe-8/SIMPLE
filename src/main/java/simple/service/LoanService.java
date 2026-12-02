@@ -42,11 +42,9 @@ public class LoanService {
 
         Optional<Loanable> loanable = loanableService.getLoanable(loanAgreementRegistration.loanableBarcode());
 
-        if (loanable.isEmpty())
-            return false;
+        if (loanable.isEmpty()) return false;
 
-        if (loanable.get().deleted() != null)
-            return false;
+        if (loanable.get().deleted() != null) return false;
 
         loanAgreementRepository.create(loanAgreementRegistration, loanable.get().id(), lenderId);
 
@@ -69,8 +67,7 @@ public class LoanService {
 
             loanAgreementRepository.changeReturnDate(newDate, loanAgreementId);
             alertService.clearLoanAlertIfNeeded(loanAgreementId);
-        } else
-            return false;
+        } else return false;
 
         return true;
     }
