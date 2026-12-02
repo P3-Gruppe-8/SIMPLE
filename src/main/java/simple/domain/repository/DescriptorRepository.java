@@ -2,6 +2,7 @@ package simple.domain.repository;
 
 import java.util.Optional;
 import simple.domain.exception.DataAccessException;
+import simple.domain.itemmanagement.ConsumableRegistration;
 import simple.domain.itemmanagement.Descriptor;
 import simple.domain.itemmanagement.LoanableDescriptorRegistration;
 
@@ -33,8 +34,7 @@ public interface DescriptorRepository {
 
     public boolean softDelete(int descriptorId, int officeId);
 
-    public Descriptor createNew(
-            String descriptorName, boolean isLoanable, String infoField, int officeId, String barcode, int minQuantity);
+    public Descriptor createConsumable(ConsumableRegistration registration, int officeId);
 
     public Descriptor createLoanableDescriptor(LoanableDescriptorRegistration registration, int officeId);
 }

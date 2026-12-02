@@ -82,15 +82,8 @@ public class DescriptorService {
         return descriptor;
     }
 
-    public void registerConsumable(
-            ConsumableRegistration consumableRegistration, int officeId, String itStaffUsername) {
-        String descriptorName = consumableRegistration.name();
-        Boolean isLoanable = false;
-        String infoField = null;
-        String barcode = consumableRegistration.barcode();
-        int minQuantity = consumableRegistration.minQuantity();
-        Descriptor descriptor =
-                descriptorRepository.createNew(descriptorName, isLoanable, infoField, officeId, barcode, minQuantity);
+    public void registerConsumable(ConsumableRegistration registration, int officeId, String itStaffUsername) {
+        Descriptor descriptor = descriptorRepository.createConsumable(registration, officeId);
 
         // Create log-entry for registering consumable descriptor
         Optional<ITStaff> itStaff = itStaffService.findByUsername(itStaffUsername, officeId);
