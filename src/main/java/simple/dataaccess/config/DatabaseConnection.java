@@ -3,7 +3,6 @@ package simple.dataaccess.config;
 import io.github.cdimascio.dotenv.Dotenv;
 import java.sql.*;
 import org.flywaydb.core.Flyway;
-import simple.domain.exception.DataAccessException;
 
 public class DatabaseConnection {
 
@@ -42,44 +41,5 @@ public class DatabaseConnection {
 
     public Connection getDbConnection() throws SQLException {
         return DriverManager.getConnection(url, username, password);
-    }
-
-    public Connection newConnection(boolean autoCommit) {
-        DatabaseConnection db = new DatabaseConnection();
-        try {
-            Connection conn = db.getDbConnection();
-            conn.setAutoCommit(autoCommit);
-            return conn;
-        } catch (SQLException e) {
-            throw new DataAccessException("Unable to connect to database", e);
-        }
-    }
-
-    public Connection newConnection() {
-        return newConnection(true);
-    }
-
-    public void closeConnection(Connection conn) {
-        try {
-            conn.close();
-        } catch (SQLException e) {
-            throw new DataAccessException("Unable to close connection to database", e);
-        }
-    }
-
-    public void executeRollback(Connection conn) {
-        try {
-            conn.rollback();
-        } catch (SQLException e) {
-            throw new DataAccessException("Unable to perform rollback on database", e);
-        }
-    }
-
-    public void executeCommit(Connection conn) {
-        try {
-            conn.commit();
-        } catch (SQLException e) {
-            throw new DataAccessException("Unable to perform commit on database", e);
-        }
     }
 }
