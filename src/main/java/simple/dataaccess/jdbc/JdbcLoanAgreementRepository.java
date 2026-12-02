@@ -110,14 +110,11 @@ public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
 
                 try (PreparedStatement statement = connection.prepareStatement(SQL_ADD_LOAN_ALERT)) {
                     statement.setInt(1, loanId);
-
-                    int rowsAffected = statement.executeUpdate();
-                    if (rowsAffected != 1) {
-                        throw new AffectedRowsException("Expected 1 row affected, but was " + rowsAffected);
-                    }
+                    statement.executeUpdate();
                 }
 
                 connection.commit();
+
             } catch (SQLException | RuntimeException e) {
                 connection.rollback();
                 throw e;
