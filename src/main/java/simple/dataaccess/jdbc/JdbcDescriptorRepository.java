@@ -8,7 +8,6 @@ import simple.dataaccess.jdbc.rowMapping.DescriptorMap;
 import simple.domain.exception.AffectedRowsException;
 import simple.domain.exception.AlreadyExistsException;
 import simple.domain.exception.DataAccessException;
-import simple.domain.exception.NotFoundException;
 import simple.domain.exception.QuantityException;
 import simple.domain.itemmanagement.ConsumableRegistration;
 import simple.domain.itemmanagement.Descriptor;
@@ -80,7 +79,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                     AND descriptors.descriptor_deleted IS NULL
                 """;
 
-        try (PreparedStatement statement = conn.prepareStatement(sql);) {
+        try (PreparedStatement statement = conn.prepareStatement(sql); ) {
             statement.setString(1, barcode);
             statement.setInt(2, officeId);
             try (ResultSet result = statement.executeQuery()) {
@@ -304,7 +303,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                 INSERT INTO descriptor_barcodes (barcode_key, descriptor_id, office_id)
                 VALUES (?, ?, ?)
                 """;
-        try (PreparedStatement statement = conn.prepareStatement(sql);) {
+        try (PreparedStatement statement = conn.prepareStatement(sql); ) {
             statement.setString(1, barcode);
             statement.setInt(2, descriptorId);
             statement.setInt(3, officeId);

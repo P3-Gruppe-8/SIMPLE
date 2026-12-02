@@ -16,9 +16,9 @@ public class LoanService {
     AlertService alertService;
 
     public LoanService(
-        LoanAgreementRepository loanAgreementRepository, 
-        LoanableService loanableService,
-        AlertService alertService) {
+            LoanAgreementRepository loanAgreementRepository,
+            LoanableService loanableService,
+            AlertService alertService) {
         this.loanAgreementRepository = loanAgreementRepository;
         this.loanableService = loanableService;
         this.alertService = alertService;
@@ -42,11 +42,9 @@ public class LoanService {
 
         Optional<Loanable> loanable = loanableService.getLoanable(loanAgreementRegistration.loanableBarcode());
 
-        if (loanable.isEmpty())
-            return false;
+        if (loanable.isEmpty()) return false;
 
-        if (loanable.get().deleted() != null)
-            return false;
+        if (loanable.get().deleted() != null) return false;
 
         loanAgreementRepository.create(loanAgreementRegistration, loanable.get().id(), lenderId);
 
@@ -65,10 +63,8 @@ public class LoanService {
 
     public boolean changeDate(OffsetDateTime newDate, int loanAgreementId) {
 
-        if (newDate.isAfter(OffsetDateTime.now()))
-            loanAgreementRepository.changeReturnDate(newDate, loanAgreementId);
-        else
-            return false;
+        if (newDate.isAfter(OffsetDateTime.now())) loanAgreementRepository.changeReturnDate(newDate, loanAgreementId);
+        else return false;
 
         return true;
     }

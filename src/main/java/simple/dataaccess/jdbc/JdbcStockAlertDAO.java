@@ -13,7 +13,6 @@ import simple.domain.dao.StockAlertDAO;
 import simple.domain.exception.AffectedRowsException;
 import simple.domain.exception.DataAccessException;
 import simple.domain.itemmanagement.Descriptor;
-import simple.domain.itemmanagement.Loanable;
 
 public class JdbcStockAlertDAO implements StockAlertDAO {
 
@@ -83,8 +82,8 @@ public class JdbcStockAlertDAO implements StockAlertDAO {
             }
 
         } catch (SQLException e) {
-            throw new DataAccessException("Failed to raise stock alert for consumable descriptor: " + descriptor.name(),
-                    e);
+            throw new DataAccessException(
+                    "Failed to raise stock alert for consumable descriptor: " + descriptor.name(), e);
         }
     }
 
@@ -122,8 +121,8 @@ public class JdbcStockAlertDAO implements StockAlertDAO {
             }
 
         } catch (SQLException e) {
-            throw new DataAccessException("Failed to clear stock alert for consumable descriptor: " + descriptor.name(),
-                    e);
+            throw new DataAccessException(
+                    "Failed to clear stock alert for consumable descriptor: " + descriptor.name(), e);
         }
     }
 
@@ -161,8 +160,8 @@ public class JdbcStockAlertDAO implements StockAlertDAO {
 
                     try (ResultSet result = statement.executeQuery()) {
                         if (result.next()) {
-                            loanableDescription = result.getString("descriptor_name")
-                                    + ", unit " + result.getInt("unit_number");
+                            loanableDescription =
+                                    result.getString("descriptor_name") + ", unit " + result.getInt("unit_number");
 
                             if (result.next()) {
                                 throw new AffectedRowsException(
@@ -178,8 +177,7 @@ public class JdbcStockAlertDAO implements StockAlertDAO {
             }
 
         } catch (SQLException e) {
-            throw new DataAccessException("Failed to raise stock alert for " + loanableDescription,
-                    e);
+            throw new DataAccessException("Failed to raise stock alert for " + loanableDescription, e);
         }
     }
 
@@ -216,8 +214,8 @@ public class JdbcStockAlertDAO implements StockAlertDAO {
 
                     try (ResultSet result = statement.executeQuery()) {
                         if (result.next()) {
-                            loanableDescription = result.getString("descriptor_name")
-                                    + ", unit " + result.getInt("unit_number");
+                            loanableDescription =
+                                    result.getString("descriptor_name") + ", unit " + result.getInt("unit_number");
 
                             if (result.next()) {
                                 throw new AffectedRowsException(
@@ -232,8 +230,7 @@ public class JdbcStockAlertDAO implements StockAlertDAO {
                 throw e;
             }
         } catch (SQLException e) {
-            throw new DataAccessException(
-                    "Failed to clear stock alert for " + loanableDescription, e);
+            throw new DataAccessException("Failed to clear stock alert for " + loanableDescription, e);
         }
     }
 }

@@ -44,8 +44,7 @@ public class AlertService {
     private void requireConsumable(Descriptor descriptor) {
         if (descriptor.isLoanable()) {
             throw new IllegalArgumentException(
-                    "Expected a consumable descriptor, but descriptor "
-                            + descriptor.id() + " is loanable.");
+                    "Expected a consumable descriptor, but descriptor " + descriptor.id() + " is loanable.");
         }
     }
 }

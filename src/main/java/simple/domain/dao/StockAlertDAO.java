@@ -9,9 +9,11 @@ public interface StockAlertDAO {
 
     // For consumable descriptors
     void raiseAlertIfNeeded(Descriptor descriptor);
+
     void clearAlertIfNeeded(Descriptor descriptor);
 
     // For loanable descriptors
     void raiseAlertIfNeeded(int loanableId, int quantityOnShelf, int officeId);
+
     void clearAlertIfNeeded(int loanableId, int quantityOnShelf, int officeId);
 }
