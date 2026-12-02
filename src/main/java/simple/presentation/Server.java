@@ -21,9 +21,9 @@ public class Server {
             int port,
             DescriptorController descriptorController,
             LoanableController loanableController,
+            LoanController loanController,
             ITStaffController itStaffController,
-            OfficeController officeController,
-            ShelfController shelfController) {
+            OfficeController officeController) {
 
         Javalin app = Javalin.create(config -> {
             config.requestLogger.http((context, ms) ->
@@ -59,20 +59,13 @@ public class Server {
                         post("/restock", descriptorController::restock);
                         post("/write-off", descriptorController::writeOff);
                         delete(descriptorController::delete);
-                        path("/shelves", () -> {
-                            get(descriptorController::getPossibleShelves);
-                            put(descriptorController::setPossibleShelves);
-                            path("/{shelf}", () -> {
-                                put(descriptorController::addShelf);
-                            });
-                        });
                     });
                 });
                 path("/loanables", () -> {
                     get(loanableController::getAll);
                 });
-                path("/shelves", () -> {
-                    get(shelfController::getAll);
+                path("/loan-agreements", () -> {
+                    get(loanController::getAll);
                 });
                 path("/staff", () -> {
                     get(itStaffController::getAll);

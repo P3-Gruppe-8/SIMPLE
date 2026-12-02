@@ -2,7 +2,7 @@
 
 let loggedInAs = null;
 
-// staff ID codes look like "nowaco staff USERNAME", like the shelf codes
+// staff ID codes look like "nowaco staff USERNAME"
 const STAFF_CODE = /^nowaco staff (.+)$/;
 
 export function staffUsername(barcode) {

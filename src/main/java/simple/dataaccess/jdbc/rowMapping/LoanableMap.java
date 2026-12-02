@@ -17,7 +17,6 @@ public class LoanableMap {
                 result.getInt("unit_number"),
                 result.getString("loanable_info_field"),
                 result.getObject("loanable_deleted", OffsetDateTime.class),
-                descriptor,
-                result.getInt("shelf_id"));
+                descriptor);
     }
 }

@@ -10,6 +10,7 @@ import simple.domain.exception.AlreadyExistsException;
 import simple.domain.exception.DataAccessException;
 import simple.domain.exception.NotFoundException;
 import simple.domain.exception.QuantityException;
+import simple.domain.itemmanagement.ConsumableRegistration;
 import simple.domain.itemmanagement.Descriptor;
 import simple.domain.itemmanagement.LoanableDescriptorRegistration;
 import simple.domain.repository.DescriptorRepository;
@@ -156,14 +157,8 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
         }
     }
 
-    public Descriptor createNewConsumableDescriptor(
-            String descriptorName,
-            boolean isLoanable,
-            String infoField,
-            int officeId,
-            String barcode,
-            String shelfName,
-            int minQuantity) {
+    @Override
+    public Descriptor createNewConsumableDescriptor(ConsumableRegistration registration, int officeId) {
 
         DatabaseConnection db = new DatabaseConnection();
 
@@ -171,18 +166,16 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
             try {
                 String sqlCreateDescriptor = """
                         INSERT INTO descriptors
-                        (descriptor_name, is_loanable, quantity, descriptor_info_field, office_id)
-                        VALUES (?, ?, 0, ?, ?)
+                        (descriptor_name, is_loanable, quantity, office_id)
+                        VALUES (?, FALSE, 0, ?)
                         RETURNING *
                         """;
 
                 Descriptor descriptor;
 
                 try (PreparedStatement statement = connection.prepareStatement(sqlCreateDescriptor)) {
-                    statement.setString(1, descriptorName);
-                    statement.setBoolean(2, isLoanable);
-                    statement.setString(3, infoField);
-                    statement.setInt(4, officeId);
+                    statement.setString(1, registration.name());
+                    statement.setInt(2, officeId);
 
                     try (ResultSet rs = statement.executeQuery()) {
                         if (!rs.next()) {
@@ -199,32 +192,12 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                         """;
 
                 try (PreparedStatement statement = connection.prepareStatement(sqlAddBarcode)) {
-                    statement.setString(1, barcode);
+                    statement.setString(1, registration.barcode());
                     statement.setInt(2, descriptor.id());
                     statement.setInt(3, officeId);
 
                     if (statement.executeUpdate() != 1) {
                         throw new SQLException("Unable to create descriptor: Failed to add barcode");
-                    }
-                }
-
-                String sqlAddShelf = """
-                        INSERT INTO descriptor_shelves (descriptor_id, shelf_id)
-                        SELECT ?, shelf_id
-                        FROM shelves
-                        WHERE shelf_name = ?
-                          AND office_id = ?
-                          AND shelf_deleted IS NULL
-                        """;
-
-                try (PreparedStatement statement = connection.prepareStatement(sqlAddShelf)) {
-                    statement.setInt(1, descriptor.id());
-                    statement.setString(2, shelfName);
-                    statement.setInt(3, officeId);
-
-                    if (statement.executeUpdate() != 1) {
-                        db.executeRollback(connection);
-                        throw new NotFoundException("No shelf named " + shelfName);
                     }
                 }
 
@@ -237,8 +210,8 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
 
                     // Clear stock alert if minimum quantity is 0, else raise immediately when
                     // created
-                    statement.setObject(1, minQuantity > 0 ? OffsetDateTime.now() : null);
-                    statement.setInt(2, minQuantity);
+                    statement.setObject(1, registration.minQuantity() > 0 ? OffsetDateTime.now() : null);
+                    statement.setInt(2, registration.minQuantity());
                     statement.setInt(3, descriptor.id());
 
                     if (statement.executeUpdate() != 1) {

@@ -82,16 +82,8 @@ public class DescriptorService {
         return descriptor;
     }
 
-    public void registerConsumable(
-            ConsumableRegistration consumableRegistration, int officeId, String itStaffUsername) {
-        String descriptorName = consumableRegistration.name();
-        Boolean isLoanable = false;
-        String infoField = null;
-        String barcode = consumableRegistration.barcode();
-        String shelfName = consumableRegistration.shelf();
-        int minQuantity = consumableRegistration.minQuantity();
-        Descriptor descriptor = descriptorRepository.createNewConsumableDescriptor(
-                descriptorName, isLoanable, infoField, officeId, barcode, shelfName, minQuantity);
+    public void registerConsumable(ConsumableRegistration registration, int officeId, String itStaffUsername) {
+        Descriptor descriptor = descriptorRepository.createNewConsumableDescriptor(registration, officeId);
 
         // Create log-entry for registering consumable descriptor
         Optional<ITStaff> itStaff = itStaffService.findByUsername(itStaffUsername, officeId);
@@ -118,12 +110,5 @@ public class DescriptorService {
         JdbcLogEntryDAO.insert(entry);
     }
 
-    public void getItemDetails(String barcode) {
-    }
-
-    public void removeShelf(String barcode, int shelf_id) {
-    }
-
-    public void addShelf(String barcode, int shelf_id) {
-    }
+    public void getItemDetails(String barcode) {}
 }

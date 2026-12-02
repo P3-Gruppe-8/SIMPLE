@@ -4,7 +4,7 @@ public class LogEntry {
 
     private final LogEntryType type;
     private final int officeId;
-    private Integer itStaffId, shelfId, descriptorId, loanableId, loanId;
+    private Integer itStaffId, descriptorId, loanableId, loanId;
     private Integer stockAlertId, loanAlertId, inactivityAlertId, quantityDelta;
     private String borrower, info;
 
@@ -15,11 +15,6 @@ public class LogEntry {
 
     public LogEntry itStaff(int id) {
         this.itStaffId = id;
-        return this;
-    }
-
-    public LogEntry shelf(int id) {
-        this.shelfId = id;
         return this;
     }
 
@@ -78,10 +73,6 @@ public class LogEntry {
 
     public Integer getItStaffId() {
         return itStaffId;
-    }
-
-    public Integer getShelfId() {
-        return shelfId;
     }
 
     public Integer getDescriptorId() {
