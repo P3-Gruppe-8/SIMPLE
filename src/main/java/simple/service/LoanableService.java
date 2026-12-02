@@ -30,9 +30,13 @@ public class LoanableService {
         int expected = 1;
 
         for (Loanable loanable : loanables) {
-            if (loanable.unitNumber() == expected) expected++;
-            else break;
+            if (loanable.unitNumber() == expected)
+                expected++;
+            else
+                break;
         }
+
+        loanableDao.create(loanableRegistration, expected);
 
         // Check quantity and clear stock alert if quantity is above threshold
         Optional<Loanable> optionalLoanable = getLoanable(loanableRegistration.barcode());
