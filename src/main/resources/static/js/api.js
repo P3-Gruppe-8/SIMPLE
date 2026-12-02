@@ -106,3 +106,10 @@ export async function getAllLoanables() {
 export async function getAllLoans() {
     return JSON.parse(await send("GET", "loan-agreements"));
 }
+
+export async function endLoan(barcode) {
+    return await send(
+        "DELETE",
+        "loan-agreements/" + encodeURIComponent(barcode),
+    );
+}

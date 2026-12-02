@@ -1,6 +1,7 @@
 import {
     deleteLoanableDescriptor,
     deleteStaff,
+    endLoan,
     getAllDescriptors,
     getAllLoanables,
     getAllLoans,
@@ -308,7 +309,44 @@ function createLoanRow(loan) {
     row.classList.toggle("overdue", loan.overdue);
     row.cells[2].className = "staff-id";
     row.cells[3].className = "staff-id";
+
+    const icon = document.createElement("img");
+    icon.src = "images/trash-can-solid-full.svg";
+    icon.alt = "";
+    icon.className = "trash-icon";
+
+    const endButton = document.createElement("button");
+    endButton.type = "button";
+    endButton.className = "raised red";
+    endButton.title = "End loan";
+    endButton.setAttribute("aria-label", "End loan");
+    endButton.append(icon);
+    endButton.addEventListener("click", () => removeLoan(loan));
+
+    const actions = document.createElement("td");
+    actions.className = "row-actions";
+    actions.append(endButton);
+    row.append(actions);
     return row;
+}
+
+async function removeLoan(loan) {
+    const item = loan.descriptorName + " #" + loan.unitNumber;
+    const message =
+        "Delete the loan of " +
+        item +
+        " to " +
+        loan.borrower.toUpperCase() +
+        "? It will count as returned.";
+    if (!(await askToConfirm(message))) {
+        return;
+    }
+    try {
+        showToast(await endLoan(loan.barcode));
+    } catch (error) {
+        showToast(error.message, true);
+    }
+    await loadLoans();
 }
 
 // e.g. "27 Nov 2026"
