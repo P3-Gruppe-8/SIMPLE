@@ -149,7 +149,7 @@ public class JdbcStockAlertDAO implements StockAlertDAO {
 
         String loanableDescription = "loanable ID " + loanableId;
 
-        Databaseconnection db = new Databaseconnection();
+        DatabaseConnection db = new DatabaseConnection();
         try (Connection connection = db.getDbConnection()) {
             connection.setAutoCommit(false);
             try {
@@ -205,7 +205,7 @@ public class JdbcStockAlertDAO implements StockAlertDAO {
 
         String loanableDescription = "loanable ID " + loanableId;
 
-        Databaseconnection db = new Databaseconnection();
+        DatabaseConnection db = new DatabaseConnection();
         try (Connection connection = db.getDbConnection()) {
             connection.setAutoCommit(false);
             try {

@@ -36,7 +36,7 @@ public class LoanableService {
                 break;
         }
 
-        loanableDao.create(loanableRegistration, expected);
+        
 
         // Check quantity and clear stock alert if quantity is above threshold
         Optional<Loanable> optionalLoanable = getLoanable(loanableRegistration.barcode());
