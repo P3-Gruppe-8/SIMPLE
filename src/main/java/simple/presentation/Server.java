@@ -67,6 +67,7 @@ public class Server {
                 });
                 path("/loan-agreements", () -> {
                     get(loanController::getAll);
+                    delete("/{barcode}", loanController::delete);
                 });
                 path("/staff", () -> {
                     get(itStaffController::getAll);
