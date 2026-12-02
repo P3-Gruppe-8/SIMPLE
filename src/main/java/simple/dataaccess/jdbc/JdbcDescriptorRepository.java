@@ -82,7 +82,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                     AND descriptors.descriptor_deleted IS NULL
                 """;
 
-        try (PreparedStatement statement = conn.prepareStatement(sql); ) {
+        try (PreparedStatement statement = conn.prepareStatement(sql);) {
             statement.setString(1, barcode);
             statement.setInt(2, officeId);
             try (ResultSet result = statement.executeQuery()) {
@@ -103,7 +103,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
         DatabaseConnection db = new DatabaseConnection();
         Connection connection = db.newConnection(false);
 
-        String sqlSoftDeleteDescriptor = """
+        final String SQL_SOFT_DELETE_DESCRIPTOR = """
                 UPDATE descriptors
                 SET descriptor_deleted = ?
                 WHERE descriptor_id = ?
@@ -111,22 +111,22 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                     AND descriptor_deleted IS NULL
                 """;
 
-        String sqlDeleteBarcodes = """
+        final String SQL_DELETE_BARCODES = """
                 DELETE FROM descriptor_barcodes
                 WHERE descriptor_id = ?
                     AND office_id = ?
                 """;
 
-        String sqlSoftDeleteStockAlerts = """
+        final String SQL_SOFT_DELETE_STOCK_ALERT = """
                 UPDATE stock_alerts
                 SET stock_alert_deleted = ?
                 WHERE descriptor_id = ?
                     AND stock_alert_deleted IS NULL
                 """;
 
-        try (PreparedStatement deleteDescriptor = connection.prepareStatement(sqlSoftDeleteDescriptor);
-                PreparedStatement deleteBarcodes = connection.prepareStatement(sqlDeleteBarcodes);
-                PreparedStatement deleteStockAlerts = connection.prepareStatement(sqlSoftDeleteStockAlerts)) {
+        try (PreparedStatement deleteDescriptor = connection.prepareStatement(SQL_SOFT_DELETE_DESCRIPTOR);
+                PreparedStatement deleteBarcodes = connection.prepareStatement(SQL_DELETE_BARCODES);
+                PreparedStatement deleteStockAlert = connection.prepareStatement(SQL_SOFT_DELETE_STOCK_ALERT)) {
             deleteDescriptor.setObject(1, OffsetDateTime.now());
             deleteDescriptor.setInt(2, descriptorId);
             deleteDescriptor.setInt(3, officeId);
@@ -142,9 +142,9 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
             deleteBarcodes.executeUpdate();
 
             // Each descriptor only have one stock alert
-            deleteStockAlerts.setObject(1, OffsetDateTime.now());
-            deleteStockAlerts.setInt(2, descriptorId);
-            if (deleteStockAlerts.executeUpdate() != 1) {
+            deleteStockAlert.setObject(1, OffsetDateTime.now());
+            deleteStockAlert.setInt(2, descriptorId);
+            if (deleteStockAlert.executeUpdate() != 1) {
                 db.executeRollback(connection);
                 db.closeConnection(connection);
                 throw new AffectedRowsException("Failed to delete stock alert: 0 or more than 1 row affected");
@@ -165,7 +165,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
         Connection connection = db.newConnection(false);
 
         // FOR UPDATE makes a loan of one of the units wait until we are done
-        String sqlLockUnits = """
+        final String SQL_LOCK_UNITS = """
                 SELECT loanable_id
                 FROM loanables
                 WHERE descriptor_id = ?
@@ -173,7 +173,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                 FOR UPDATE
                 """;
 
-        String sqlCountActiveLoans = """
+        final String SQL_COUNT_ACTIVE_LOANS = """
                 SELECT COUNT(*)
                 FROM loan_agreements
                 JOIN loanables ON loanables.loanable_id = loan_agreements.loanable_id
@@ -182,7 +182,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                     AND loan_agreements.actual_return_date IS NULL
                 """;
 
-        String sqlDeleteDescriptor = """
+        final String SQL_DELETE_DISCRIPTOR = """
                 UPDATE descriptors
                 SET descriptor_deleted = now()
                 WHERE descriptor_id = ?
@@ -190,17 +190,25 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                     AND descriptor_deleted IS NULL
                 """;
 
-        String sqlDeleteUnits = """
+        final String SQL_DELETE_UNITS = """
                 UPDATE loanables
                 SET loanable_deleted = now()
                 WHERE descriptor_id = ?
                     AND loanable_deleted IS NULL
                 """;
 
-        try (PreparedStatement lockUnits = connection.prepareStatement(sqlLockUnits);
-                PreparedStatement countActiveLoans = connection.prepareStatement(sqlCountActiveLoans);
-                PreparedStatement deleteDescriptor = connection.prepareStatement(sqlDeleteDescriptor);
-                PreparedStatement deleteUnits = connection.prepareStatement(sqlDeleteUnits)) {
+        final String SQL_SOFT_DELETE_STOCK_ALERT = """
+                UPDATE stock_alerts
+                SET stock_alert_deleted = ?
+                WHERE descriptor_id = ?
+                    AND stock_alert_deleted IS NULL
+                """;
+
+        try (PreparedStatement lockUnits = connection.prepareStatement(SQL_LOCK_UNITS);
+                PreparedStatement countActiveLoans = connection.prepareStatement(SQL_COUNT_ACTIVE_LOANS);
+                PreparedStatement deleteDescriptor = connection.prepareStatement(SQL_DELETE_DISCRIPTOR);
+                PreparedStatement deleteUnits = connection.prepareStatement(SQL_DELETE_UNITS);
+                PreparedStatement deleteStockAlerts = connection.prepareStatement(SQL_SOFT_DELETE_STOCK_ALERT)) {
             List<Integer> loanableIds = new ArrayList<>();
             lockUnits.setInt(1, descriptorId);
             try (ResultSet result = lockUnits.executeQuery()) {
@@ -231,6 +239,10 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
 
             deleteUnits.setInt(1, descriptorId);
             deleteUnits.executeUpdate();
+
+            deleteStockAlerts.setObject(1, OffsetDateTime.now());
+            deleteStockAlerts.setInt(2, descriptorId);
+            deleteStockAlerts.executeUpdate();
 
             db.executeCommit(connection);
             db.closeConnection(connection);
@@ -389,7 +401,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                 INSERT INTO descriptor_barcodes (barcode_key, descriptor_id, office_id)
                 VALUES (?, ?, ?)
                 """;
-        try (PreparedStatement statement = conn.prepareStatement(sql); ) {
+        try (PreparedStatement statement = conn.prepareStatement(sql);) {
             statement.setString(1, barcode);
             statement.setInt(2, descriptorId);
             statement.setInt(3, officeId);
