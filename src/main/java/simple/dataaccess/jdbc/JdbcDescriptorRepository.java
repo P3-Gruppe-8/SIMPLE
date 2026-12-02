@@ -281,9 +281,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                     statement.setInt(2, descriptor.id());
                     statement.setInt(3, officeId);
 
-                    if (statement.executeUpdate() != 1) {
-                        throw new SQLException("Unable to create descriptor: Failed to add barcode");
-                    }
+                    statement.executeUpdate();
                 }
 
                 String sqlAddStockAlert = """
@@ -299,23 +297,24 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                     statement.setInt(2, registration.minQuantity());
                     statement.setInt(3, descriptor.id());
 
-                    if (statement.executeUpdate() != 1) {
-                        throw new SQLException("Unable to create descriptor: Failed to add stock alert");
-                    }
+                    statement.executeUpdate();
                 }
-
                 db.executeCommit(connection);
+                db.closeConnection(connection);
                 return descriptor;
 
             } catch (SQLException e) {
-                db.executeRollback(connection);
                 if ("23505".equals(e.getSQLState())) {
+                    db.executeRollback(connection);
+                    db.closeConnection(connection);
                     throw new AlreadyExistsException("An item type with this name or barcode already exists", e);
                 }
+                db.executeRollback(connection);
+                db.closeConnection(connection);
                 throw new DataAccessException("Unable to create descriptor: Failed to create descriptor", e);
             }
         } catch (SQLException e) {
-            throw new DataAccessException("Unable to create descriptor: Failed to close connection", e);
+            throw new DataAccessException("Unable to create descriptor: Failed to initialize/hold connection", e);
         }
     }
 
@@ -361,29 +360,30 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                     statement.setInt(2, registration.minQuantity());
                     statement.setInt(3, descriptor.id());
 
-                    if (statement.executeUpdate() != 1) {
-                        throw new SQLException("Unable to create loanable descriptor: Failed to add stock alert");
-                    }
+                    statement.executeUpdate();
+                    db.executeCommit(connection);
+                    db.closeConnection(connection);
+                    return descriptor;
                 }
-
-                db.executeCommit(connection);
-                return descriptor;
 
             } catch (SQLException e) {
                 db.executeRollback(connection);
                 if ("23505".equals(e.getSQLState())) {
+                    db.closeConnection(connection);
                     throw new AlreadyExistsException("An item type with this name already exists", e);
                 }
+                db.closeConnection(connection);
                 throw new DataAccessException("Failed to create loanable descriptor", e);
             }
         } catch (SQLException e) {
-            throw new DataAccessException("Unable to create loanable descriptor: Failed to close connection", e);
+            throw new DataAccessException(
+                    "Unable to create loanable descriptor: Failed to initialize/hold connection", e);
         }
     }
 
     public boolean addBarcode(int descriptorId, String barcode, int officeId) {
         DatabaseConnection db = new DatabaseConnection();
-        Connection conn = db.newConnection(false);
+        Connection conn = db.newConnection(true);
 
         String sql = """
                 INSERT INTO descriptor_barcodes (barcode_key, descriptor_id, office_id)
@@ -393,17 +393,12 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
             statement.setString(1, barcode);
             statement.setInt(2, descriptorId);
             statement.setInt(3, officeId);
-            if (statement.executeUpdate() == 1) {
-                db.executeCommit(conn);
-                db.closeConnection(conn);
-                return true;
-            } else {
-                db.executeRollback(conn);
-                db.closeConnection(conn);
-                throw new AffectedRowsException("Failed to add barcode to descriptor: 0 or more than 1 row affected");
-            }
+
+            statement.executeUpdate();
+            db.closeConnection(conn);
+
+            return true;
         } catch (SQLException e) {
-            db.executeRollback(conn);
             db.closeConnection(conn);
             throw new DataAccessException("Failed to add barcode to descriptor", e);
         }
