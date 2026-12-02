@@ -10,8 +10,8 @@ public interface LoanAgreementRepository {
 
     public LoanAgreementLogEntry softDelete(String barcode);
 
-    public LoanAgreementLogEntry create(LoanAgreementRegistration loanAgreementRegistration, int loanableId,
-            int lenderId);
+    public LoanAgreementLogEntry create(
+            LoanAgreementRegistration loanAgreementRegistration, int loanableId, int lenderId);
 
     public void changeReturnDate(OffsetDateTime newDate, int loanAgreementId);
 

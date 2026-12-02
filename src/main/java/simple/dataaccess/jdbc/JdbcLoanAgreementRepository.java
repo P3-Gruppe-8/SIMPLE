@@ -75,7 +75,8 @@ public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
         }
     }
 
-    public LoanAgreementLogEntry create(LoanAgreementRegistration loanAgreementRegistration, int loanableId, int lenderId) {
+    public LoanAgreementLogEntry create(
+            LoanAgreementRegistration loanAgreementRegistration, int loanableId, int lenderId) {
 
         DatabaseConnection db = new DatabaseConnection();
 

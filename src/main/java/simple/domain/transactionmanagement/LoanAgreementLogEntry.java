@@ -10,6 +10,4 @@ public record LoanAgreementLogEntry(
         String lender,
         String note,
         OffsetDateTime actualReturnDate,
-        int loanableId) {
-
-}
+        int loanableId) {}
