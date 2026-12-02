@@ -61,19 +61,15 @@ public class JdbcLoanAlertDAO implements LoanAlertDAO {
     final String SQL = """
         UPDATE loan_alerts
         SET raised = ?
-        FROM (
-          SELECT loan_agreements.loan_id
-          FROM loan_agreements
-          JOIN loanables ON loan_agreements.loanable_id = loanables.loanable_id
-          JOIN descriptors ON loanables.descriptor_id = descriptors.descriptor_id
-          WHERE descriptors.office_id = ?
-            AND descriptors.descriptor_deleted IS NULL
-            AND loanables.loanable_deleted IS NULL
-            AND loan_agreements.actual_return_date IS NULL
-            AND loan_agreements.agreed_return_date < ?
-          FOR SHARE OF loan_agreements
-        ) AS overdue_loans
-        WHERE loan_alerts.loan_id = overdue_loans.loan_id
+        FROM loan_agreements
+        JOIN loanables ON loan_agreements.loanable_id = loanables.loanable_id
+        JOIN descriptors ON loanables.descriptor_id = descriptors.descriptor_id
+        WHERE loan_alerts.loan_id = loan_agreements.loan_id
+          AND descriptors.office_id = ?
+          AND descriptors.descriptor_deleted IS NULL
+          AND loanables.loanable_deleted IS NULL
+          AND loan_agreements.actual_return_date IS NULL
+          AND loan_agreements.agreed_return_date < ?
           AND loan_alerts.loan_alert_deleted IS NULL
           AND loan_alerts.raised IS NULL
         """;
@@ -92,7 +88,7 @@ public class JdbcLoanAlertDAO implements LoanAlertDAO {
   }
 
   public void clearAlertIfNeeded(int loanAgreementId) {
-    
+
     final String SQL = """
         UPDATE loan_alerts
         SET raised = NULL
@@ -102,18 +98,17 @@ public class JdbcLoanAlertDAO implements LoanAlertDAO {
           AND loan_alerts.loan_alert_deleted IS NULL
           AND loan_alerts.raised IS NOT NULL
           AND (loan_agreements.actual_return_date IS NOT NULL
-            OR loan_agreements.agreed_return_date >= CURRENT_TIMESTAMP)
+            OR loan_agreements.agreed_return_date >= ?)
         """;
 
-        DatabaseConnection db = new DatabaseConnection();
+    DatabaseConnection db = new DatabaseConnection();
     try (Connection connection = db.getDbConnection();
         PreparedStatement statement = connection.prepareStatement(SQL)) {
       statement.setInt(1, loanAgreementId);
+      statement.setObject(2, OffsetDateTime.now());
       statement.executeUpdate();
     } catch (SQLException e) {
       throw new DataAccessException("Failed to clear loan alert", e);
     }
-
-    
   }
 }
