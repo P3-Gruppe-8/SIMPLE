@@ -21,11 +21,13 @@ public class ITStaffService {
                 .isPresent();
     }
 
-    public void create(ITStaffRegistration itStaffRegistration, int officeId) {
+    public void create(ITStaffRegistration itStaffRegistration, int officeId, String itStaffUsername) {
+        requireId(itStaffUsername, officeId);
         itStaffDAO.create(itStaffRegistration, officeId);
     }
 
-    public void delete(int id, int officeId) {
+    public void delete(int id, int officeId, String itStaffUsername) {
+        requireId(itStaffUsername, officeId);
         itStaffDAO.softDelete(id, officeId);
     }
 

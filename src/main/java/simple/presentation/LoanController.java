@@ -22,9 +22,9 @@ public class LoanController {
     }
 
     public void delete(Context context) {
-        requireStaffId(context);
+        String staffId = requireStaffId(context);
         try {
-            loanService.receive(context.pathParam("barcode"), requireOfficeId(context));
+            loanService.receive(context.pathParam("barcode"), requireOfficeId(context), staffId);
         } catch (AffectedRowsException e) {
             throw new NotFoundResponse("No such loan, it may already be returned");
         }
