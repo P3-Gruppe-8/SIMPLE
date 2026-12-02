@@ -14,9 +14,9 @@ import simple.domain.exception.DataAccessException;
 
 public class JdbcLoanAlertDAO implements LoanAlertDAO {
 
-  @Override
-  public ArrayList<LoanAlert> getActiveAlerts(int officeId) {
-    String sql = """
+    @Override
+    public ArrayList<LoanAlert> getActiveAlerts(int officeId) {
+        String sql = """
         SELECT loan_alerts.*, loan_agreements.*, loanables.*, descriptors.*, it_staffs.username AS lender
         FROM loan_alerts
         JOIN loan_agreements
@@ -37,28 +37,28 @@ public class JdbcLoanAlertDAO implements LoanAlertDAO {
         ORDER BY loan_alerts.urgency
         """;
 
-    ArrayList<LoanAlert> loanAlerts = new ArrayList<>();
+        ArrayList<LoanAlert> loanAlerts = new ArrayList<>();
 
-    try (Connection connection = new DatabaseConnection().getDbConnection();
-        PreparedStatement statement = connection.prepareStatement(sql)) {
-      statement.setInt(1, officeId);
+        try (Connection connection = new DatabaseConnection().getDbConnection();
+                PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, officeId);
 
-      try (ResultSet result = statement.executeQuery()) {
-        while (result.next()) {
-          loanAlerts.add(LoanAlertMap.mapRow(result));
+            try (ResultSet result = statement.executeQuery()) {
+                while (result.next()) {
+                    loanAlerts.add(LoanAlertMap.mapRow(result));
+                }
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("Failed to load loan alerts for office " + officeId, e);
         }
-      }
-    } catch (SQLException e) {
-      throw new DataAccessException("Failed to load loan alerts for office " + officeId, e);
+
+        return loanAlerts;
     }
 
-    return loanAlerts;
-  }
+    @Override
+    public void raiseAlertsIfNeeded(int officeId) {
 
-  @Override
-  public void raiseAlertsIfNeeded(int officeId) {
-
-    final String SQL = """
+        final String SQL = """
         UPDATE loan_alerts
         SET raised = ?
         FROM loan_agreements
@@ -74,22 +74,22 @@ public class JdbcLoanAlertDAO implements LoanAlertDAO {
           AND loan_alerts.raised IS NULL
         """;
 
-    DatabaseConnection db = new DatabaseConnection();
-    try (Connection connection = db.getDbConnection();
-        PreparedStatement statement = connection.prepareStatement(SQL)) {
-      OffsetDateTime currentTime = OffsetDateTime.now();
-      statement.setObject(1, currentTime);
-      statement.setInt(2, officeId);
-      statement.setObject(3, currentTime);
-      statement.executeUpdate();
-    } catch (SQLException e) {
-      throw new DataAccessException("Failed to raise loan alerts for office " + officeId, e);
+        DatabaseConnection db = new DatabaseConnection();
+        try (Connection connection = db.getDbConnection();
+                PreparedStatement statement = connection.prepareStatement(SQL)) {
+            OffsetDateTime currentTime = OffsetDateTime.now();
+            statement.setObject(1, currentTime);
+            statement.setInt(2, officeId);
+            statement.setObject(3, currentTime);
+            statement.executeUpdate();
+        } catch (SQLException e) {
+            throw new DataAccessException("Failed to raise loan alerts for office " + officeId, e);
+        }
     }
-  }
 
-  public void clearAlertIfNeeded(int loanAgreementId) {
+    public void clearAlertIfNeeded(int loanAgreementId) {
 
-    final String SQL = """
+        final String SQL = """
         UPDATE loan_alerts
         SET raised = NULL
         FROM loan_agreements
