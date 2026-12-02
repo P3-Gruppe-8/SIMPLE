@@ -1,5 +1,7 @@
 import {
+    deleteLoanableDescriptor,
     deleteStaff,
+    endLoan,
     getAllDescriptors,
     getAllLoanables,
     getAllLoans,
@@ -25,6 +27,22 @@ document.getElementById("adminLogoutButton").addEventListener("click", () => {
     clearAdminLogin();
     window.location.replace("login.html");
 });
+
+const confirmDialog = document.getElementById("confirmDialog");
+
+// shows the message in the confirm dialog, resolves to true if Delete was pressed
+function askToConfirm(message) {
+    confirmDialog.querySelector(".confirm-message").textContent = message;
+    confirmDialog.returnValue = "";
+    confirmDialog.showModal();
+    return new Promise((resolve) => {
+        confirmDialog.addEventListener(
+            "close",
+            () => resolve(confirmDialog.returnValue === "delete"),
+            { once: true },
+        );
+    });
+}
 
 const tabs = document.querySelectorAll(".admin-tab");
 for (const tab of tabs) {
@@ -103,8 +121,18 @@ function createLoanableDescriptor(loanableDescriptor, units) {
     count.textContent =
         units.length === 1 ? "1 unit" : units.length + " units";
 
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.className = "raised red";
+    deleteButton.textContent = "Delete";
+    deleteButton.addEventListener("click", (event) => {
+        // keep the accordion from toggling
+        event.preventDefault();
+        removeLoanableDescriptor(loanableDescriptor, units.length);
+    });
+
     const summary = document.createElement("summary");
-    summary.append(name, count);
+    summary.append(name, count, deleteButton);
 
     const table = document.createElement("table");
     table.className = "admin-table";
@@ -122,6 +150,34 @@ function createLoanableDescriptor(loanableDescriptor, units) {
     accordion.className = "loanable-descriptor";
     accordion.append(summary, table);
     return accordion;
+}
+
+async function removeLoanableDescriptor(descriptor, unitCount) {
+    let message = "Delete the item type " + descriptor.name + "?";
+    if (unitCount === 1) {
+        message =
+            "There is 1 loanable of " +
+            descriptor.name +
+            ". Do you really want to delete it and the item type?";
+    } else if (unitCount > 1) {
+        message =
+            "There are " +
+            unitCount +
+            " loanables of " +
+            descriptor.name +
+            ". Do you really want to delete them and the item type?";
+    }
+    if (!(await askToConfirm(message))) {
+        return;
+    }
+    try {
+        showToast(await deleteLoanableDescriptor(descriptor.id));
+    } catch (error) {
+        // nothing was deleted, so keep the list as it is
+        showToast(error.message, true);
+        return;
+    }
+    await loadInventory();
 }
 
 const registerLoanableDescriptorDialog = document.getElementById(
@@ -255,7 +311,44 @@ function createLoanRow(loan) {
     row.classList.toggle("overdue", loan.overdue);
     row.cells[2].className = "staff-id";
     row.cells[3].className = "staff-id";
+
+    const icon = document.createElement("img");
+    icon.src = "images/trash-can-solid-full.svg";
+    icon.alt = "";
+    icon.className = "trash-icon";
+
+    const endButton = document.createElement("button");
+    endButton.type = "button";
+    endButton.className = "raised red";
+    endButton.title = "End loan";
+    endButton.setAttribute("aria-label", "End loan");
+    endButton.append(icon);
+    endButton.addEventListener("click", () => removeLoan(loan));
+
+    const actions = document.createElement("td");
+    actions.className = "row-actions";
+    actions.append(endButton);
+    row.append(actions);
     return row;
+}
+
+async function removeLoan(loan) {
+    const item = loan.descriptorName + " #" + loan.unitNumber;
+    const message =
+        "Delete the loan of " +
+        item +
+        " to " +
+        loan.borrower.toUpperCase() +
+        "? It will count as returned.";
+    if (!(await askToConfirm(message))) {
+        return;
+    }
+    try {
+        showToast(await endLoan(loan.barcode));
+    } catch (error) {
+        showToast(error.message, true);
+    }
+    await loadLoans();
 }
 
 // e.g. "27 Nov 2026"

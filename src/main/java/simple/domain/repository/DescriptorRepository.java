@@ -1,6 +1,8 @@
 package simple.domain.repository;
 
+import java.util.List;
 import java.util.Optional;
+import simple.domain.exception.ActiveLoanException;
 import simple.domain.exception.DataAccessException;
 import simple.domain.itemmanagement.ConsumableRegistration;
 import simple.domain.itemmanagement.Descriptor;
@@ -33,6 +35,14 @@ public interface DescriptorRepository {
     public Optional<Descriptor> findByBarcode(String barcode, int officeId);
 
     public boolean softDelete(int descriptorId, int officeId);
+
+    /**
+     * Soft deletes a loanable descriptor and all its units in one transaction.
+     *
+     * @return the IDs of the deleted units
+     * @throws ActiveLoanException if any unit is on loan; nothing is deleted then
+     */
+    public List<Integer> softDeleteLoanableDescriptor(int descriptorId, int officeId);
 
     public Descriptor createNewConsumableDescriptor(ConsumableRegistration registration, int officeId);
 

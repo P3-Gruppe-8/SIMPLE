@@ -42,6 +42,10 @@ export async function registerLoanableDescriptor(descriptor) {
     return await send("POST", "descriptors/loanable", descriptor);
 }
 
+export async function deleteLoanableDescriptor(id) {
+    return await send("DELETE", "descriptors/loanable/" + id);
+}
+
 // the item type as { barcode, name, quantity }
 export async function getItemDetails(barcode) {
     return JSON.parse(await send("GET", descriptorPath(barcode)));
@@ -101,4 +105,11 @@ export async function getAllLoanables() {
 // { id, descriptorName, unitNumber, barcode, borrower, lender, loanTime, agreedReturnDate, note, overdue }
 export async function getAllLoans() {
     return JSON.parse(await send("GET", "loan-agreements"));
+}
+
+export async function endLoan(barcode) {
+    return await send(
+        "DELETE",
+        "loan-agreements/" + encodeURIComponent(barcode),
+    );
 }

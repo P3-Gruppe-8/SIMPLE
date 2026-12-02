@@ -14,17 +14,21 @@ public class LoanService {
     LoanAgreementRepository loanAgreementRepository;
     LoanableService loanableService;
     AlertService alertService;
+    ITStaffService itStaffService;
 
     public LoanService(
             LoanAgreementRepository loanAgreementRepository,
             LoanableService loanableService,
-            AlertService alertService) {
+            AlertService alertService,
+            ITStaffService itStaffService) {
         this.loanAgreementRepository = loanAgreementRepository;
         this.loanableService = loanableService;
         this.alertService = alertService;
+        this.itStaffService = itStaffService;
     }
 
-    public void receive(String barcode, int officeId) {
+    public void receive(String barcode, int officeId, String itStaffUsername) {
+        itStaffService.requireId(itStaffUsername, officeId);
         loanAgreementRepository.softDelete(Barcodes.normalize(barcode));
 
         // Check quantity and clear stock alert if quantity is above threshold
