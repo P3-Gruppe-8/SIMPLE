@@ -11,6 +11,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import simple.Main;
 import simple.domain.exception.DataAccessException;
+import simple.domain.exception.UnknownStaffException;
 
 public class Server {
 
@@ -47,6 +48,9 @@ public class Server {
             config.routes.exception(DataAccessException.class, (e, context) -> {
                 log.error("Database error on {} {}", context.method(), context.path(), e);
                 context.status(HttpStatus.SERVICE_UNAVAILABLE).result("Database error: " + e.getMessage());
+            });
+            config.routes.exception(UnknownStaffException.class, (e, context) -> {
+                context.status(HttpStatus.UNAUTHORIZED).result(e.getMessage());
             });
 
             config.routes.apiBuilder(() -> {
