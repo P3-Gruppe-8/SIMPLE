@@ -122,5 +122,18 @@ public class DescriptorService {
         JdbcLogEntryDAO.insert(entry);
     }
 
+    public Optional<Descriptor> addBarcode(int descriptorId, String barcode, int officeId, String itStaffUsername) {
+        int itStaffId = itStaffService.requireId(itStaffUsername, officeId);
+        String normalizedBarcode = Barcodes.normalize(barcode);
+        Optional<Descriptor> descriptor = descriptorRepository.addBarcode(descriptorId, normalizedBarcode, officeId);
+        if (descriptor.isPresent()) {
+            JdbcLogEntryDAO.insert(new LogEntry(LogEntryType.BARCODE_ADDED, officeId)
+                    .descriptor(descriptorId)
+                    .itStaff(itStaffId)
+                    .info(normalizedBarcode));
+        }
+        return descriptor;
+    }
+
     public void getItemDetails(String barcode) {}
 }

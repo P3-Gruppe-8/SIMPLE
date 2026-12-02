@@ -386,22 +386,51 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
         }
     }
 
-    public boolean addBarcode(int descriptorId, String barcode, int officeId) {
+    @Override
+    public Optional<Descriptor> addBarcode(int descriptorId, String barcode, int officeId) {
         DatabaseConnection db = new DatabaseConnection();
         try (Connection connection = db.getDbConnection()) {
-            String sql = """
+            connection.setAutoCommit(false);
+            final String SQL_FIND_DESCRIPTOR = """
+                    SELECT *
+                    FROM descriptors
+                    WHERE descriptor_id = ?
+                        AND office_id = ?
+                        AND is_loanable = FALSE
+                        AND descriptor_deleted IS NULL
+                    """;
+
+            final String SQL_ADD_BARCODE = """
                     INSERT INTO descriptor_barcodes (barcode_key, descriptor_id, office_id)
                     VALUES (?, ?, ?)
                     """;
-            try (PreparedStatement statement = connection.prepareStatement(sql); ) {
-                statement.setString(1, barcode);
-                statement.setInt(2, descriptorId);
-                statement.setInt(3, officeId);
 
-                statement.executeUpdate();
+            try (PreparedStatement findDescriptor = connection.prepareStatement(SQL_FIND_DESCRIPTOR);
+                    PreparedStatement addBarcode = connection.prepareStatement(SQL_ADD_BARCODE)) {
+                Descriptor descriptor;
+                findDescriptor.setInt(1, descriptorId);
+                findDescriptor.setInt(2, officeId);
+                try (ResultSet result = findDescriptor.executeQuery()) {
+                    if (!result.next()) {
+                        connection.rollback();
+                        return Optional.empty();
+                    }
+                    descriptor = DescriptorMap.mapRow(result);
+                }
 
-                return true;
+                addBarcode.setString(1, barcode);
+                addBarcode.setInt(2, descriptorId);
+                addBarcode.setInt(3, officeId);
+                addBarcode.executeUpdate();
+
+                connection.commit();
+                return Optional.of(descriptor);
             } catch (SQLException e) {
+                connection.rollback();
+                if ("23505".equals(e.getSQLState())) {
+                    throw new AlreadyExistsException(
+                            "Failed to add barcode: Another item type already has this barcode", e);
+                }
                 throw new DataAccessException("Failed to add barcode to descriptor", e);
             }
         } catch (SQLException e) {

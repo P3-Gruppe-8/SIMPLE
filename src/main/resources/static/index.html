@@ -750,16 +750,41 @@
                 <p>
                     No item type has the barcode
                     <span class="unknown-barcode"></span>.
-                    <span class="unknown-barcode-question">Do you want to register an item type for this
-                        barcode?</span>
+                    <span class="unknown-barcode-question"></span>
                 </p>
             </div>
             <div class="dialog-footer">
                 <button type="submit" value="undo" class="red raised">
                     <span>Undo</span>
                 </button>
+                <button type="submit" value="attach" class="green raised">
+                    <span>Attach</span>
+                </button>
                 <button type="submit" value="register" class="green raised">
                     <span>Register</span>
+                </button>
+            </div>
+        </form>
+    </dialog>
+    <!-- adds an unknown barcode to an existing item type, filled in by attachUnknown in receipt.js -->
+    <dialog id="attach-barcode-dialog">
+        <form id="attach-barcode-dialog-form" method="dialog">
+            <div class="dialog-body">
+                <h2>Attach Barcode</h2>
+                <p class="attach-barcode-message"></p>
+                <div class="form-field searchable-list">
+                    <label for="attach-barcode-search">Choose Item Type</label>
+                    <input type="text" class="input-list-search" id="attach-barcode-search"
+                        placeholder="Search for item type..." autocomplete="off" />
+                    <ul class="search-result"></ul>
+                </div>
+            </div>
+            <div class="dialog-footer">
+                <button type="button" commandfor="attach-barcode-dialog" command="close" class="red raised">
+                    <span>Cancel</span>
+                </button>
+                <button type="submit" class="green raised">
+                    <span>Apply</span>
                 </button>
             </div>
         </form>

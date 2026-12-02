@@ -3,6 +3,7 @@ package simple.domain.repository;
 import java.util.List;
 import java.util.Optional;
 import simple.domain.exception.ActiveLoanException;
+import simple.domain.exception.AlreadyExistsException;
 import simple.domain.exception.DataAccessException;
 import simple.domain.itemmanagement.ConsumableRegistration;
 import simple.domain.itemmanagement.Descriptor;
@@ -47,4 +48,12 @@ public interface DescriptorRepository {
     public Descriptor createNewConsumableDescriptor(ConsumableRegistration registration, int officeId);
 
     public Descriptor createLoanableDescriptor(LoanableDescriptorRegistration registration, int officeId);
+
+    /**
+     * Adds another barcode to an existing consumable descriptor.
+     *
+     * @return the descriptor, or empty if no consumable descriptor has this ID in the office
+     * @throws AlreadyExistsException if the barcode already belongs to an item type in the office
+     */
+    public Optional<Descriptor> addBarcode(int descriptorId, String barcode, int officeId);
 }

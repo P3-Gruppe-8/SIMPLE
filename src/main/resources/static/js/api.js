@@ -42,6 +42,13 @@ export async function registerLoanableDescriptor(descriptor) {
     return await send("POST", "descriptors/loanable", descriptor);
 }
 
+// adds another barcode to the consumable item type with this id
+export async function addBarcode(descriptorId, barcode) {
+    return await send("POST", "descriptors/id/" + descriptorId + "/barcodes", {
+        barcode: barcode,
+    });
+}
+
 export async function deleteLoanableDescriptor(id) {
     return await send("DELETE", "descriptors/loanable/" + id);
 }

@@ -67,6 +67,23 @@ public class DescriptorController {
         context.status(HttpStatus.CREATED).result("Registered " + registration.name());
     }
 
+    // started from a list of item types, so the item type is picked by id (like staff)
+    public void addBarcode(Context context) {
+        int id = context.pathParamAsClass("id", Integer.class).get();
+        NewBarcode newBarcode = context.bodyAsClass(NewBarcode.class);
+        requireNotBlank(newBarcode.barcode(), "barcode");
+        Descriptor descriptor;
+        try {
+            descriptor = descriptorService
+                    .addBarcode(id, newBarcode.barcode(), requireOfficeId(context), requireStaffId(context))
+                    .orElseThrow(() -> new NotFoundResponse("No such item type, it may have been deleted"));
+        } catch (AlreadyExistsException e) {
+            context.status(HttpStatus.CONFLICT).result("Another item type already has this barcode");
+            return;
+        }
+        context.status(HttpStatus.CREATED).result("Added the barcode to " + descriptor.name());
+    }
+
     public void getAll(Context context) {
         Inventory inventory = inventoryService.getOverviewByOffice(requireOfficeId(context));
         List<DescriptorSummary> summaries = new ArrayList<>();

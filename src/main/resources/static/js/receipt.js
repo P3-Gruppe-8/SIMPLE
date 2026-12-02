@@ -1,5 +1,6 @@
 // A receipt: a table of scanned item types and how many of each
-import { getItemDetails } from "./api.js";
+import { addBarcode, getAllDescriptors, getItemDetails } from "./api.js";
+import { showErrorToast, showToast } from "./toast.js";
 import { isLoggedIn } from "./session.js";
 import { askForStaffId } from "./staffIdDialog.js";
 import { claimScans } from "./scanning.js";
@@ -59,7 +60,7 @@ export function setUpReceipt(receipt) {
         highlight(row);
     }
 
-    // the user either undoes the scan or registers the barcode as a new item type
+    // the user undoes the scan, attaches the barcode to an existing item type, or registers a new one
     async function askAboutUnknown(row, nameCell) {
         if (!row.isConnected) {
             return; // the receipt was closed or the line removed while this waited
@@ -67,11 +68,15 @@ export function setUpReceipt(receipt) {
         const prompt = document.getElementById("unknown-barcode-dialog");
         prompt.querySelector(".unknown-barcode").textContent =
             row.dataset.barcode;
-        // nothing to write off for an item type that isn't registered, so write-off only offers undo
+        // nothing to write off for an item type that isn't registered, so write-off only offers undo and attach
         const canRegister = !("noRegister" in receipt.dataset);
-        prompt
-            .querySelector(".unknown-barcode-question")
-            .classList.toggle("invisible", !canRegister);
+        let question = "Do you want to attach it to an existing item type?";
+        if (canRegister) {
+            question =
+                "Do you want to attach it to an existing item type, or register a new one?";
+        }
+        prompt.querySelector(".unknown-barcode-question").textContent =
+            question;
         prompt
             .querySelector('button[value="register"]')
             .classList.toggle("invisible", !canRegister);
@@ -84,16 +89,21 @@ export function setUpReceipt(receipt) {
         try {
             await waitForClose(prompt);
 
-            const wantsToRegister = prompt.returnValue === "register";
-            // because of the way conditionals are evaluated, this auto-runs the ask for id part specifically if the user is not logged in but pressed "register item type".
+            const answer = prompt.returnValue;
+            // because of the way conditionals are evaluated, this only asks for a staff ID if they chose attach or register and aren't logged in
             if (
-                wantsToRegister &&
+                (answer === "attach" || answer === "register") &&
                 (isLoggedIn() ||
                     (await askForStaffId(
-                        "Scan or type your staff ID to register a new item type.",
+                        "Scan or type your staff ID to " + answer + " the barcode.",
                     )))
             ) {
-                const name = await registerUnknown(row.dataset.barcode);
+                let name;
+                if (answer === "attach") {
+                    name = await attachUnknown(row.dataset.barcode);
+                } else {
+                    name = await registerUnknown(row.dataset.barcode);
+                }
                 if (name !== null) {
                     nameCell.textContent = name;
                     row.classList.remove("unknown");
@@ -196,6 +206,68 @@ async function registerUnknown(barcode) {
     document
         .getElementById("item-id")
         .closest(".barcode-field").dataset.prefill = barcode;
+    dialog.showModal();
+    await waitForClose(dialog);
+    form.removeEventListener("submit", onSubmit);
+    return name;
+}
+
+// lets the user pick an existing consumable item type for the barcode. returns its name, or null if cancelled.
+async function attachUnknown(barcode) {
+    const dialog = document.getElementById("attach-barcode-dialog");
+    const form = dialog.querySelector("form");
+    const message = dialog.querySelector(".attach-barcode-message");
+    const list = dialog.querySelector(".search-result");
+    const submitButton = form.querySelector('button[type="submit"]');
+
+    let descriptors;
+    try {
+        descriptors = await getAllDescriptors();
+    } catch (error) {
+        console.error(error);
+        showErrorToast(error.message);
+        return null;
+    }
+    list.replaceChildren();
+    for (const descriptor of descriptors) {
+        if (descriptor.loanable) {
+            continue; // loanable item types have no barcodes
+        }
+        const item = document.createElement("li");
+        item.dataset.id = descriptor.id;
+        const link = document.createElement("a");
+        link.href = "#";
+        link.textContent = descriptor.name;
+        item.append(link);
+        list.append(item);
+    }
+
+    const intro = "Choose the item type that has the barcode " + barcode + ".";
+    message.textContent = intro;
+    let name = null;
+
+    // the dialog stays open on an error, so they can pick another item type or cancel
+    async function onSubmit(event) {
+        event.preventDefault();
+        const selected = list.querySelector("li.selected");
+        if (selected === null) {
+            message.textContent = intro + " Pick one from the list.";
+            return;
+        }
+        submitButton.disabled = true; // so a double tap doesn't send it twice
+        try {
+            showToast(await addBarcode(selected.dataset.id, barcode));
+            name = selected.textContent.trim();
+            dialog.close();
+        } catch (error) {
+            console.error(error);
+            message.textContent = error.message + ". Try again.";
+        } finally {
+            submitButton.disabled = false;
+        }
+    }
+
+    form.addEventListener("submit", onSubmit);
     dialog.showModal();
     await waitForClose(dialog);
     form.removeEventListener("submit", onSubmit);
