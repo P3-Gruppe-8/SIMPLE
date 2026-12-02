@@ -155,8 +155,10 @@ body {
 button {
     font-family: inherit;
     font-weight: inherit;
-    color: black; /* iPad Safari otherwise uses its own blue/white text */
-    -webkit-tap-highlight-color: transparent; /* removes the weird highlight on android */
+    color: black;
+    /* iPad Safari otherwise uses its own blue/white text */
+    -webkit-tap-highlight-color: transparent;
+    /* removes the weird highlight on android */
     cursor: pointer;
 }
 
@@ -465,6 +467,7 @@ button.alerts {
     .alert-box {
         height: 15dvh;
     }
+
     .alert-label {
         font-size: clamp(0.5rem, 13cqh, 4rem);
     }
@@ -575,7 +578,7 @@ dialog[open] {
     flex: 1;
     flex-direction: column;
     gap: 24px;
-    overflow-y: hidden;
+    overflow-y: auto;
 }
 
 .form-field {
@@ -646,6 +649,10 @@ dialog[open] {
     display: block;
     font-weight: 600;
     margin-bottom: 0.25rem;
+}
+
+.fillable-list {
+    height: 45dvh;
 }
 
 .barcode-field {
@@ -870,7 +877,8 @@ dialog form {
 
 .receipt table {
     width: 100%;
-    border-collapse: collapse; /* this means the items in the table share their borders instead of doubling it */
+    border-collapse: collapse;
+    /* this means the items in the table share their borders instead of doubling it */
     font-size: clamp(1rem, 7cqi, 2rem);
 }
 
