@@ -26,16 +26,23 @@ public class ITStaffService {
     }
 
     public void create(ITStaffRegistration itStaffRegistration, int officeId, String itStaffUsername) {
+
         requireId(itStaffUsername, officeId);
-        itStaffDAO.create(itStaffRegistration, officeId);
+        ITStaff itStaff = itStaffDAO.create(itStaffRegistration, officeId);
+
+        // Log entry for create it staff
+        LogEntry entry = new LogEntry(LogEntryType.IT_STAFF_ADDED, officeId)
+                .itStaff(itStaff.id());
+
+        JdbcLogEntryDAO.insert(entry);
     }
 
     public void delete(int id, int officeId, String itStaffUsername) {
         requireId(itStaffUsername, officeId);
         itStaffDAO.softDelete(id, officeId);
 
-        // Log entry for delete descriptor
-        LogEntry entry = new LogEntry(LogEntryType.CONSUMABLE_DESCRIPTOR_DELETED, officeId)
+        // Log entry for delete it staff
+        LogEntry entry = new LogEntry(LogEntryType.IT_STAFF_DELETED, officeId)
                 .itStaff(id);
 
         JdbcLogEntryDAO.insert(entry);
