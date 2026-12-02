@@ -3,7 +3,7 @@ package simple.dataaccess.jdbc;
 import java.sql.*;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
-import simple.dataaccess.config.Databaseconnection;
+import simple.dataaccess.config.DatabaseConnection;
 import simple.dataaccess.jdbc.rowMapping.LoanAgreementMap;
 import simple.domain.exception.AffectedRowsException;
 import simple.domain.exception.DataAccessException;
@@ -14,7 +14,7 @@ import simple.domain.transactionmanagement.LoanAgreementRegistration;
 public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
     public void softDelete(String barcode) {
 
-        Databaseconnection db = new Databaseconnection();
+        DatabaseConnection db = new DatabaseConnection();
 
         try (Connection connection = db.getDbConnection()) {
             connection.setAutoCommit(false);
@@ -75,7 +75,7 @@ public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
 
     public void create(LoanAgreementRegistration loanAgreementRegistration, int loanableId, int lenderId) {
 
-        Databaseconnection db = new Databaseconnection();
+        DatabaseConnection db = new DatabaseConnection();
 
         try (Connection connection = db.getDbConnection()) {
             connection.setAutoCommit(false);
@@ -138,7 +138,7 @@ public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
                 AND actual_return_date IS NULL
                 """;
 
-        Databaseconnection db = new Databaseconnection();
+        DatabaseConnection db = new DatabaseConnection();
 
         try (Connection conn = db.getDbConnection()) {
             conn.setAutoCommit(false);
@@ -176,7 +176,7 @@ public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
                 AND descriptors.office_id = ?
                 """;
 
-        Databaseconnection databaseConnection = new Databaseconnection();
+        DatabaseConnection databaseConnection = new DatabaseConnection();
 
         try (Connection connection = databaseConnection.getDbConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {

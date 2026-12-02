@@ -38,7 +38,6 @@ public class DescriptorController {
     }
 
     public void create(Context context) {
-        requireStaffId(context); // TODO: pass to the service
         ConsumableRegistration registration = context.bodyAsClass(ConsumableRegistration.class);
         requireNotBlank(registration.name(), "name");
         requireNotBlank(registration.barcode(), "barcode");
@@ -47,7 +46,7 @@ public class DescriptorController {
         }
         // the register dialog only registers consumables, and has no info field yet
         try {
-            descriptorService.registerConsumable(registration, requireOfficeId(context));
+            descriptorService.registerConsumable(registration, requireOfficeId(context), requireStaffId(context));
         } catch (NotFoundException e) {
             context.status(HttpStatus.NOT_FOUND).result(e.getMessage());
             return;
@@ -59,11 +58,11 @@ public class DescriptorController {
     }
 
     public void createLoanable(Context context) {
-        requireStaffId(context); // TODO: pass to the service
         LoanableDescriptorRegistration registration = context.bodyAsClass(LoanableDescriptorRegistration.class);
         requireNotBlank(registration.name(), "name");
         try {
-            descriptorService.registerLoanableDescriptor(registration, requireOfficeId(context));
+            descriptorService.registerLoanableDescriptor(
+                    registration, requireOfficeId(context), requireStaffId(context));
         } catch (AlreadyExistsException e) {
             context.status(HttpStatus.CONFLICT).result(e.getMessage());
             return;
@@ -92,10 +91,9 @@ public class DescriptorController {
     }
 
     public void delete(Context context) {
-        requireStaffId(context);
         String barcode = context.pathParam("barcode");
         Descriptor deleted = descriptorService
-                .deregister(barcode, requireOfficeId(context))
+                .deregisterConsumable(barcode, requireOfficeId(context), requireStaffId(context))
                 .orElseThrow(() -> noSuchItemType(barcode));
         context.result("Deleted item type " + deleted.name());
     }

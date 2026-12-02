@@ -1,6 +1,7 @@
 package simple.service;
 
 import java.util.ArrayList;
+import java.util.Optional;
 import simple.domain.dao.ITStaffDAO;
 import simple.domain.employee.ITStaff;
 import simple.domain.employee.ITStaffRegistration;
@@ -29,5 +30,9 @@ public class ITStaffService {
 
     public ArrayList<ITStaff> getAll(int officeId) {
         return itStaffDAO.findAll(officeId);
+    }
+
+    public Optional<ITStaff> findByUsername(String username, int officeId) {
+        return itStaffDAO.findByUsername(username, officeId);
     }
 }
