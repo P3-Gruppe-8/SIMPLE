@@ -77,6 +77,10 @@
                                             <button type="button" class="barcode-scan raised">
                                                 <span class="barcode-scan-label">Scan barcode</span>
                                             </button>
+                                            <button type="button" class="barcode-submit green raised invisible"
+                                                title="Submit" aria-label="Submit">
+                                                <img src="images/check-solid-full.svg" class="barcode-manual-icon" />
+                                            </button>
                                             <button type="button" class="barcode-manual raised" title="Manual entry"
                                                 aria-label="Manual entry">
                                                 <img src="images/keyboard-solid-full.svg" class="barcode-manual-icon" />
@@ -121,6 +125,10 @@
                                             <button type="button" class="barcode-scan raised">
                                                 <span class="barcode-scan-label">Scan barcode</span>
                                             </button>
+                                            <button type="button" class="barcode-submit green raised invisible"
+                                                title="Submit" aria-label="Submit">
+                                                <img src="images/check-solid-full.svg" class="barcode-manual-icon" />
+                                            </button>
                                             <button type="button" class="barcode-manual raised" title="Manual entry"
                                                 aria-label="Manual entry">
                                                 <img src="images/keyboard-solid-full.svg" class="barcode-manual-icon" />
@@ -129,14 +137,6 @@
                                         <input type="text" autocomplete="off" autocorrect="off" autocapitalize="off"
                                             spellcheck="false" id="restock-item-id" class="invisible" />
                                     </div>
-                                </div>
-                                <div class="form-field">
-                                    <label for="restock-shelf">Shelf</label>
-                                    <select id="restock-shelf" class="shelf-select">
-                                        <option value="" disabled selected>
-                                            Loading shelves...
-                                        </option>
-                                    </select>
                                 </div>
                                 <div id="restock-receipt" class="receipt">
                                     <table>
@@ -238,52 +238,6 @@
                         <img src="images/list-check-solid-full.svg" class="button-icon" />
                         <span class="button-label">Count Inventory</span>
                     </button>
-                    <button command="show-modal" commandfor="locations-dialog" class="menu-button raised">
-                        <img src="images/right-left-solid-full.svg" class="button-icon" />
-                        <span class="button-label">Edit Item Type Locations</span>
-                    </button>
-                    <dialog id="locations-dialog">
-                        <form id="locations-dialog-form" method="dialog">
-                            <div class="dialog-body">
-                                <h2>Edit Item Type Locations</h2>
-                                <div class="form-field">
-                                    <label for="locations-item-id">Barcode</label>
-                                    <div class="barcode-field" data-keep-scanning data-submit-on-pause>
-                                        <div class="barcode-buttons">
-                                            <button type="button" class="barcode-scan raised">
-                                                <span class="barcode-scan-label">Scan barcode</span>
-                                            </button>
-                                            <button type="button" class="barcode-manual raised" title="Manual entry"
-                                                aria-label="Manual entry">
-                                                <img src="images/keyboard-solid-full.svg" class="barcode-manual-icon" />
-                                            </button>
-                                        </div>
-                                        <input type="text" autocomplete="off" autocorrect="off" autocapitalize="off"
-                                            spellcheck="false" id="locations-item-id" class="invisible" />
-                                    </div>
-                                </div>
-                                <div id="locations-item-details" class="item-details-result invisible"></div>
-                                <div class="form-field invisible">
-                                    <label for="locations-add-shelf">Add Shelf</label>
-                                    <select id="locations-add-shelf" class="shelf-select">
-                                        <option value="" disabled selected>
-                                            Loading shelves...
-                                        </option>
-                                    </select>
-                                </div>
-                                <!-- one row per possible shelf, see setUpLocationsDialog in dialogs.js -->
-                                <ul id="locations-shelves" class="shelf-list invisible"></ul>
-                            </div>
-                            <div class="dialog-footer">
-                                <button type="button" commandfor="locations-dialog" command="close" class="red raised">
-                                    <span>Cancel</span>
-                                </button>
-                                <button type="submit" class="green raised">
-                                    <span>Save</span>
-                                </button>
-                            </div>
-                        </form>
-                    </dialog>
                 </div>
 
                 <div class="button-row height-one-fifth">
@@ -661,66 +615,6 @@
                 </div>
 
                 <div class="button-row height-one-fifth">
-                    <button command="show-modal" class="menu-button raised" commandfor="move-loanable-dialog">
-                        <img src="images/right-left-solid-full.svg" class="button-icon" />
-                        <span class="button-label">Move Item</span>
-                    </button>
-                    <dialog id="move-loanable-dialog">
-                        <form id="move-loanable-dialog-form" method="dialog">
-                            <div class="dialog-body">
-                                <h2>Move Loanable Item</h2>
-                                <div class="form-step" data-step="1">
-                                    <div class="form-field searchable-list">
-                                        <label for="move-loanable-search">Choose Item</label>
-                                        <input type="text" class="input-list-search" id="move-loanable-search"
-                                            placeholder="Search for an item...">
-                                        <ul class="search-result">
-                                            <li><a href="#">Lending Laptop 1</a></li>
-                                            <li><a href="#">Lending Laptop 2</a></li>
-
-                                            <li><a href="#">Lending Phone 5</a></li>
-                                            <li><a href="#">Nighthawk 1</a></li>
-
-                                            <li><a href="#">Røde Mics 1</a></li>
-                                            <li><a href="#">Camera Stand 1</a></li>
-                                            <li><a href="#">2 ton tungsten cube (Big) 1</a></li>
-                                        </ul>
-                                    </div>
-                                    <div class="form-field">
-                                        <label for="move-loanable-item-id">Or Scan:</label>
-                                        <div class="barcode-field">
-                                            <div class="barcode-buttons">
-                                                <button type="button" class="barcode-scan raised">
-                                                    <span class="barcode-scan-label">Scan NFC tag</span>
-                                                </button>
-                                                <button type="button" class="barcode-manual raised" title="Manual entry"
-                                                    aria-label="Manual entry">
-                                                    <img src="images/keyboard-solid-full.svg"
-                                                        class="barcode-manual-icon" />
-                                                </button>
-                                            </div>
-                                            <input type="text" id="move-loanable-item-id" class="invisible" />
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="dialog-footer">
-                                <button type="button" commandfor="move-loanable-dialog" command="close"
-                                    class="red raised cancel-button">
-                                    <span>Cancel</span>
-                                </button>
-                                <button type="button" class="red raised back-button invisible">
-                                    <span>Back</span>
-                                </button>
-                                <button type="submit" class="green raised submit-button invisible">
-                                    <span>Apply</span>
-                                </button>
-                                <button type="button" class="green raised next-button next-button">
-                                    <span>Next</span>
-                                </button>
-                            </div>
-                        </form>
-                    </dialog>
                     <button command="show-modal" class="menu-button raised" commandfor="loanable-details-dialog">
                         <img src="images/circle-info-solid-full.svg" class="button-icon" />
                         <span class="button-label">Item Details</span>
@@ -832,15 +726,10 @@
                             autocapitalize="off" spellcheck="false" />
                     </div>
                 </div>
-                <div class="dialog-footer">
-                    <button
-                        type="button"
-                        commandfor="staff-id-dialog"
-                        command="close"
-                        class="red raised"
-                    >
-                        <span>Cancel</span>
-                    </button>
+                <div class="form-field">
+                    <label for="item-type-min-quantity">Minimum Quantity</label>
+                    <input type="text" autocomplete="off" id="item-type-min-quantity" class="short-input"
+                        inputmode="numeric" pattern="[0-9]+" title="Whole number, e.g. 5" required />
                 </div>
             </div>
             <div class="dialog-footer">
@@ -905,22 +794,23 @@
                             <button type="button" class="barcode-scan raised">
                                 <span class="barcode-scan-label">Scan staff ID</span>
                             </button>
+                            <button type="button" class="barcode-submit green raised invisible" title="Submit"
+                                aria-label="Submit">
+                                <img src="images/check-solid-full.svg" class="barcode-manual-icon" />
+                            </button>
                             <button type="button" class="barcode-manual raised" title="Manual entry"
                                 aria-label="Manual entry">
                                 <img src="images/keyboard-solid-full.svg" class="barcode-manual-icon" />
                             </button>
                         </div>
-                        <input type="text" id="staff-id-entry" class="invisible" autocomplete="off" autocorrect="off"
-                            autocapitalize="off" spellcheck="false" />
+                        <input type="text" id="staff-id-entry" class="invisible staff-id" autocomplete="off"
+                            autocorrect="off" autocapitalize="off" spellcheck="false" />
                     </div>
                 </div>
             </div>
             <div class="dialog-footer">
                 <button type="button" commandfor="staff-id-dialog" command="close" class="red raised">
                     <span>Cancel</span>
-                </button>
-                <button type="submit" class="staff-id-submit green raised">
-                    <span>Log In</span>
                 </button>
             </div>
         </form>
@@ -955,13 +845,12 @@
     <script type="module" src="js/script.js"></script>
     <!-- TODO: dev helper, remove before handover. -->
     <script>
-        const IT = "nowaco staff anna";
-        const IT2 = "nowaco staff peter";
+        const IT = "nowaco staff anni";
+        const IT2 = "nowaco staff peha";
         const CO = "2001000000012";
         const CO2 = "2001000000029";
         const LO = "04a3f21a6b5c80";
         const LO2 = "04b71e9a2c4d80";
-        const SH = "nowaco shelf supply 1";
 
         // types the code and Enter as fast keystrokes, like a scanner does
         function s(code) {
