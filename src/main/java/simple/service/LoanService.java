@@ -16,26 +16,39 @@ import simple.domain.transactionmanagement.LoanAgreementRegistration;
 
 public class LoanService {
 
-    private final LoanAgreementRepository loanAgreementRepository;
-    private final LoanableService loanableService;
-    private final ITStaffService itStaffService;
+    LoanAgreementRepository loanAgreementRepository;
+    LoanableService loanableService;
+    AlertService alertService;
+    ITStaffService itStaffService;
 
-    public LoanService(LoanAgreementRepository loanAgreementRepository, LoanableService loanableService,
+    public LoanService(
+            LoanAgreementRepository loanAgreementRepository,
+            LoanableService loanableService,
+            AlertService alertService,
             ITStaffService itStaffService) {
         this.loanAgreementRepository = loanAgreementRepository;
         this.loanableService = loanableService;
+        this.alertService = alertService;
         this.itStaffService = itStaffService;
-
     }
 
-    public void receive(String barcode) {
-        
+    public void receive(String barcode, int officeId, String itStaffUsername) {
+        itStaffService.requireId(itStaffUsername, officeId);
         loanAgreementRepository.softDelete(Barcodes.normalize(barcode));
 
+        // Check quantity and clear stock alert if quantity is above threshold
+        Optional<Loanable> optionalLoanable = loanableService.getLoanable(barcode);
+
+        if (!optionalLoanable.isEmpty()) {
+
+            int loanableId = optionalLoanable.get().id();
+            int quantity = loanableService.getQuantity(loanableId, officeId);
+            alertService.clearStockAlertIfNeeded(loanableId, quantity, officeId);
+        }
     }
 
-    public boolean lend(LoanAgreementRegistration loanAgreementRegistration, int lenderId, String itStaffUsername,
-            int officeId) {
+    public boolean lend(LoanAgreementRegistration loanAgreementRegistration, int lenderId, int officeId,
+            String itStaffUsername) {
 
         Optional<Loanable> loanable = loanableService.getLoanable(loanAgreementRegistration.loanableBarcode());
 
@@ -56,6 +69,16 @@ public class LoanService {
                 .loan(loanAgreement.id()).loanable(loanAgreement.loanable().id()).borrower(loanAgreement.borrower());
 
         JdbcLogEntryDAO.insert(entry);
+
+        // Check quantity and clear stock alert if quantity is above threshold
+        Optional<Loanable> optionalLoanable = loanableService.getLoanable(loanAgreementRegistration.loanableBarcode());
+
+        if (!optionalLoanable.isEmpty()) {
+
+            int loanableId = optionalLoanable.get().id();
+            int quantity = loanableService.getQuantity(loanableId, officeId);
+            alertService.raiseStockAlertIfNeeded(loanableId, quantity, officeId);
+        }
 
         return true;
     }

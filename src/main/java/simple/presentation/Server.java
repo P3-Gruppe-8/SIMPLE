@@ -11,6 +11,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import simple.Main;
 import simple.domain.exception.DataAccessException;
+import simple.domain.exception.UnknownStaffException;
 
 public class Server {
 
@@ -48,12 +49,16 @@ public class Server {
                 log.error("Database error on {} {}", context.method(), context.path(), e);
                 context.status(HttpStatus.SERVICE_UNAVAILABLE).result("Database error: " + e.getMessage());
             });
+            config.routes.exception(UnknownStaffException.class, (e, context) -> {
+                context.status(HttpStatus.UNAUTHORIZED).result(e.getMessage());
+            });
 
             config.routes.apiBuilder(() -> {
                 path("/descriptors", () -> {
                     get(descriptorController::getAll);
                     post(descriptorController::create);
                     post("/loanable", descriptorController::createLoanable);
+                    delete("/loanable/{id}", descriptorController::deleteLoanable);
                     path("/{barcode}", () -> {
                         get(descriptorController::getOne);
                         post("/restock", descriptorController::restock);
@@ -66,6 +71,7 @@ public class Server {
                 });
                 path("/loan-agreements", () -> {
                     get(loanController::getAll);
+                    delete("/{barcode}", loanController::delete);
                 });
                 path("/staff", () -> {
                     get(itStaffController::getAll);

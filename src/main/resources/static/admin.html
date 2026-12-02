@@ -98,6 +98,7 @@
                             <th>Lent</th>
                             <th>Due</th>
                             <th>Note</th>
+                            <th></th>
                         </tr>
                     </thead>
                     <tbody id="loanList"></tbody>
@@ -163,6 +164,23 @@
                 </dialog>
             </section>
         </main>
+        <!-- asks before deleting, see askToConfirm in admin.js -->
+        <dialog id="confirmDialog" class="msgbox">
+            <form method="dialog">
+                <div class="dialog-body">
+                    <h2>Are you sure?</h2>
+                    <p class="confirm-message"></p>
+                </div>
+                <div class="dialog-footer">
+                    <button type="submit" value="cancel" class="red raised">
+                        <span>Cancel</span>
+                    </button>
+                    <button type="submit" value="delete" class="green raised">
+                        <span>Delete</span>
+                    </button>
+                </div>
+            </form>
+        </dialog>
         <div id="toasts" class="toasts"></div>
         <template id="toast-template">
             <button type="button" class="toast raised">

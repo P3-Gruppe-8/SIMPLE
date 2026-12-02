@@ -33,11 +33,11 @@ public class ITStaffController {
     }
 
     public void create(Context context) {
-        requireStaffId(context);
+        String staffId = requireStaffId(context);
         ITStaffRegistration registration = context.bodyAsClass(ITStaffRegistration.class);
         requireNotBlank(registration.username(), "username");
         try {
-            itStaffService.create(registration, requireOfficeId(context));
+            itStaffService.create(registration, requireOfficeId(context), staffId);
         } catch (AlreadyExistsException e) {
             context.status(HttpStatus.CONFLICT).result(e.getMessage());
             return;
@@ -50,10 +50,10 @@ public class ITStaffController {
     }
 
     public void delete(Context context) {
-        requireStaffId(context);
+        String staffId = requireStaffId(context);
         int id = context.pathParamAsClass("id", Integer.class).get();
         try {
-            itStaffService.delete(id, requireOfficeId(context));
+            itStaffService.delete(id, requireOfficeId(context), staffId);
         } catch (AffectedRowsException e) {
             throw new NotFoundResponse("No such IT staff, they may already be deleted");
         }
