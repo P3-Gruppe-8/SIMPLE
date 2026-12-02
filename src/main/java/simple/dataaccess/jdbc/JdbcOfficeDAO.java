@@ -19,9 +19,9 @@ public class JdbcOfficeDAO implements OfficeDAO {
                 ORDER BY office_name
                 """;
 
-        DatabaseConnection db = new DatabaseConnection();
         List<Office> offices = new ArrayList<>();
-
+        
+        DatabaseConnection db = new DatabaseConnection();
         try (Connection connection = db.getDbConnection();
                 PreparedStatement statement = connection.prepareStatement(sql);
                 ResultSet result = statement.executeQuery()) {

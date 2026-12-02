@@ -37,8 +37,9 @@ public class JdbcLoanAlertDAO implements LoanAlertDAO {
         """;
 
         ArrayList<LoanAlert> loanAlerts = new ArrayList<>();
-
-        try (Connection connection = new DatabaseConnection().getDbConnection();
+        
+        DatabaseConnection db = new DatabaseConnection();
+        try (Connection connection = db.getDbConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setInt(1, officeId);
 

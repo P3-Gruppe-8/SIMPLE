@@ -25,9 +25,8 @@ public class JdbcLoanableDAO implements LoanableDAO {
                 """;
 
         DatabaseConnection db = new DatabaseConnection();
-
-        try (Connection conn = db.getDbConnection();
-                PreparedStatement statement = conn.prepareStatement(sql); ) {
+        try (Connection connection = db.getDbConnection();
+                PreparedStatement statement = connection.prepareStatement(sql); ) {
             statement.setString(1, barcode);
             try (ResultSet result = statement.executeQuery(); ) {
                 return result.next() ? Optional.of(LoanableMap.mapRow(result)) : Optional.empty();
@@ -47,12 +46,11 @@ public class JdbcLoanableDAO implements LoanableDAO {
                 ORDER BY unit_number
                 """;
 
-        DatabaseConnection db = new DatabaseConnection();
-
         ArrayList<Loanable> loanables = new ArrayList<>();
 
-        try (Connection conn = db.getDbConnection();
-                PreparedStatement statement = conn.prepareStatement(sql); ) {
+        DatabaseConnection db = new DatabaseConnection();
+        try (Connection connection = db.getDbConnection();
+                PreparedStatement statement = connection.prepareStatement(sql); ) {
             statement.setInt(1, descriptorId);
             try (ResultSet result = statement.executeQuery(); ) {
                 while (result.next()) {
@@ -72,10 +70,10 @@ public class JdbcLoanableDAO implements LoanableDAO {
                 (loanable_barcode, unit_number, loanable_info_field, descriptor_id)
                 VALUES (?, ?, ?, ?)
                 """;
-        DatabaseConnection db = new DatabaseConnection();
 
-        try (Connection conn = db.getDbConnection();
-                PreparedStatement statement = conn.prepareStatement(sql)) {
+        DatabaseConnection db = new DatabaseConnection();
+        try (Connection connection = db.getDbConnection();
+                PreparedStatement statement = connection.prepareStatement(sql)) {
 
             statement.setString(1, loanableRegistration.barcode());
             statement.setInt(2, unitNumber);
@@ -111,9 +109,9 @@ public class JdbcLoanableDAO implements LoanableDAO {
 
         DatabaseConnection db = new DatabaseConnection();
 
-        try (Connection conn = db.getDbConnection()) {
-            conn.setAutoCommit(false);
-            try (PreparedStatement statement = conn.prepareStatement(sql)) {
+        try (Connection connection = db.getDbConnection()) {
+            connection.setAutoCommit(false);
+            try (PreparedStatement statement = connection.prepareStatement(sql)) {
                 statement.setObject(1, OffsetDateTime.now());
                 statement.setInt(2, loanableId);
                 statement.setInt(3, officeId);
@@ -124,9 +122,9 @@ public class JdbcLoanableDAO implements LoanableDAO {
                     throw new AffectedRowsException("Expected 1 row affected, but was " + rowsAffected);
                 }
 
-                conn.commit();
+                connection.commit();
             } catch (SQLException | RuntimeException e) {
-                conn.rollback();
+                connection.rollback();
                 throw e;
             }
         } catch (SQLException e) {
@@ -155,9 +153,8 @@ public class JdbcLoanableDAO implements LoanableDAO {
                     )
                 """;
 
-        DatabaseConnection databaseConnection = new DatabaseConnection();
-
-        try (Connection connection = databaseConnection.getDbConnection();
+        DatabaseConnection db = new DatabaseConnection();
+        try (Connection connection = db.getDbConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setInt(1, loanableId);
             statement.setInt(2, officeId);

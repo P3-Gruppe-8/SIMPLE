@@ -16,7 +16,6 @@ public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
     public LoanAgreementLogEntry softDelete(String barcode) {
 
         DatabaseConnection db = new DatabaseConnection();
-
         try (Connection connection = db.getDbConnection()) {
             connection.setAutoCommit(false);
             try {
@@ -79,7 +78,6 @@ public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
             LoanAgreementRegistration loanAgreementRegistration, int loanableId, int lenderId) {
 
         DatabaseConnection db = new DatabaseConnection();
-
         try (Connection connection = db.getDbConnection()) {
             connection.setAutoCommit(false);
             try {
@@ -141,10 +139,9 @@ public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
                 """;
 
         DatabaseConnection db = new DatabaseConnection();
-
-        try (Connection conn = db.getDbConnection()) {
-            conn.setAutoCommit(false);
-            try (PreparedStatement statement = conn.prepareStatement(sql)) {
+        try (Connection connection = db.getDbConnection()) {
+            connection.setAutoCommit(false);
+            try (PreparedStatement statement = connection.prepareStatement(sql)) {
                 statement.setObject(1, newDate);
                 statement.setInt(2, loanAgreementId);
 
@@ -154,9 +151,9 @@ public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
                     throw new AffectedRowsException("Expected 1 row affected, but was " + rowsAffected);
                 }
 
-                conn.commit();
+                connection.commit();
             } catch (SQLException | RuntimeException e) {
-                conn.rollback();
+                connection.rollback();
                 throw e;
             }
         } catch (SQLException e) {
@@ -178,9 +175,8 @@ public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
                 AND descriptors.office_id = ?
                 """;
 
-        DatabaseConnection databaseConnection = new DatabaseConnection();
-
-        try (Connection connection = databaseConnection.getDbConnection();
+        DatabaseConnection db = new DatabaseConnection();
+        try (Connection connection = db.getDbConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setInt(1, officeId);
 
