@@ -1,10 +1,13 @@
 export function setUpFilledList(element) {
+    // Declare variables
     const list = element.querySelector(".search-result");
     if (!list) return;
 
+    // Get list items (Change to actual data)
     const source = list.querySelector("li a")
     if (!source) return;
 
+    // Split list items by semicolon
     const fields = source.textContent
         .split(";")
         .map(field => field.trim().replace(/\s+/g, " "))
@@ -13,6 +16,7 @@ export function setUpFilledList(element) {
     const container = document.createElement("div");
     container.className = "filled-fields";
 
+    // Create list items as html elements
     fields.forEach((fieldName) => {
         const wrapper = document.createElement("div");
         wrapper.className = "filled-field";
@@ -25,6 +29,7 @@ export function setUpFilledList(element) {
 
     });
 
+    // Insert new html
     list.replaceWith(container);
 
 }

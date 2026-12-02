@@ -1,18 +1,22 @@
 export function setUpFillableList(element) {
+    // Get list (change to actual data)
     const list = element.querySelector(".search-result");
     if (!list) return;
 
     const source = list.querySelector("li a")
     if (!source) return;
 
+    // Split list by semi-colon and trim
     const fields = source.textContent
         .split(";")
         .map(field => field.trim().replace(/\s+/g, " "))
         .filter(Boolean)
 
+    // Create html div element to later be filled
     const container = document.createElement("div");
     container.className = "fillable-fields";
 
+    // Fill div element with titles and input fields
     fields.forEach((fieldName, index) => {
         const id = `fillable-field-${index}`;
 
@@ -36,10 +40,6 @@ export function setUpFillableList(element) {
 
     });
 
+    // Insert div element
     list.replaceWith(container);
-
-
-
-
-
 }

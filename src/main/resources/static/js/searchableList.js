@@ -46,6 +46,7 @@ export function setUpSearchableList(element) {
 
     })
 
+    // Reset selected item
     function reset() {
         if (selectedItem) {
             selectedItem.classList.remove("selected")
@@ -57,6 +58,7 @@ export function setUpSearchableList(element) {
 
     }
 
+    // Reset selected item on dialog close
     input
         .closest("dialog")?.addEventListener("toggle", (e) => {
             reset();
