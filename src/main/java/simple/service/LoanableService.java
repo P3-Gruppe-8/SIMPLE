@@ -9,20 +9,22 @@ import simple.domain.itemmanagement.LoanableRegistration;
 
 public class LoanableService {
 
-    LoanableDAO dao;
+    LoanableDAO loanableDao;
+    AlertService alertService;
 
-    public LoanableService(LoanableDAO dao) {
-        this.dao = dao;
+    public LoanableService(LoanableDAO loanableDao, AlertService alertService) {
+        this.loanableDao = loanableDao;
+        this.alertService = alertService;
     }
 
     public Optional<Loanable> getLoanable(String barcode) {
 
-        return dao.findByBarcode(Barcodes.normalize(barcode));
+        return loanableDao.findByBarcode(Barcodes.normalize(barcode));
     }
 
-    public void create(LoanableRegistration loanableRegistration) {
+    public void create(LoanableRegistration loanableRegistration, int officeId) {
 
-        ArrayList<Loanable> loanables = dao.findAllByDescriptor(loanableRegistration.descriptorId());
+        ArrayList<Loanable> loanables = loanableDao.findAllByDescriptor(loanableRegistration.descriptorId());
 
         // finds the lowest unit number that is not in use
         int expected = 1;
@@ -32,14 +34,26 @@ public class LoanableService {
             else break;
         }
 
-        dao.create(loanableRegistration, expected);
+        // Check quantity and clear stock alert if quantity is above threshold
+        Optional<Loanable> optionalLoanable = getLoanable(loanableRegistration.barcode());
+
+        if (!optionalLoanable.isEmpty()) {
+
+            int loanableId = optionalLoanable.get().id();
+            int quantity = getQuantity(loanableId, officeId);
+            alertService.clearStockAlertIfNeeded(loanableId, quantity, officeId);
+        }
     }
 
-    public void softDelete(int loanableId, int officeId) {
-        dao.softDelete(loanableId, officeId);
+    void softDelete(int loanableId, int officeId) {
+        loanableDao.softDelete(loanableId, officeId);
+
+        // Check quantity and raise stock alert if quantity is below threshold
+        int quantity = getQuantity(loanableId, officeId);
+        alertService.raiseStockAlertIfNeeded(loanableId, quantity, officeId);
     }
 
-    public int getQuantity(int loanableId, int officeId) {
-        return dao.findQuantity(loanableId, officeId);
+    int getQuantity(int loanableId, int officeId) {
+        return loanableDao.findQuantity(loanableId, officeId);
     }
 }

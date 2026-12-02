@@ -34,7 +34,7 @@ public interface DescriptorRepository {
 
     public boolean softDelete(int descriptorId, int officeId);
 
-    public Descriptor createConsumable(ConsumableRegistration registration, int officeId);
+    public Descriptor createNewConsumableDescriptor(ConsumableRegistration registration, int officeId);
 
     public Descriptor createLoanableDescriptor(LoanableDescriptorRegistration registration, int officeId);
 }

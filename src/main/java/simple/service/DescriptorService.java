@@ -41,7 +41,7 @@ public class DescriptorService {
                     .quantity(-amount));
 
             // Raise stock alert if needed
-            alertService.checkAndRaiseStockAlert(changedDescriptor);
+            alertService.raiseStockAlertIfNeeded(changedDescriptor);
         }
         return optionalChangedDescriptor;
     }
@@ -60,7 +60,7 @@ public class DescriptorService {
                     .quantity(amount));
 
             // Clear stock alert if needed
-            alertService.checkAndClearStockAlert(changedDescriptor);
+            alertService.clearStockAlertIfNeeded(changedDescriptor);
         }
         return optionalChangedDescriptor;
     }
@@ -83,7 +83,7 @@ public class DescriptorService {
     }
 
     public void registerConsumable(ConsumableRegistration registration, int officeId, String itStaffUsername) {
-        Descriptor descriptor = descriptorRepository.createConsumable(registration, officeId);
+        Descriptor descriptor = descriptorRepository.createNewConsumableDescriptor(registration, officeId);
 
         // Create log-entry for registering consumable descriptor
         Optional<ITStaff> itStaff = itStaffService.findByUsername(itStaffUsername, officeId);
