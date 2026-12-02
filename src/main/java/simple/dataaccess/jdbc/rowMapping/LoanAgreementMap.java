@@ -17,7 +17,7 @@ public class LoanAgreementMap {
                 result.getObject("loan_time", OffsetDateTime.class),
                 result.getObject("agreed_return_date", OffsetDateTime.class),
                 result.getString("borrower"),
-                result.getString("lender"),
+                result.getString("lender_id"),
                 result.getString("note"),
                 result.getObject("actual_return_date", OffsetDateTime.class),
                 loanable);
@@ -30,7 +30,7 @@ public class LoanAgreementMap {
                 result.getObject("loan_time", OffsetDateTime.class),
                 result.getObject("agreed_return_date", OffsetDateTime.class),
                 result.getString("borrower"),
-                result.getString("lender"),
+                result.getString("lender_id"),
                 result.getString("note"),
                 result.getObject("actual_return_date", OffsetDateTime.class),
                 result.getInt("loanable_id"));
