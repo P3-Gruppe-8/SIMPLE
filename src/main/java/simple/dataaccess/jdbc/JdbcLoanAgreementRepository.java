@@ -9,10 +9,11 @@ import simple.domain.exception.AffectedRowsException;
 import simple.domain.exception.DataAccessException;
 import simple.domain.repository.LoanAgreementRepository;
 import simple.domain.transactionmanagement.LoanAgreement;
+import simple.domain.transactionmanagement.LoanAgreementLogEntry;
 import simple.domain.transactionmanagement.LoanAgreementRegistration;
 
 public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
-    public void softDelete(String barcode) {
+    public LoanAgreementLogEntry softDelete(String barcode) {
 
         DatabaseConnection db = new DatabaseConnection();
 
@@ -21,6 +22,7 @@ public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
             try {
                 OffsetDateTime timeReturned = OffsetDateTime.now();
                 int loanId;
+                LoanAgreementLogEntry loanAgreement;
 
                 final String SQL_SOFT_DELETE_LOAN_AGREEMENT = """
                         UPDATE loan_agreements
@@ -30,7 +32,7 @@ public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
                           AND loanables.loanable_barcode = ?
                           AND loanables.loanable_deleted IS NULL
                           AND loan_agreements.actual_return_date IS NULL
-                        RETURNING loan_agreements.loan_id
+                        RETURNING *
                         """;
 
                 try (PreparedStatement statement = connection.prepareStatement(SQL_SOFT_DELETE_LOAN_AGREEMENT)) {
@@ -41,6 +43,7 @@ public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
                         if (!result.next()) {
                             throw new AffectedRowsException("Expected 1 row affected, but was 0");
                         }
+                        loanAgreement = LoanAgreementMap.mapLogRow(result);
                         loanId = result.getInt("loan_id");
                         if (result.next()) {
                             throw new AffectedRowsException("Expected 1 row affected, but more than 1 matched");
@@ -62,6 +65,7 @@ public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
                 }
 
                 connection.commit();
+                return loanAgreement;
             } catch (SQLException | RuntimeException e) {
                 connection.rollback();
                 throw e;
@@ -71,7 +75,8 @@ public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
         }
     }
 
-    public void create(LoanAgreementRegistration loanAgreementRegistration, int loanableId, int lenderId) {
+    public LoanAgreementLogEntry create(
+            LoanAgreementRegistration loanAgreementRegistration, int loanableId, int lenderId) {
 
         DatabaseConnection db = new DatabaseConnection();
 
@@ -80,12 +85,13 @@ public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
             try {
 
                 final String SQL_CREATE_LOAN_AGREEMENT = """
-                    INSERT INTO loan_agreements (loan_time, agreed_return_date, borrower, note, loanable_id, lender_id)
-                    VALUES (?, ?, ?, ?, ?, ?)
-                        RETURNING loan_id
-                        """;
+                        INSERT INTO loan_agreements (loan_time, agreed_return_date, borrower, note, loanable_id, lender_id)
+                        VALUES (?, ?, ?, ?, ?, ?)
+                            RETURNING *
+                            """;
 
                 int loanId;
+                LoanAgreementLogEntry loanAgreement;
 
                 try (PreparedStatement statement = connection.prepareStatement(SQL_CREATE_LOAN_AGREEMENT)) {
                     statement.setObject(1, OffsetDateTime.now());
@@ -99,6 +105,7 @@ public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
                         if (!result.next()) {
                             throw new AffectedRowsException("Expected 1 loan agreement, but no loan ID was returned");
                         }
+                        loanAgreement = LoanAgreementMap.mapLogRow(result);
                         loanId = result.getInt("loan_id");
                     }
                 }
@@ -114,13 +121,13 @@ public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
                 }
 
                 connection.commit();
-
+                return loanAgreement;
             } catch (SQLException | RuntimeException e) {
                 connection.rollback();
                 throw e;
             }
         } catch (SQLException e) {
-            throw new DataAccessException("Failed to create loan agreement: Unresponsive database", e);
+            throw new DataAccessException("Failed to create loan agreement", e);
         }
     }
 
