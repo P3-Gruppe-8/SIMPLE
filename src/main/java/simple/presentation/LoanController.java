@@ -24,7 +24,7 @@ public class LoanController {
     public void delete(Context context) {
         requireStaffId(context);
         try {
-            loanService.receive(context.pathParam("barcode"));
+            loanService.receive(context.pathParam("barcode"), requireOfficeId(context));
         } catch (AffectedRowsException e) {
             throw new NotFoundResponse("No such loan, it may already be returned");
         }

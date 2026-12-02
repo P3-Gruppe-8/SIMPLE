@@ -10,6 +10,7 @@ public record LoanAgreementRegistration(
         String borrower,
         String note,
         String loanableBarcode) {
+
     public LoanAgreementRegistration {
         borrower = Usernames.normalize(borrower);
         loanableBarcode = Barcodes.normalize(loanableBarcode);
