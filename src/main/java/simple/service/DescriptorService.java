@@ -27,6 +27,10 @@ public class DescriptorService {
         return descriptorRepository.findByBarcode(Barcodes.normalize(barcode), officeId);
     }
 
+    public List<String> findBarcodes(int descriptorId, int officeId) {
+        return descriptorRepository.findBarcodes(descriptorId, officeId);
+    }
+
     public Optional<Descriptor> writeOff(String barcode, int officeId, int amount) {
         Optional<Descriptor> optionalChangedDescriptor =
                 descriptorRepository.changeQuantity(Barcodes.normalize(barcode), officeId, -amount);

@@ -98,10 +98,11 @@ public class DescriptorController {
 
     public void getOne(Context context) {
         String barcode = context.pathParam("barcode");
-        Descriptor descriptor = descriptorService
-                .findByBarcode(barcode, requireOfficeId(context))
-                .orElseThrow(() -> noSuchItemType(barcode));
-        context.json(new DescriptorDetails(barcode, descriptor.name(), descriptor.quantity()));
+        int officeId = requireOfficeId(context);
+        Descriptor descriptor =
+                descriptorService.findByBarcode(barcode, officeId).orElseThrow(() -> noSuchItemType(barcode));
+        List<String> barcodes = descriptorService.findBarcodes(descriptor.id(), officeId);
+        context.json(new DescriptorDetails(barcode, descriptor.name(), descriptor.quantity(), barcodes));
     }
 
     public void delete(Context context) {

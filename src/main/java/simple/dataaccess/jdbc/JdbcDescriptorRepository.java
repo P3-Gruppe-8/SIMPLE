@@ -98,6 +98,37 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
         }
     }
 
+    @Override
+    public List<String> findBarcodes(int descriptorId, int officeId) {
+        DatabaseConnection db = new DatabaseConnection();
+        try (Connection connection = db.getDbConnection()) {
+            final String SQL = """
+                    SELECT barcode_key
+                    FROM descriptor_barcodes
+                    WHERE descriptor_id = ?
+                        AND office_id = ?
+                    ORDER BY barcode_id
+                    """;
+
+            try (PreparedStatement statement = connection.prepareStatement(SQL)) {
+                statement.setInt(1, descriptorId);
+                statement.setInt(2, officeId);
+                try (ResultSet result = statement.executeQuery()) {
+                    List<String> barcodes = new ArrayList<>();
+                    while (result.next()) {
+                        barcodes.add(result.getString("barcode_key"));
+                    }
+                    return barcodes;
+                }
+            } catch (SQLException e) {
+                throw new DataAccessException("Failed to find barcodes of descriptor", e);
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException(
+                    "Failed to find barcodes of descriptor: Failed to initialize/hold connection", e);
+        }
+    }
+
     public boolean softDelete(int descriptorId, int officeId) {
         DatabaseConnection db = new DatabaseConnection();
         try (Connection connection = db.getDbConnection()) {

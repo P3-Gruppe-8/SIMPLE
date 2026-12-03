@@ -35,6 +35,9 @@ public interface DescriptorRepository {
 
     public Optional<Descriptor> findByBarcode(String barcode, int officeId);
 
+    /** All barcodes of a descriptor, oldest first. */
+    public List<String> findBarcodes(int descriptorId, int officeId);
+
     public boolean softDelete(int descriptorId, int officeId);
 
     /**

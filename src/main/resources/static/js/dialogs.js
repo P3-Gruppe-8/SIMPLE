@@ -76,12 +76,14 @@ async function lookUpItem(barcode, result) {
     show(result);
     try {
         const details = await getItemDetails(barcode);
+        // several barcodes go one per line under the label, so they're easy to tell apart
+        let barcodeLines = "\nBarcode: " + details.barcodes[0];
+        if (details.barcodes.length > 1) {
+            barcodeLines = "\nBarcodes:\n" + details.barcodes.join("\n");
+        }
+        // stock first, so a long barcode list can't push it out of view
         result.textContent =
-            details.name +
-            "\nBarcode: " +
-            details.barcode +
-            "\nIn stock: " +
-            details.quantity;
+            details.name + "\nIn stock: " + details.quantity + barcodeLines;
         return details;
     } catch (error) {
         console.error(error);
