@@ -27,9 +27,9 @@ public class JdbcLoanableDAO implements LoanableDAO {
 
         DatabaseConnection db = new DatabaseConnection();
         try (Connection connection = db.getDbConnection();
-                PreparedStatement statement = connection.prepareStatement(sql);) {
+                PreparedStatement statement = connection.prepareStatement(sql); ) {
             statement.setString(1, barcode);
-            try (ResultSet result = statement.executeQuery();) {
+            try (ResultSet result = statement.executeQuery(); ) {
                 return result.next() ? Optional.of(LoanableMap.mapRow(result)) : Optional.empty();
             }
         } catch (SQLException e) {
@@ -51,9 +51,9 @@ public class JdbcLoanableDAO implements LoanableDAO {
 
         DatabaseConnection db = new DatabaseConnection();
         try (Connection connection = db.getDbConnection();
-                PreparedStatement statement = connection.prepareStatement(sql);) {
+                PreparedStatement statement = connection.prepareStatement(sql); ) {
             statement.setInt(1, descriptorId);
-            try (ResultSet result = statement.executeQuery();) {
+            try (ResultSet result = statement.executeQuery(); ) {
                 while (result.next()) {
                     loanables.add(LoanableMap.mapRow(result));
                 }
