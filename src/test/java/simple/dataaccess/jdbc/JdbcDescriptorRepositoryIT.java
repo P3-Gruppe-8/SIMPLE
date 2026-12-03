@@ -30,9 +30,8 @@ class JdbcDescriptorRepositoryIT extends DatabaseTest {
         descriptorRepository.changeQuantity("2001000000012", 1, 5);
 
         // ASSERT: The stored quantity is expected to be 29.
-        var updatedDescriptor = descriptorRepository
-                .findByBarcode("2001000000012", 1)
-                .orElseThrow();
+        var updatedDescriptor =
+                descriptorRepository.findByBarcode("2001000000012", 1).orElseThrow();
 
         assertEquals(29, updatedDescriptor.quantity());
     }
@@ -47,9 +46,8 @@ class JdbcDescriptorRepositoryIT extends DatabaseTest {
         descriptorRepository.changeQuantity("2001000000012", 1, -4);
 
         // ASSERT: The stored quantity is expected to be 20.
-        var updatedDescriptor = descriptorRepository
-                .findByBarcode("2001000000012", 1)
-                .orElseThrow();
+        var updatedDescriptor =
+                descriptorRepository.findByBarcode("2001000000012", 1).orElseThrow();
 
         assertEquals(20, updatedDescriptor.quantity());
     }
@@ -64,9 +62,8 @@ class JdbcDescriptorRepositoryIT extends DatabaseTest {
         assertDoesNotThrow(() -> descriptorRepository.changeQuantity("2001000000012", 1, -24));
 
         // ASSERT: The stored quantity is expected to be 0.
-        var updatedDescriptor = descriptorRepository
-                .findByBarcode("2001000000012", 1)
-                .orElseThrow();
+        var updatedDescriptor =
+                descriptorRepository.findByBarcode("2001000000012", 1).orElseThrow();
 
         assertEquals(0, updatedDescriptor.quantity());
     }
@@ -78,13 +75,11 @@ class JdbcDescriptorRepositoryIT extends DatabaseTest {
         // ARRANGE: The seeded descriptor has an initial quantity of 24.
 
         // ACT: Attempt to decrease the quantity by 25.
-        assertThrows(QuantityException.class, 
-            () -> descriptorRepository.changeQuantity("2001000000012", 1, -25));
+        assertThrows(QuantityException.class, () -> descriptorRepository.changeQuantity("2001000000012", 1, -25));
 
         // ASSERT: The stored quantity is expected to remain 24.
-        var unchangedDescriptor = descriptorRepository
-                .findByBarcode("2001000000012", 1)
-                .orElseThrow();
+        var unchangedDescriptor =
+                descriptorRepository.findByBarcode("2001000000012", 1).orElseThrow();
 
         assertEquals(24, unchangedDescriptor.quantity());
     }
@@ -112,8 +107,18 @@ class JdbcDescriptorRepositoryIT extends DatabaseTest {
         descriptorRepository.changeQuantity("2001000000012", 1, 5);
 
         // ASSERT: Aalborg should have 29 cables and Aarhus should still have 12.
-        assertEquals(29, descriptorRepository.findByBarcode("2001000000012", 1).orElseThrow().quantity());
-        assertEquals(12, descriptorRepository.findByBarcode("2001000000012", 2).orElseThrow().quantity());
+        assertEquals(
+                29,
+                descriptorRepository
+                        .findByBarcode("2001000000012", 1)
+                        .orElseThrow()
+                        .quantity());
+        assertEquals(
+                12,
+                descriptorRepository
+                        .findByBarcode("2001000000012", 2)
+                        .orElseThrow()
+                        .quantity());
     }
 
     // Finding a descriptor by barcode
@@ -184,7 +189,8 @@ class JdbcDescriptorRepositoryIT extends DatabaseTest {
         assertThrows(AffectedRowsException.class, () -> descriptorRepository.softDelete(toner.id(), 2));
 
         // ASSERT: The original descriptor should remain available.
-        assertEquals(toner, descriptorRepository.findByBarcode("2001000000029", 1).orElseThrow());
+        assertEquals(
+                toner, descriptorRepository.findByBarcode("2001000000029", 1).orElseThrow());
     }
 
     // Preventing stock changes for a deleted descriptor
@@ -215,7 +221,8 @@ class JdbcDescriptorRepositoryIT extends DatabaseTest {
         // ASSERT: Both barcodes should resolve to the same descriptor.
         assertTrue(added);
         assertEquals(toner, descriptorRepository.findByBarcode("12345678", 1).orElseThrow());
-        assertEquals(toner, descriptorRepository.findByBarcode("2001000000029", 1).orElseThrow());
+        assertEquals(
+                toner, descriptorRepository.findByBarcode("2001000000029", 1).orElseThrow());
     }
 
     // Rejecting a duplicate barcode within the same office
@@ -229,7 +236,12 @@ class JdbcDescriptorRepositoryIT extends DatabaseTest {
         assertThrows(DataAccessException.class, () -> descriptorRepository.addBarcode(toner.id(), "2001000000012", 1));
 
         // ASSERT: The barcode should still identify the cable.
-        assertEquals("USB-C cable", descriptorRepository.findByBarcode("2001000000012", 1).orElseThrow().name());
+        assertEquals(
+                "USB-C cable",
+                descriptorRepository
+                        .findByBarcode("2001000000012", 1)
+                        .orElseThrow()
+                        .name());
     }
 
     // Creating a consumable with zero initial stock
@@ -259,7 +271,8 @@ class JdbcDescriptorRepositoryIT extends DatabaseTest {
         var duplicate = new ConsumableRegistration("HDMI cable", "2001000000012", 2);
 
         // ACT: Attempt to register a new consumable with that barcode.
-        assertThrows(AlreadyExistsException.class, () -> descriptorRepository.createNewConsumableDescriptor(duplicate, 1));
+        assertThrows(
+                AlreadyExistsException.class, () -> descriptorRepository.createNewConsumableDescriptor(duplicate, 1));
 
         // ASSERT: Rollback should leave the name available for registration with a different barcode.
         var valid = new ConsumableRegistration("HDMI cable", "12345678", 2);
@@ -302,7 +315,8 @@ class JdbcDescriptorRepositoryIT extends DatabaseTest {
     void softDeleteLoanableDescriptorRejectsActiveLoans() throws SQLException {
 
         // ARRANGE: The seeded laptop descriptor has outstanding loans.
-        var sql = "SELECT descriptor_id FROM descriptors WHERE descriptor_name = 'Loan laptop' AND office_id = 1 AND descriptor_deleted IS NULL";
+        var sql =
+                "SELECT descriptor_id FROM descriptors WHERE descriptor_name = 'Loan laptop' AND office_id = 1 AND descriptor_deleted IS NULL";
         try (var connection = new DatabaseConnection().getDbConnection();
                 var statement = connection.createStatement()) {
             int id;
