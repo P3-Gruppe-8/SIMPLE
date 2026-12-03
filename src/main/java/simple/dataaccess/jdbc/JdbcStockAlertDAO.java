@@ -187,8 +187,8 @@ public class JdbcStockAlertDAO implements StockAlertDAO {
 
                     try (ResultSet result = statement.executeQuery()) {
                         if (result.next()) {
-                            loanableDescription = result.getString("descriptor_name") + ", unit "
-                                    + result.getInt("unit_number");
+                            loanableDescription =
+                                    result.getString("descriptor_name") + ", unit " + result.getInt("unit_number");
                             stockAlert = StockAlertMap.mapLogRow(result);
                             if (result.next()) {
                                 throw new AffectedRowsException(
@@ -246,8 +246,8 @@ public class JdbcStockAlertDAO implements StockAlertDAO {
 
                     try (ResultSet result = statement.executeQuery()) {
                         if (result.next()) {
-                            loanableDescription = result.getString("descriptor_name") + ", unit "
-                                    + result.getInt("unit_number");
+                            loanableDescription =
+                                    result.getString("descriptor_name") + ", unit " + result.getInt("unit_number");
 
                             stockAlert = StockAlertMap.mapLogRow(result);
                             if (result.next()) {
