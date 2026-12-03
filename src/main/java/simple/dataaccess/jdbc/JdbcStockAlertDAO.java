@@ -63,7 +63,7 @@ public class JdbcStockAlertDAO implements StockAlertDAO {
                 AND descriptors.descriptor_deleted IS NULL
                 AND stock_alerts.stock_alert_deleted IS NULL
                 AND stock_alerts.raised IS NULL
-                AND descriptors.quantity < stock_alerts.min_quantity;
+                AND descriptors.quantity < stock_alerts.min_quantity
                 RETURNING *
                 """;
 

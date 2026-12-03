@@ -48,6 +48,10 @@ public class AlertService {
         requireConsumable(descriptor);
         Optional<StockAlertLogEntry> stockAlert = stockAlertDAO.clearAlertIfNeeded(descriptor);
 
+        if (stockAlert.isEmpty()) {
+            return;
+        }
+
         // Create log entry for cleared comsoumeable stock alert
         JdbcLogEntryDAO.insert(new LogEntry(LogEntryType.CLEARED_STOCK_ALERT, descriptor.officeId())
                 .descriptor(stockAlert.get().descriptorId())
@@ -71,6 +75,10 @@ public class AlertService {
     public void clearStockAlertIfNeeded(int loanableId, int quantityOnShelf, int officeId) {
         Optional<StockAlertLogEntry> stockAlert =
                 stockAlertDAO.clearAlertIfNeeded(loanableId, quantityOnShelf, officeId);
+
+        if (stockAlert.isEmpty()) {
+            return;
+        }
 
         // Create log entry for cleared loanable stock alert
         JdbcLogEntryDAO.insert(new LogEntry(LogEntryType.CLEARED_STOCK_ALERT, officeId)
