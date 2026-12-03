@@ -1,19 +1,21 @@
 package simple.domain.dao;
 
 import java.util.ArrayList;
+import java.util.Optional;
 import simple.domain.alert.StockAlert;
+import simple.domain.alert.StockAlertLogEntry;
 import simple.domain.itemmanagement.Descriptor;
 
 public interface StockAlertDAO {
     ArrayList<StockAlert> getAllActive(int officeId);
 
     // For consumable descriptors
-    void raiseAlertIfNeeded(Descriptor descriptor);
+    Optional<StockAlertLogEntry> raiseAlertIfNeeded(Descriptor descriptor);
 
-    void clearAlertIfNeeded(Descriptor descriptor);
+    Optional<StockAlertLogEntry> clearAlertIfNeeded(Descriptor descriptor);
 
     // For loanable descriptors
-    void raiseAlertIfNeeded(int loanableId, int quantityOnShelf, int officeId);
+    Optional<StockAlertLogEntry> raiseAlertIfNeeded(int loanableId, int quantityOnShelf, int officeId);
 
-    void clearAlertIfNeeded(int loanableId, int quantityOnShelf, int officeId);
+    Optional<StockAlertLogEntry> clearAlertIfNeeded(int loanableId, int quantityOnShelf, int officeId);
 }
