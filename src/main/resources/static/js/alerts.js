@@ -381,7 +381,10 @@ function addIsNewAlertAttribute(alertArray) {
 
         if (!isNewAlert) {
             alertArray[alert].isNewAlert = false;
+            continue;
         }
+
+        throw new Error("an alert was found to be new when it should be old");
     }
 }
 
