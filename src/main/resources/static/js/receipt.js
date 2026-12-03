@@ -80,6 +80,10 @@ export function setUpReceipt(receipt) {
         prompt
             .querySelector('button[value="register"]')
             .classList.toggle("invisible", !canRegister);
+        // attach fills the top row alone when register is hidden
+        prompt
+            .querySelector('button[value="attach"]')
+            .classList.toggle("full-row", !canRegister);
         prompt.returnValue = "";
         prompt.showModal();
         // while we ask about this barcode, other scans are ignored, so the worker deals with one item at a time

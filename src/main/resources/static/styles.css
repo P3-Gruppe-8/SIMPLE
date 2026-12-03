@@ -546,6 +546,16 @@ dialog.msgbox .dialog-footer span {
     font-size: clamp(1rem, 18cqw, 1.75rem);
 }
 
+/* two buttons per row; a .full-row button takes a row of its own */
+.dialog-footer.two-rows {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+}
+
+.dialog-footer.two-rows .full-row {
+    grid-column: span 2;
+}
+
 dialog.msgbox h2 {
     font-size: 2.5rem;
     margin-bottom: 0;
