@@ -7,7 +7,6 @@ import simple.domain.alert.AlertOverview;
 import simple.domain.alert.LoanAlert;
 import simple.domain.alert.LoanAlertLogEntry;
 import simple.domain.alert.StockAlert;
-import simple.domain.alert.StockAlertLogEntry;
 import simple.domain.dao.LoanAlertDAO;
 import simple.domain.dao.StockAlertDAO;
 import simple.domain.itemmanagement.Descriptor;
@@ -49,7 +48,7 @@ public class AlertService {
 
     public void raiseStockAlertIfNeeded(Descriptor descriptor) {
         requireConsumable(descriptor);
-        Optional<StockAlertLogEntry> stockAlert = stockAlertDAO.raiseAlertIfNeeded(descriptor);
+        Optional<StockAlert> stockAlert = stockAlertDAO.raiseAlertIfNeeded(descriptor);
 
         if (stockAlert.isEmpty()) {
             return;
@@ -57,13 +56,13 @@ public class AlertService {
 
         // Create log entry for raised comsoumeable stock alert
         JdbcLogEntryDAO.insert(new LogEntry(LogEntryType.RAISED_STOCK_ALERT, descriptor.officeId())
-                .descriptor(stockAlert.get().descriptorId())
+                .descriptor(stockAlert.get().descriptor().id())
                 .stockAlert(stockAlert.get().id()));
     }
 
     public void clearStockAlertIfNeeded(Descriptor descriptor) {
         requireConsumable(descriptor);
-        Optional<StockAlertLogEntry> stockAlert = stockAlertDAO.clearAlertIfNeeded(descriptor);
+        Optional<StockAlert> stockAlert = stockAlertDAO.clearAlertIfNeeded(descriptor);
 
         if (stockAlert.isEmpty()) {
             return;
@@ -71,13 +70,12 @@ public class AlertService {
 
         // Create log entry for cleared comsoumeable stock alert
         JdbcLogEntryDAO.insert(new LogEntry(LogEntryType.CLEARED_STOCK_ALERT, descriptor.officeId())
-                .descriptor(stockAlert.get().descriptorId())
+                .descriptor(stockAlert.get().descriptor().id())
                 .stockAlert(stockAlert.get().id()));
     }
 
     public void raiseStockAlertIfNeeded(int loanableId, int quantityOnShelf, int officeId) {
-        Optional<StockAlertLogEntry> stockAlert =
-                stockAlertDAO.raiseAlertIfNeeded(loanableId, quantityOnShelf, officeId);
+        Optional<StockAlert> stockAlert = stockAlertDAO.raiseAlertIfNeeded(loanableId, quantityOnShelf, officeId);
 
         if (stockAlert.isEmpty()) {
             return;
@@ -85,13 +83,12 @@ public class AlertService {
 
         // Create log entry for raised loanable stock alert
         JdbcLogEntryDAO.insert(new LogEntry(LogEntryType.RAISED_STOCK_ALERT, officeId)
-                .descriptor(stockAlert.get().descriptorId())
+                .descriptor(stockAlert.get().descriptor().id())
                 .stockAlert(stockAlert.get().id()));
     }
 
     public void clearStockAlertIfNeeded(int loanableId, int quantityOnShelf, int officeId) {
-        Optional<StockAlertLogEntry> stockAlert =
-                stockAlertDAO.clearAlertIfNeeded(loanableId, quantityOnShelf, officeId);
+        Optional<StockAlert> stockAlert = stockAlertDAO.clearAlertIfNeeded(loanableId, quantityOnShelf, officeId);
 
         if (stockAlert.isEmpty()) {
             return;
@@ -99,7 +96,7 @@ public class AlertService {
 
         // Create log entry for cleared loanable stock alert
         JdbcLogEntryDAO.insert(new LogEntry(LogEntryType.CLEARED_STOCK_ALERT, officeId)
-                .descriptor(stockAlert.get().descriptorId())
+                .descriptor(stockAlert.get().descriptor().id())
                 .stockAlert(stockAlert.get().id()));
     }
 
