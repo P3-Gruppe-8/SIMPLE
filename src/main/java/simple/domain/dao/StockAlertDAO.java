@@ -13,10 +13,10 @@ public interface StockAlertDAO {
     // For consumable descriptors
     Optional<StockAlertLogEntry> raiseAlertIfNeeded(Descriptor descriptor);
 
-    void clearAlertIfNeeded(Descriptor descriptor);
+    Optional<StockAlertLogEntry> clearAlertIfNeeded(Descriptor descriptor);
 
     // For loanable descriptors
     Optional<StockAlertLogEntry> raiseAlertIfNeeded(int loanableId, int quantityOnShelf, int officeId);
 
-    void clearAlertIfNeeded(int loanableId, int quantityOnShelf, int officeId);
+    Optional<StockAlertLogEntry> clearAlertIfNeeded(int loanableId, int quantityOnShelf, int officeId);
 }

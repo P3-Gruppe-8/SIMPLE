@@ -40,7 +40,7 @@ public class AlertService {
             return;
         }
 
-        // Create log entry for comsoumeable stock alert
+        // Create log entry for raised comsoumeable stock alert
         JdbcLogEntryDAO.insert(new LogEntry(LogEntryType.RAISED_STOCK_ALERT, descriptor.officeId())
                 .descriptor(stockAlert.get().descriptorId())
                 .stockAlert(stockAlert.get().id()));
@@ -49,7 +49,13 @@ public class AlertService {
 
     public void clearStockAlertIfNeeded(Descriptor descriptor) {
         requireConsumable(descriptor);
-        stockAlertDAO.clearAlertIfNeeded(descriptor);
+        Optional<StockAlertLogEntry> stockAlert = stockAlertDAO.clearAlertIfNeeded(descriptor);
+
+        // Create log entry for cleared comsoumeable stock alert
+        JdbcLogEntryDAO.insert(new LogEntry(LogEntryType.CLEARED_STOCK_ALERT, descriptor.officeId())
+                .descriptor(stockAlert.get().descriptorId())
+                .stockAlert(stockAlert.get().id()));
+
     }
 
     public void raiseStockAlertIfNeeded(int loanableId, int quantityOnShelf, int officeId) {
@@ -60,7 +66,7 @@ public class AlertService {
             return;
         }
 
-        // Create log entry for comsoumeable stock alert
+        // Create log entry for raised loanable stock alert
         JdbcLogEntryDAO.insert(new LogEntry(LogEntryType.RAISED_STOCK_ALERT, officeId)
                 .descriptor(stockAlert.get().descriptorId())
                 .stockAlert(stockAlert.get().id()));
@@ -68,7 +74,14 @@ public class AlertService {
     }
 
     public void clearStockAlertIfNeeded(int loanableId, int quantityOnShelf, int officeId) {
-        stockAlertDAO.clearAlertIfNeeded(loanableId, quantityOnShelf, officeId);
+        Optional<StockAlertLogEntry> stockAlert = stockAlertDAO.clearAlertIfNeeded(loanableId, quantityOnShelf,
+                officeId);
+
+        // Create log entry for cleared loanable stock alert
+        JdbcLogEntryDAO.insert(new LogEntry(LogEntryType.CLEARED_STOCK_ALERT, officeId)
+                .descriptor(stockAlert.get().descriptorId())
+                .stockAlert(stockAlert.get().id()));
+
     }
 
     public AlertOverview getActiveByOfficeId(int officeId) {

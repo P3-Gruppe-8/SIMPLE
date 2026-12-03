@@ -103,7 +103,7 @@ public class JdbcStockAlertDAO implements StockAlertDAO {
 
     // For consumable descriptors
     @Override
-    public void clearAlertIfNeeded(Descriptor descriptor) {
+    public Optional<StockAlertLogEntry> clearAlertIfNeeded(Descriptor descriptor) {
 
         String sql = """
                 UPDATE stock_alerts
@@ -115,20 +115,31 @@ public class JdbcStockAlertDAO implements StockAlertDAO {
                 AND stock_alerts.stock_alert_deleted IS NULL
                 AND stock_alerts.raised IS NOT NULL
                 AND descriptors.quantity >= stock_alerts.min_quantity
+                RETURNING *
                 """;
 
         DatabaseConnection db = new DatabaseConnection();
+        StockAlertLogEntry stockAlert;
+
         try (Connection connection = db.getDbConnection()) {
             connection.setAutoCommit(false);
             try (PreparedStatement statement = connection.prepareStatement(sql)) {
                 statement.setInt(1, descriptor.id());
 
-                int rowsAffected = statement.executeUpdate();
+                try (ResultSet result = statement.executeQuery()) {
 
-                if (rowsAffected > 1) {
-                    throw new AffectedRowsException("Exptected 0 or 1 affected rows, but was " + rowsAffected);
+                    if (!result.next()) {
+                        return Optional.empty();
+                    }
+
+                    stockAlert = StockAlertMap.mapLogRow(result);
+
+                    if (result.next()) {
+                        throw new AffectedRowsException("Exptected 0 or 1 affected rows, bvu had more then 1");
+                    }
+                    connection.commit();
+                    return Optional.of(stockAlert);
                 }
-                connection.commit();
             } catch (SQLException | RuntimeException e) {
                 connection.rollback();
                 throw e;
@@ -202,7 +213,7 @@ public class JdbcStockAlertDAO implements StockAlertDAO {
 
     // For loanable descriptors
     @Override
-    public void clearAlertIfNeeded(int loanableId, int quantityOnShelf, int officeId) {
+    public Optional<StockAlertLogEntry> clearAlertIfNeeded(int loanableId, int quantityOnShelf, int officeId) {
         final String SQL = """
                 UPDATE stock_alerts
                 SET raised = NULL
@@ -217,12 +228,14 @@ public class JdbcStockAlertDAO implements StockAlertDAO {
                   AND stock_alerts.stock_alert_deleted IS NULL
                   AND stock_alerts.raised IS NOT NULL
                   AND ? >= stock_alerts.min_quantity
-                RETURNING descriptors.descriptor_name, loanables.unit_number;
+                RETURNING descriptors.descriptor_name, loanables.unit_number, stock_alerts.*;
                 """;
 
         String loanableDescription = "loanable ID " + loanableId;
 
         DatabaseConnection db = new DatabaseConnection();
+        StockAlertLogEntry stockAlert;
+
         try (Connection connection = db.getDbConnection()) {
             connection.setAutoCommit(false);
             try {
@@ -236,14 +249,18 @@ public class JdbcStockAlertDAO implements StockAlertDAO {
                             loanableDescription = result.getString("descriptor_name") + ", unit "
                                     + result.getInt("unit_number");
 
+                            stockAlert = StockAlertMap.mapLogRow(result);
                             if (result.next()) {
                                 throw new AffectedRowsException(
                                         "Expected 0 or 1 stock alerts to be cleared, but more than one was cleared.");
                             }
+                        } else {
+                            return Optional.empty();
                         }
                     }
                 }
                 connection.commit();
+                return Optional.of(stockAlert);
             } catch (SQLException | RuntimeException e) {
                 connection.rollback();
                 throw e;
