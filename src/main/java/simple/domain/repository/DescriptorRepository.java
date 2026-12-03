@@ -5,6 +5,7 @@ import java.util.Optional;
 import simple.domain.exception.ActiveLoanException;
 import simple.domain.exception.AlreadyExistsException;
 import simple.domain.exception.DataAccessException;
+import simple.domain.exception.LastBarcodeException;
 import simple.domain.itemmanagement.ConsumableRegistration;
 import simple.domain.itemmanagement.Descriptor;
 import simple.domain.itemmanagement.LoanableDescriptorRegistration;
@@ -59,4 +60,12 @@ public interface DescriptorRepository {
      * @throws AlreadyExistsException if the barcode already belongs to an item type in the office
      */
     public Optional<Descriptor> addBarcode(int descriptorId, String barcode, int officeId);
+
+    /**
+     * Removes one barcode from a consumable descriptor.
+     *
+     * @return {@code true} if it was removed, {@code false} if the descriptor has no such barcode
+     * @throws LastBarcodeException if it is the descriptor's only barcode; nothing is removed then
+     */
+    public boolean deleteBarcode(int descriptorId, String barcode, int officeId);
 }

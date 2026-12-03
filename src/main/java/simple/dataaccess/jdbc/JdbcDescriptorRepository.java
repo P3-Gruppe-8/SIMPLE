@@ -11,6 +11,7 @@ import simple.domain.exception.ActiveLoanException;
 import simple.domain.exception.AffectedRowsException;
 import simple.domain.exception.AlreadyExistsException;
 import simple.domain.exception.DataAccessException;
+import simple.domain.exception.LastBarcodeException;
 import simple.domain.exception.QuantityException;
 import simple.domain.itemmanagement.ConsumableRegistration;
 import simple.domain.itemmanagement.Descriptor;
@@ -467,6 +468,59 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
         } catch (SQLException e) {
             throw new DataAccessException(
                     "Failed to add barcode to descriptor: Failed to initialize/hold connection", e);
+        }
+    }
+
+    @Override
+    public boolean deleteBarcode(int descriptorId, String barcode, int officeId) {
+        DatabaseConnection db = new DatabaseConnection();
+        try (Connection connection = db.getDbConnection()) {
+            connection.setAutoCommit(false);
+            final String SQL_DELETE_BARCODE = """
+                    DELETE FROM descriptor_barcodes
+                    WHERE descriptor_id = ?
+                        AND office_id = ?
+                        AND barcode_key = ?
+                    """;
+
+            final String SQL_COUNT_BARCODES = """
+                    SELECT COUNT(*)
+                    FROM descriptor_barcodes
+                    WHERE descriptor_id = ?
+                        AND office_id = ?
+                    """;
+
+            try (PreparedStatement deleteBarcode = connection.prepareStatement(SQL_DELETE_BARCODE);
+                    PreparedStatement countBarcodes = connection.prepareStatement(SQL_COUNT_BARCODES)) {
+                deleteBarcode.setInt(1, descriptorId);
+                deleteBarcode.setInt(2, officeId);
+                deleteBarcode.setString(3, barcode);
+                if (deleteBarcode.executeUpdate() == 0) {
+                    connection.rollback();
+                    return false;
+                }
+
+                countBarcodes.setInt(1, descriptorId);
+                countBarcodes.setInt(2, officeId);
+                int barcodesLeft;
+                try (ResultSet result = countBarcodes.executeQuery()) {
+                    result.next();
+                    barcodesLeft = result.getInt(1);
+                }
+                if (barcodesLeft == 0) {
+                    connection.rollback();
+                    throw new LastBarcodeException("An item type needs at least one barcode");
+                }
+
+                connection.commit();
+                return true;
+            } catch (SQLException e) {
+                connection.rollback();
+                throw new DataAccessException("Failed to delete barcode from descriptor", e);
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException(
+                    "Failed to delete barcode from descriptor: Failed to initialize/hold connection", e);
         }
     }
 }

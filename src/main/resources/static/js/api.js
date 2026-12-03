@@ -49,6 +49,23 @@ export async function addBarcode(descriptorId, barcode) {
     });
 }
 
+// the barcodes of the consumable item type with this id, oldest first
+export async function getBarcodes(descriptorId) {
+    return JSON.parse(
+        await send("GET", "descriptors/id/" + descriptorId + "/barcodes"),
+    );
+}
+
+export async function deleteBarcode(descriptorId, barcode) {
+    return await send(
+        "DELETE",
+        "descriptors/id/" +
+            descriptorId +
+            "/barcodes/" +
+            encodeURIComponent(barcode),
+    );
+}
+
 export async function deleteLoanableDescriptor(id) {
     return await send("DELETE", "descriptors/loanable/" + id);
 }

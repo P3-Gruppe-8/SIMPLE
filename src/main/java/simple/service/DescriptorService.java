@@ -139,5 +139,18 @@ public class DescriptorService {
         return descriptor;
     }
 
+    public boolean deleteBarcode(int descriptorId, String barcode, int officeId, String itStaffUsername) {
+        int itStaffId = itStaffService.requireId(itStaffUsername, officeId);
+        String normalizedBarcode = Barcodes.normalize(barcode);
+        boolean deleted = descriptorRepository.deleteBarcode(descriptorId, normalizedBarcode, officeId);
+        if (deleted) {
+            JdbcLogEntryDAO.insert(new LogEntry(LogEntryType.BARCODE_DELETED, officeId)
+                    .descriptor(descriptorId)
+                    .itStaff(itStaffId)
+                    .info(normalizedBarcode));
+        }
+        return deleted;
+    }
+
     public void getItemDetails(String barcode) {}
 }

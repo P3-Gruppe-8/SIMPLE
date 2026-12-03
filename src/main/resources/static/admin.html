@@ -35,21 +35,13 @@
             <section class="admin-content" id="inventoryTab">
                 <h2>Inventory overview</h2>
                 <h3>Consumables</h3>
-                <table class="admin-table">
-                    <thead>
-                        <tr>
-                            <th>Item type</th>
-                            <th>Quantity</th>
-                        </tr>
-                    </thead>
-                    <tbody id="consumableList"></tbody>
-                </table>
+                <div id="consumableList" class="descriptor-accordions"></div>
                 <p id="consumableListEmpty" class="invisible">No consumables yet</p>
                 <h3>Loanables</h3>
                 <button type="button" class="raised green admin-add" id="registerLoanableDescriptorButton">
                     Register loanable item type
                 </button>
-                <div id="loanableDescriptorList" class="loanable-descriptors"></div>
+                <div id="loanableDescriptorList" class="descriptor-accordions"></div>
                 <p id="loanableListEmpty" class="invisible">No loanables yet</p>
                 <dialog id="registerLoanableDescriptorDialog" class="msgbox">
                     <form id="registerLoanableDescriptorForm" method="dialog">

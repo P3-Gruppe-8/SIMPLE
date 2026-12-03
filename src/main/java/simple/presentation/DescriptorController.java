@@ -14,6 +14,7 @@ import java.util.Optional;
 import simple.domain.exception.ActiveLoanException;
 import simple.domain.exception.AffectedRowsException;
 import simple.domain.exception.AlreadyExistsException;
+import simple.domain.exception.LastBarcodeException;
 import simple.domain.exception.QuantityException;
 import simple.domain.itemmanagement.ConsumableRegistration;
 import simple.domain.itemmanagement.Descriptor;
@@ -82,6 +83,27 @@ public class DescriptorController {
             return;
         }
         context.status(HttpStatus.CREATED).result("Added the barcode to " + descriptor.name());
+    }
+
+    public void getBarcodes(Context context) {
+        int id = context.pathParamAsClass("id", Integer.class).get();
+        context.json(descriptorService.findBarcodes(id, requireOfficeId(context)));
+    }
+
+    public void deleteBarcode(Context context) {
+        int id = context.pathParamAsClass("id", Integer.class).get();
+        String barcode = context.pathParam("barcode");
+        boolean deleted;
+        try {
+            deleted = descriptorService.deleteBarcode(id, barcode, requireOfficeId(context), requireStaffId(context));
+        } catch (LastBarcodeException e) {
+            context.status(HttpStatus.CONFLICT).result("Can't delete the barcode: " + e.getMessage());
+            return;
+        }
+        if (!deleted) {
+            throw new NotFoundResponse("The item type doesn't have this barcode, it may already be deleted");
+        }
+        context.result("Deleted barcode " + barcode);
     }
 
     public void getAll(Context context) {
