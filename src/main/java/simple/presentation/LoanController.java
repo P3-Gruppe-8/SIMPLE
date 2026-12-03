@@ -4,13 +4,17 @@ import static simple.presentation.RequestHeaders.requireOfficeId;
 import static simple.presentation.RequestHeaders.requireStaffId;
 
 import io.javalin.http.Context;
+import io.javalin.http.HttpStatus;
 import io.javalin.http.NotFoundResponse;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import simple.domain.exception.AffectedRowsException;
+import simple.domain.exception.AlreadyExistsException;
+import simple.domain.exception.NotFoundException;
 import simple.domain.itemmanagement.Loanable;
 import simple.domain.transactionmanagement.LoanAgreement;
+import simple.domain.transactionmanagement.LoanAgreementRegistration;
 import simple.service.LoanService;
 
 /** Handles the /loan-agreements routes. */
@@ -52,6 +56,16 @@ public class LoanController {
     }
 
     public void create(Context context) {
-        
+        LoanAgreementRegistration loanAgreementRegistration = context.bodyAsClass(LoanAgreementRegistration.class);
+        try {
+            Loanable loanable = loanService.lend(loanAgreementRegistration, requireOfficeId(context),
+                    requireStaffId(context));
+            context.result("Lended " + loanable.descriptor().name() + " #" + loanable.unitNumber());
+        } catch (AlreadyExistsException e) {
+            context.status(HttpStatus.CONFLICT).result(e.getMessage());
+        } catch (NotFoundException e) {
+            context.status(HttpStatus.NOT_FOUND).result(e.getMessage());
+        }
+
     }
 }

@@ -4,6 +4,7 @@ import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Optional;
 import simple.dataaccess.jdbc.JdbcLogEntryDAO;
+import simple.domain.exception.NotFoundException;
 import simple.domain.itemmanagement.Barcodes;
 import simple.domain.itemmanagement.Loanable;
 import simple.domain.logging.LogEntry;
@@ -56,17 +57,14 @@ public class LoanService {
         }
     }
 
-    public boolean lend(
+    public Loanable lend(
             LoanAgreementRegistration loanAgreementRegistration, int officeId, String itStaffUsername) {
 
         int itStaffId = itStaffService.requireId(itStaffUsername, officeId);
         Optional<Loanable> loanable = loanableService.getLoanable(loanAgreementRegistration.loanableBarcode());
 
         if (loanable.isEmpty())
-            return false;
-
-        if (loanable.get().deleted() != null)
-            return false;
+            throw new NotFoundException("Loanable not found");
 
         LoanAgreementLogEntry loanAgreement = loanAgreementRepository.create(
                 loanAgreementRegistration, loanable.get().id(), itStaffId);
@@ -81,16 +79,11 @@ public class LoanService {
         JdbcLogEntryDAO.insert(entry);
 
         // Check quantity and clear stock alert if quantity is above threshold
-        Optional<Loanable> optionalLoanable = loanableService.getLoanable(loanAgreementRegistration.loanableBarcode());
+        int loanableId = loanable.get().id();
+        int quantity = loanableService.getQuantity(loanableId, officeId);
+        alertService.raiseStockAlertIfNeeded(loanableId, quantity, officeId);
 
-        if (!optionalLoanable.isEmpty()) {
-
-            int loanableId = optionalLoanable.get().id();
-            int quantity = loanableService.getQuantity(loanableId, officeId);
-            alertService.raiseStockAlertIfNeeded(loanableId, quantity, officeId);
-        }
-
-        return true;
+        return loanable.get();
     }
 
     public boolean changeDate(OffsetDateTime newDate, int loanAgreementId) {
@@ -99,7 +92,8 @@ public class LoanService {
 
             loanAgreementRepository.changeReturnDate(newDate, loanAgreementId);
             alertService.clearLoanAlertIfNeeded(loanAgreementId);
-        } else return false;
+        } else
+            return false;
 
         return true;
     }

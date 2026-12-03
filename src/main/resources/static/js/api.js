@@ -115,5 +115,5 @@ export async function endLoan(barcode) {
 }
 
 export async function newLoan(loanDetails) {
-    return await send("POST", "loans", loanDetails);
+    return await send("POST", "loan-agreements", loanDetails);
 }

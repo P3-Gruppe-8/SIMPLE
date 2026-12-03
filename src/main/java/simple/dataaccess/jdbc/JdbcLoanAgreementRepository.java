@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import simple.dataaccess.config.DatabaseConnection;
 import simple.dataaccess.jdbc.rowMapping.LoanAgreementMap;
 import simple.domain.exception.AffectedRowsException;
+import simple.domain.exception.AlreadyExistsException;
 import simple.domain.exception.DataAccessException;
 import simple.domain.repository.LoanAgreementRepository;
 import simple.domain.transactionmanagement.LoanAgreement;
@@ -125,6 +126,9 @@ public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
                 throw e;
             }
         } catch (SQLException e) {
+            if ("23505".equals(e.getSQLState())) {
+                throw new AlreadyExistsException("Failed to create loan agreement: Loanable already on loan", e);
+            }
             throw new DataAccessException("Failed to create loan agreement", e);
         }
     }
