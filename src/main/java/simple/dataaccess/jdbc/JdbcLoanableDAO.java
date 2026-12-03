@@ -16,7 +16,7 @@ import simple.domain.itemmanagement.LoanableRegistration;
 public class JdbcLoanableDAO implements LoanableDAO {
 
     public Optional<Loanable> findByBarcode(String barcode) {
-        String sql = """
+        final String SQL = """
                 SELECT loanables.*, descriptors.*
                 FROM loanables
                 JOIN descriptors ON descriptors.descriptor_id = loanables.descriptor_id
@@ -26,7 +26,7 @@ public class JdbcLoanableDAO implements LoanableDAO {
 
         DatabaseConnection db = new DatabaseConnection();
         try (Connection connection = db.getDbConnection();
-                PreparedStatement statement = connection.prepareStatement(sql); ) {
+                PreparedStatement statement = connection.prepareStatement(SQL); ) {
             statement.setString(1, barcode);
             try (ResultSet result = statement.executeQuery(); ) {
                 return result.next() ? Optional.of(LoanableMap.mapRow(result)) : Optional.empty();
@@ -37,7 +37,7 @@ public class JdbcLoanableDAO implements LoanableDAO {
     }
 
     public ArrayList<Loanable> findAllByDescriptor(int descriptorId) {
-        String sql = """
+        final String SQL = """
                 SELECT loanables.*, descriptors.*
                 FROM loanables
                 JOIN descriptors ON loanables.descriptor_id = descriptors.descriptor_id
@@ -50,7 +50,7 @@ public class JdbcLoanableDAO implements LoanableDAO {
 
         DatabaseConnection db = new DatabaseConnection();
         try (Connection connection = db.getDbConnection();
-                PreparedStatement statement = connection.prepareStatement(sql); ) {
+                PreparedStatement statement = connection.prepareStatement(SQL); ) {
             statement.setInt(1, descriptorId);
             try (ResultSet result = statement.executeQuery(); ) {
                 while (result.next()) {
@@ -65,7 +65,7 @@ public class JdbcLoanableDAO implements LoanableDAO {
     }
 
     public void create(LoanableRegistration loanableRegistration, int unitNumber) {
-        String sql = """
+        final String SQL = """
                 INSERT INTO loanables
                 (loanable_barcode, unit_number, loanable_info_field, descriptor_id)
                 VALUES (?, ?, ?, ?)
@@ -73,7 +73,7 @@ public class JdbcLoanableDAO implements LoanableDAO {
 
         DatabaseConnection db = new DatabaseConnection();
         try (Connection connection = db.getDbConnection();
-                PreparedStatement statement = connection.prepareStatement(sql)) {
+                PreparedStatement statement = connection.prepareStatement(SQL)) {
 
             statement.setString(1, loanableRegistration.barcode());
             statement.setInt(2, unitNumber);
@@ -91,7 +91,7 @@ public class JdbcLoanableDAO implements LoanableDAO {
     }
 
     public void softDelete(int loanableId, int officeId) {
-        String sql = """
+        final String SQL = """
                 UPDATE loanables
                 SET loanable_deleted = ?
                 FROM descriptors
@@ -111,7 +111,7 @@ public class JdbcLoanableDAO implements LoanableDAO {
 
         try (Connection connection = db.getDbConnection()) {
             connection.setAutoCommit(false);
-            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            try (PreparedStatement statement = connection.prepareStatement(SQL)) {
                 statement.setObject(1, OffsetDateTime.now());
                 statement.setInt(2, loanableId);
                 statement.setInt(3, officeId);
@@ -134,7 +134,7 @@ public class JdbcLoanableDAO implements LoanableDAO {
 
     public int findQuantity(int loanableId, int officeId) {
 
-        String sql = """
+        final String SQL = """
                 SELECT COUNT(*)
                 FROM loanables
                 JOIN descriptors ON loanables.descriptor_id = descriptors.descriptor_id
@@ -155,7 +155,7 @@ public class JdbcLoanableDAO implements LoanableDAO {
 
         DatabaseConnection db = new DatabaseConnection();
         try (Connection connection = db.getDbConnection();
-                PreparedStatement statement = connection.prepareStatement(sql)) {
+                PreparedStatement statement = connection.prepareStatement(SQL)) {
             statement.setInt(1, loanableId);
             statement.setInt(2, officeId);
 
