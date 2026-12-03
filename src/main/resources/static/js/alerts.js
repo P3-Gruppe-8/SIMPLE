@@ -408,16 +408,28 @@ function addAlertTextContent(alertArray) {
                 alert.textContent = stockAlertTextContent;
                 break;
             case "loan":
-                const LoanableName =
+                const loanableNameString =
                     alert.loanAgreement.loanable.descriptor.name +
                     " " +
                     alert.loanAgreement.loanable.unitNumber;
-                const borrowerName = alert.borrower;
+                const borrowerNameString = alert.loanAgreement.borrower;
+                const borrowString = "loaned to";
 
-                const loanUrgencyText = getLoanAlertUrgencyText(urgency);
-                const timeText = getLoanAlertTimeText(alert);
-                console.log(timeText);
+                const loanUrgencyTextString = getLoanAlertUrgencyText(urgency);
+                const timeTextString = getLoanAlertTimeText(alert);
 
+                const loanAlertTextContent = loanableNameString.concat(
+                    " ",
+                    borrowString,
+                    " ",
+                    borrowerNameString,
+                    " ",
+                    loanUrgencyTextString,
+                    " ",
+                    timeTextString,
+                );
+
+                alert.textContent = loanAlertTextContent;
                 break;
             case "inactivity":
                 break;
@@ -466,13 +478,9 @@ function getLoanAlertUrgencyText(urgency) {
 
 function getLoanAlertTimeText(loanAlert) {
     let timeTextString = "";
-    const isoLoanTime = loanAlert.loanAgreement.loanTime * 1000;
 
     const isoAgreedReturnTime = loanAlert.loanAgreement.agreedReturnDate * 1000;
-    const loanTime = new Date(isoLoanTime);
-
     const agreedReturnTime = new Date(isoAgreedReturnTime);
-    const currentTime = Date.now();
 
     const minute = 1000 * 60;
     const hour = minute * 60;
@@ -480,9 +488,6 @@ function getLoanAlertTimeText(loanAlert) {
 
     let currentDay1 = new Date();
     let currentDay2 = new Date();
-
-    console.log(currentDay1.setHours(23, 59, 59, 99));
-    console.log(currentDay2.setHours(0, 0, 0, 0));
 
     const currentDayEndTime = currentDay1.setHours(23, 59, 59, 99);
     const currentDayBeginningTime = new Date(currentDay2.setHours(0, 0, 0, 0));
@@ -520,26 +525,29 @@ function getLoanAlertTimeText(loanAlert) {
         const daysSinceReturnDate = Math.ceil(
             (-1 * (agreedReturnTime - currentDayBeginningTime)) / day,
         );
-        console.log(daysSinceReturnDate);
 
         const isSeveralDays = daysSinceReturnDate > 1;
         const dayString = isSeveralDays ? "days ago" : "yesterday";
 
         if (isSeveralDays) {
-            timeTextString = timeTextString.concat(" ", dayString);
+            timeTextString = timeTextString.concat(
+                " ",
+                String(daysSinceReturnDate),
+                " ",
+                dayString,
+            );
             return timeTextString;
         }
 
-        timeTextString = timeTextString.concat(
-            " ",
-            String(daysSinceReturnDate),
-            " ",
-            dayString,
-        );
+        timeTextString = timeTextString.concat(" ", dayString);
         return timeTextString;
     }
 
     // return date is today
+    const todayString = "today";
+
+    timeTextString = timeTextString.concat(" ", todayString);
+    return timeTextString;
 }
 
 function calculateActivationTimeInMs() {
