@@ -113,3 +113,7 @@ export async function endLoan(barcode) {
         "loan-agreements/" + encodeURIComponent(barcode),
     );
 }
+
+export async function newLoan(loanDetails) {
+    return await send("POST", "loans", loanDetails);
+}

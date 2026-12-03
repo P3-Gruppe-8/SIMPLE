@@ -17,6 +17,7 @@ export function setUpDialogs() {
     setUpRestockDialog();
     setUpDeregisterDialog();
     setUpItemDetailsDialog();
+    setUpNewLoanDialog();
 }
 
 function resetFormsOnClose() {
@@ -184,4 +185,19 @@ function setUpItemDetailsDialog() {
         .addEventListener("close", () =>
             hide(document.getElementById("item-details-result")),
         );
+}
+
+function setUpNewLoanDialog() {
+    const form = document.getElementById("create-loan-dialog-form");
+
+    form.addEventListener("submit", (e) => {
+        const loanDetails = {
+            barcode: document.getElementById("create-loan-item-id").value,
+            endUser: document.getElementById("create-loan-end-user").value,
+            note: document.getAnimations("create-loan-note").value,
+            date: document.getElementById("create-loan-date").value,
+        };
+
+    });
+
 }

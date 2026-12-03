@@ -57,17 +57,19 @@ public class LoanService {
     }
 
     public boolean lend(
-            LoanAgreementRegistration loanAgreementRegistration, int lenderId, int officeId, String itStaffUsername) {
+            LoanAgreementRegistration loanAgreementRegistration, int officeId, String itStaffUsername) {
 
         int itStaffId = itStaffService.requireId(itStaffUsername, officeId);
         Optional<Loanable> loanable = loanableService.getLoanable(loanAgreementRegistration.loanableBarcode());
 
-        if (loanable.isEmpty()) return false;
+        if (loanable.isEmpty())
+            return false;
 
-        if (loanable.get().deleted() != null) return false;
+        if (loanable.get().deleted() != null)
+            return false;
 
         LoanAgreementLogEntry loanAgreement = loanAgreementRepository.create(
-                loanAgreementRegistration, loanable.get().id(), lenderId);
+                loanAgreementRegistration, loanable.get().id(), itStaffId);
 
         // Create log entry for making a loan agreement
         LogEntry entry = new LogEntry(LogEntryType.LOAN_CREATED, officeId)

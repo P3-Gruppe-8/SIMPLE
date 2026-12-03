@@ -5,7 +5,6 @@ import simple.domain.employee.Usernames;
 import simple.domain.itemmanagement.Barcodes;
 
 public record LoanAgreementRegistration(
-        OffsetDateTime loanTime,
         OffsetDateTime agreedReturnDate,
         String borrower,
         String note,

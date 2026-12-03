@@ -50,4 +50,8 @@ public class LoanController {
         }
         context.json(loans);
     }
+
+    public void create(Context context) {
+        
+    }
 }
