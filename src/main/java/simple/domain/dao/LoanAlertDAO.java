@@ -2,7 +2,6 @@ package simple.domain.dao;
 
 import java.util.ArrayList;
 import java.util.Optional;
-
 import simple.domain.alert.LoanAlert;
 import simple.domain.alert.LoanAlertLogEntry;
 

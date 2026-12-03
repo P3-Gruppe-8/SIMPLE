@@ -45,7 +45,6 @@ public class AlertService {
         JdbcLogEntryDAO.insert(new LogEntry(LogEntryType.CLEARED_LOAN_ALERT, officeId)
                 .loan(loanAlert.get().loanAgreementId())
                 .loanAlert(loanAlert.get().id()));
-
     }
 
     public void raiseStockAlertIfNeeded(Descriptor descriptor) {
@@ -77,8 +76,8 @@ public class AlertService {
     }
 
     public void raiseStockAlertIfNeeded(int loanableId, int quantityOnShelf, int officeId) {
-        Optional<StockAlertLogEntry> stockAlert = stockAlertDAO.raiseAlertIfNeeded(loanableId, quantityOnShelf,
-                officeId);
+        Optional<StockAlertLogEntry> stockAlert =
+                stockAlertDAO.raiseAlertIfNeeded(loanableId, quantityOnShelf, officeId);
 
         if (stockAlert.isEmpty()) {
             return;
@@ -91,8 +90,8 @@ public class AlertService {
     }
 
     public void clearStockAlertIfNeeded(int loanableId, int quantityOnShelf, int officeId) {
-        Optional<StockAlertLogEntry> stockAlert = stockAlertDAO.clearAlertIfNeeded(loanableId, quantityOnShelf,
-                officeId);
+        Optional<StockAlertLogEntry> stockAlert =
+                stockAlertDAO.clearAlertIfNeeded(loanableId, quantityOnShelf, officeId);
 
         if (stockAlert.isEmpty()) {
             return;
