@@ -97,7 +97,7 @@ public class JdbcLoanableDAO implements LoanableDAO {
         }
     }
 
-    public void softDelete(int loanableId, int officeId) {
+    public LoanableLogEntry softDelete(int loanableId, int officeId) {
         String sql = """
                 UPDATE loanables
                 SET loanable_deleted = ?
@@ -112,9 +112,11 @@ public class JdbcLoanableDAO implements LoanableDAO {
                         WHERE loan_agreements.loanable_id = loanables.loanable_id
                             AND loan_agreements.actual_return_date IS NULL
                     )
+                RETURNING *
                 """;
 
         DatabaseConnection db = new DatabaseConnection();
+        LoanableLogEntry loanable;
 
         try (Connection conn = db.getDbConnection()) {
             conn.setAutoCommit(false);
@@ -123,13 +125,19 @@ public class JdbcLoanableDAO implements LoanableDAO {
                 statement.setInt(2, loanableId);
                 statement.setInt(3, officeId);
 
-                int rowsAffected = statement.executeUpdate();
+                try (ResultSet result = statement.executeQuery()) {
+                    if (!result.next()) {
+                        throw new AffectedRowsException("Could not reach and delete a loanable");
+                    }
 
-                if (rowsAffected != 1) {
-                    throw new AffectedRowsException("Expected 1 row affected, but was " + rowsAffected);
+                    loanable = LoanableMap.mapLogRow(result);
+                    if (result.next()) {
+                        throw new AffectedRowsException("Deleted more then one loanable");
+                    }
+                    conn.commit();
+                    return loanable;
                 }
 
-                conn.commit();
             } catch (SQLException | RuntimeException e) {
                 conn.rollback();
                 throw e;

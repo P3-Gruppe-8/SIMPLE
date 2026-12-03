@@ -14,7 +14,7 @@ public interface LoanableDAO {
 
     public LoanableLogEntry create(LoanableRegistration loanableRegistration, int unitNumber);
 
-    public void softDelete(int loanableId, int officeId);
+    public LoanableLogEntry softDelete(int loanableId, int officeId);
 
     public int findQuantity(int loanableId, int officeId);
 }

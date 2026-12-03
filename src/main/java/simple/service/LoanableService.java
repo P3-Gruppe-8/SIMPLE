@@ -64,8 +64,17 @@ public class LoanableService {
         }
     }
 
-    void softDelete(int loanableId, int officeId) {
-        loanableDao.softDelete(loanableId, officeId);
+    void softDelete(int loanableId, int officeId, String itStaffUsername) {
+        int itStaffId = itStaffService.requireId(itStaffUsername, officeId);
+        LoanableLogEntry loanable = loanableDao.softDelete(loanableId, officeId);
+
+        // Create log entry for creation of a loanable
+        LogEntry entry = new LogEntry(LogEntryType.LOANABLE_DELETED, officeId)
+                .itStaff(itStaffId)
+                .descriptor(loanable.descriptorId())
+                .loanable(loanable.id());
+
+        JdbcLogEntryDAO.insert(entry);
 
         // Check quantity and raise stock alert if quantity is below threshold
         int quantity = getQuantity(loanableId, officeId);
