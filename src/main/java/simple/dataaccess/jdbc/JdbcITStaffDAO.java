@@ -40,12 +40,13 @@ public class JdbcITStaffDAO implements ITStaffDAO {
         }
     }
 
-    public void create(ITStaffRegistration itStaffRegistration, int officeId) {
+    public ITStaff create(ITStaffRegistration itStaffRegistration, int officeId) {
 
         String sql = """
                 INSERT INTO it_staffs
                 (username, first_name, last_name, office_id)
                 VALUES (?, ?, ?, ?)
+                RETURNING *
                 """;
 
         DatabaseConnection db = new DatabaseConnection();
@@ -57,7 +58,11 @@ public class JdbcITStaffDAO implements ITStaffDAO {
             statement.setString(3, itStaffRegistration.lastName());
             statement.setInt(4, officeId);
 
-            statement.executeUpdate();
+            try (ResultSet result = statement.executeQuery()) {
+                result.next();
+                return ITStaffMap.mapRow(result);
+            }
+
         } catch (SQLException e) {
             // 23505 code for unique constraint broken
             if ("23505".equals(e.getSQLState())) {

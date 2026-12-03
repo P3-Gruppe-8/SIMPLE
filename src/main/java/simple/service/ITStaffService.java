@@ -2,11 +2,14 @@ package simple.service;
 
 import java.util.ArrayList;
 import java.util.Optional;
+import simple.dataaccess.jdbc.JdbcLogEntryDAO;
 import simple.domain.dao.ITStaffDAO;
 import simple.domain.employee.ITStaff;
 import simple.domain.employee.ITStaffRegistration;
 import simple.domain.employee.Usernames;
 import simple.domain.exception.UnknownStaffException;
+import simple.domain.logging.LogEntry;
+import simple.domain.logging.LogEntryType;
 
 public class ITStaffService {
     private final ITStaffDAO itStaffDAO;
@@ -22,13 +25,24 @@ public class ITStaffService {
     }
 
     public void create(ITStaffRegistration itStaffRegistration, int officeId, String itStaffUsername) {
+
         requireId(itStaffUsername, officeId);
-        itStaffDAO.create(itStaffRegistration, officeId);
+        ITStaff itStaff = itStaffDAO.create(itStaffRegistration, officeId);
+
+        // Log entry for create it staff
+        LogEntry entry = new LogEntry(LogEntryType.IT_STAFF_ADDED, officeId).itStaff(itStaff.id());
+
+        JdbcLogEntryDAO.insert(entry);
     }
 
     public void delete(int id, int officeId, String itStaffUsername) {
         requireId(itStaffUsername, officeId);
         itStaffDAO.softDelete(id, officeId);
+
+        // Log entry for delete it staff
+        LogEntry entry = new LogEntry(LogEntryType.IT_STAFF_DELETED, officeId).itStaff(id);
+
+        JdbcLogEntryDAO.insert(entry);
     }
 
     public ArrayList<ITStaff> getAll(int officeId) {

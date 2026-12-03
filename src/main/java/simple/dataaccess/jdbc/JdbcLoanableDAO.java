@@ -11,6 +11,7 @@ import simple.domain.exception.AffectedRowsException;
 import simple.domain.exception.AlreadyExistsException;
 import simple.domain.exception.DataAccessException;
 import simple.domain.itemmanagement.Loanable;
+import simple.domain.itemmanagement.LoanableLogEntry;
 import simple.domain.itemmanagement.LoanableRegistration;
 
 public class JdbcLoanableDAO implements LoanableDAO {
@@ -64,11 +65,12 @@ public class JdbcLoanableDAO implements LoanableDAO {
         return loanables;
     }
 
-    public void create(LoanableRegistration loanableRegistration, int unitNumber) {
+    public LoanableLogEntry create(LoanableRegistration loanableRegistration, int unitNumber) {
         String sql = """
                 INSERT INTO loanables
                 (loanable_barcode, unit_number, loanable_info_field, descriptor_id)
                 VALUES (?, ?, ?, ?)
+                RETURNING *
                 """;
 
         DatabaseConnection db = new DatabaseConnection();
@@ -80,7 +82,10 @@ public class JdbcLoanableDAO implements LoanableDAO {
             statement.setString(3, loanableRegistration.infoField());
             statement.setInt(4, loanableRegistration.descriptorId());
 
-            statement.executeUpdate();
+            try (ResultSet result = statement.executeQuery()) {
+                result.next();
+                return LoanableMap.mapLogRow(result);
+            }
         } catch (SQLException e) {
             // 23505 code for unique constraint broken
             if ("23505".equals(e.getSQLState())) {
@@ -90,7 +95,7 @@ public class JdbcLoanableDAO implements LoanableDAO {
         }
     }
 
-    public void softDelete(int loanableId, int officeId) {
+    public LoanableLogEntry softDelete(int loanableId, int officeId) {
         String sql = """
                 UPDATE loanables
                 SET loanable_deleted = ?
@@ -105,9 +110,11 @@ public class JdbcLoanableDAO implements LoanableDAO {
                         WHERE loan_agreements.loanable_id = loanables.loanable_id
                             AND loan_agreements.actual_return_date IS NULL
                     )
+                RETURNING *
                 """;
 
         DatabaseConnection db = new DatabaseConnection();
+        LoanableLogEntry loanable;
 
         try (Connection connection = db.getDbConnection()) {
             connection.setAutoCommit(false);
@@ -116,13 +123,19 @@ public class JdbcLoanableDAO implements LoanableDAO {
                 statement.setInt(2, loanableId);
                 statement.setInt(3, officeId);
 
-                int rowsAffected = statement.executeUpdate();
+                try (ResultSet result = statement.executeQuery()) {
+                    if (!result.next()) {
+                        throw new AffectedRowsException("Could not reach and delete a loanable");
+                    }
 
-                if (rowsAffected != 1) {
-                    throw new AffectedRowsException("Expected 1 row affected, but was " + rowsAffected);
+                    loanable = LoanableMap.mapLogRow(result);
+                    if (result.next()) {
+                        throw new AffectedRowsException("Deleted more then one loanable");
+                    }
+                    connection.commit();
+                    return loanable;
                 }
 
-                connection.commit();
             } catch (SQLException | RuntimeException e) {
                 connection.rollback();
                 throw e;
