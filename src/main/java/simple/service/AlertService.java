@@ -5,6 +5,7 @@ import java.util.Optional;
 import simple.dataaccess.jdbc.JdbcLogEntryDAO;
 import simple.domain.alert.AlertOverview;
 import simple.domain.alert.LoanAlert;
+import simple.domain.alert.LoanAlertLogEntry;
 import simple.domain.alert.StockAlert;
 import simple.domain.alert.StockAlertLogEntry;
 import simple.domain.dao.LoanAlertDAO;
@@ -23,11 +24,27 @@ public class AlertService {
     }
 
     public void raiseLoanAlertsIfNeeded(int officeId) {
-        loanAlertDAO.raiseAlertsIfNeeded(officeId);
+
+        ArrayList<LoanAlert> loanAlerts = loanAlertDAO.raiseAlertsIfNeeded(officeId);
+
+        // Create log entries for raised loan alerts
+        for (LoanAlert l : loanAlerts) {
+            JdbcLogEntryDAO.insert(new LogEntry(LogEntryType.RAISED_LOAN_ALERT, officeId)
+                    .loan(l.loanAgreement().id())
+                    .loanAlert(l.id()));
+        }
     }
 
-    public void clearLoanAlertIfNeeded(int loanAgreementId) {
-        loanAlertDAO.clearAlertIfNeeded(loanAgreementId);
+    public void clearLoanAlertIfNeeded(int loanAgreementId, int officeId) {
+        Optional<LoanAlertLogEntry> loanAlert = loanAlertDAO.clearAlertIfNeeded(loanAgreementId);
+
+        if (loanAlert.isEmpty()) {
+            return;
+        }
+
+        JdbcLogEntryDAO.insert(new LogEntry(LogEntryType.CLEARED_LOAN_ALERT, officeId)
+                .loan(loanAlert.get().loanAgreementId())
+                .loanAlert(loanAlert.get().id()));
     }
 
     public void raiseStockAlertIfNeeded(Descriptor descriptor) {
