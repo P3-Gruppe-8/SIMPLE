@@ -6,6 +6,7 @@ import {
     restock,
     writeOff,
     newLoan,
+    endLoan,
 } from "./api.js";
 import { hide, show } from "./navigation.js";
 import { showErrorToast, showToast } from "./toast.js";
@@ -19,6 +20,7 @@ export function setUpDialogs() {
     setUpDeregisterDialog();
     setUpItemDetailsDialog();
     setUpNewLoanDialog();
+    setUpReturnLoanDialog();
 }
 
 function resetFormsOnClose() {
@@ -196,9 +198,24 @@ function setUpNewLoanDialog() {
             loanableBarcode: document.getElementById("create-loan-item-id").value,
             borrower: document.getElementById("create-loan-end-user").value,
             note: document.getAnimations("create-loan-note").value,
-            agreedReturnDate: new Date(document.getElementById("create-loan-date").value),
+            agreedReturnDate: new Date(document.getElementById("create-loan-date").value).setUTCHours(25, 59, 59),
         };
         newLoan(loanDetails)
+            .then((text) => showToast(text))
+            .catch((error) => {
+                console.error(error);
+                showErrorToast(error.message);
+            });
+    });
+
+}
+
+function setUpReturnLoanDialog() {
+    const form = document.getElementById("return-loanable-dialog");
+
+    form.addEventListener("submit", (e) => {
+        const barcode = document.getElementById("return-loanable-item-id").value;
+        endLoan(barcode)
             .then((text) => showToast(text))
             .catch((error) => {
                 console.error(error);
