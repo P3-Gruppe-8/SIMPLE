@@ -91,12 +91,12 @@ public class LoanService {
         return true;
     }
 
-    public boolean changeDate(OffsetDateTime newDate, int loanAgreementId) {
+    public boolean changeDate(OffsetDateTime newDate, int loanAgreementId, int officeId) {
 
         if (newDate.isAfter(OffsetDateTime.now())) {
 
             loanAgreementRepository.changeReturnDate(newDate, loanAgreementId);
-            alertService.clearLoanAlertIfNeeded(loanAgreementId);
+            alertService.clearLoanAlertIfNeeded(loanAgreementId, officeId);
         } else return false;
 
         return true;

@@ -6,10 +6,14 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.Optional;
+
 import simple.dataaccess.config.DatabaseConnection;
 import simple.dataaccess.jdbc.rowMapping.LoanAlertMap;
 import simple.domain.alert.LoanAlert;
+import simple.domain.alert.LoanAlertLogEntry;
 import simple.domain.dao.LoanAlertDAO;
+import simple.domain.exception.AffectedRowsException;
 import simple.domain.exception.DataAccessException;
 
 public class JdbcLoanAlertDAO implements LoanAlertDAO {
@@ -99,7 +103,7 @@ public class JdbcLoanAlertDAO implements LoanAlertDAO {
         return loanAlerts;
     }
 
-    public void clearAlertIfNeeded(int loanAgreementId) {
+    public Optional<LoanAlertLogEntry> clearAlertIfNeeded(int loanAgreementId) {
 
         final String SQL = """
                 UPDATE loan_alerts
@@ -111,14 +115,36 @@ public class JdbcLoanAlertDAO implements LoanAlertDAO {
                   AND loan_alerts.raised IS NOT NULL
                   AND (loan_agreements.actual_return_date IS NOT NULL
                     OR loan_agreements.agreed_return_date >= ?)
+                RETURNING *
                 """;
 
         DatabaseConnection db = new DatabaseConnection();
-        try (Connection connection = db.getDbConnection();
-                PreparedStatement statement = connection.prepareStatement(SQL)) {
-            statement.setInt(1, loanAgreementId);
-            statement.setObject(2, OffsetDateTime.now());
-            statement.executeUpdate();
+        LoanAlertLogEntry loanAlert;
+
+        try (Connection connection = db.getDbConnection()) {
+            connection.setAutoCommit(false);
+            try (PreparedStatement statement = connection.prepareStatement(SQL)) {
+                statement.setInt(1, loanAgreementId);
+                statement.setObject(2, OffsetDateTime.now());
+                try (ResultSet result = statement.executeQuery()) {
+                    if (!result.next()) {
+                        connection.rollback();
+                        return Optional.empty();
+                    }
+                    loanAlert = LoanAlertMap.mapLogRow(result);
+
+                    if (result.next()) {
+                        throw new AffectedRowsException(
+                                "Could not make log entry of loanAlert cleared, too many outputs");
+                    }
+
+                    connection.commit();
+                    return Optional.of(loanAlert);
+                }
+            } catch (SQLException | RuntimeException e) {
+                connection.rollback();
+                throw e;
+            }
         } catch (SQLException e) {
             throw new DataAccessException("Failed to clear loan alert", e);
         }
