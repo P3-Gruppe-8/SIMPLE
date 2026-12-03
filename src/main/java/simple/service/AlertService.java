@@ -23,7 +23,15 @@ public class AlertService {
     }
 
     public void raiseLoanAlertsIfNeeded(int officeId) {
-        loanAlertDAO.raiseAlertsIfNeeded(officeId);
+
+        ArrayList<LoanAlert> loanAlerts = loanAlertDAO.raiseAlertsIfNeeded(officeId);
+
+        // Create log entries for raised loan alerts
+        for (LoanAlert l : loanAlerts) {
+            JdbcLogEntryDAO.insert(new LogEntry(LogEntryType.RAISED_LOAN_ALERT, officeId)
+                    .loan(l.loanAgreement().id())
+                    .loanAlert(l.id()));
+        }
     }
 
     public void clearLoanAlertIfNeeded(int loanAgreementId) {
@@ -59,8 +67,8 @@ public class AlertService {
     }
 
     public void raiseStockAlertIfNeeded(int loanableId, int quantityOnShelf, int officeId) {
-        Optional<StockAlertLogEntry> stockAlert =
-                stockAlertDAO.raiseAlertIfNeeded(loanableId, quantityOnShelf, officeId);
+        Optional<StockAlertLogEntry> stockAlert = stockAlertDAO.raiseAlertIfNeeded(loanableId, quantityOnShelf,
+                officeId);
 
         if (stockAlert.isEmpty()) {
             return;
@@ -73,8 +81,8 @@ public class AlertService {
     }
 
     public void clearStockAlertIfNeeded(int loanableId, int quantityOnShelf, int officeId) {
-        Optional<StockAlertLogEntry> stockAlert =
-                stockAlertDAO.clearAlertIfNeeded(loanableId, quantityOnShelf, officeId);
+        Optional<StockAlertLogEntry> stockAlert = stockAlertDAO.clearAlertIfNeeded(loanableId, quantityOnShelf,
+                officeId);
 
         if (stockAlert.isEmpty()) {
             return;
