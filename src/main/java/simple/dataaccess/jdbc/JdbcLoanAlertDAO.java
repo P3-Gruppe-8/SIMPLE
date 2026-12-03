@@ -4,6 +4,7 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import simple.dataaccess.config.DatabaseConnection;
 import simple.dataaccess.jdbc.rowMapping.LoanAlertMap;
@@ -53,5 +54,62 @@ public class JdbcLoanAlertDAO implements LoanAlertDAO {
         }
 
         return loanAlerts;
+    }
+
+    @Override
+    public void raiseAlertsIfNeeded(int officeId) {
+
+        final String SQL = """
+        UPDATE loan_alerts
+        SET raised = ?
+        FROM loan_agreements
+        JOIN loanables ON loan_agreements.loanable_id = loanables.loanable_id
+        JOIN descriptors ON loanables.descriptor_id = descriptors.descriptor_id
+        WHERE loan_alerts.loan_id = loan_agreements.loan_id
+          AND descriptors.office_id = ?
+          AND descriptors.descriptor_deleted IS NULL
+          AND loanables.loanable_deleted IS NULL
+          AND loan_agreements.actual_return_date IS NULL
+          AND loan_agreements.agreed_return_date < ?
+          AND loan_alerts.loan_alert_deleted IS NULL
+          AND loan_alerts.raised IS NULL
+        """;
+
+        DatabaseConnection db = new DatabaseConnection();
+        try (Connection connection = db.getDbConnection();
+                PreparedStatement statement = connection.prepareStatement(SQL)) {
+            OffsetDateTime currentTime = OffsetDateTime.now();
+            statement.setObject(1, currentTime);
+            statement.setInt(2, officeId);
+            statement.setObject(3, currentTime);
+            statement.executeUpdate();
+        } catch (SQLException e) {
+            throw new DataAccessException("Failed to raise loan alerts for office " + officeId, e);
+        }
+    }
+
+    public void clearAlertIfNeeded(int loanAgreementId) {
+
+        final String SQL = """
+        UPDATE loan_alerts
+        SET raised = NULL
+        FROM loan_agreements
+        WHERE loan_alerts.loan_id = loan_agreements.loan_id
+          AND loan_alerts.loan_id = ?
+          AND loan_alerts.loan_alert_deleted IS NULL
+          AND loan_alerts.raised IS NOT NULL
+          AND (loan_agreements.actual_return_date IS NOT NULL
+            OR loan_agreements.agreed_return_date >= ?)
+        """;
+
+        DatabaseConnection db = new DatabaseConnection();
+        try (Connection connection = db.getDbConnection();
+                PreparedStatement statement = connection.prepareStatement(SQL)) {
+            statement.setInt(1, loanAgreementId);
+            statement.setObject(2, OffsetDateTime.now());
+            statement.executeUpdate();
+        } catch (SQLException e) {
+            throw new DataAccessException("Failed to clear loan alert", e);
+        }
     }
 }

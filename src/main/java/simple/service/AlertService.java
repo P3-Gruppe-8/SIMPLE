@@ -17,10 +17,12 @@ public class AlertService {
         this.loanAlertDAO = loanAlertDAO;
     }
 
-    public AlertOverview getActiveByOfficeId(int officeId) {
-        ArrayList<StockAlert> stockAlerts = stockAlertDAO.getAllActive(officeId);
-        ArrayList<LoanAlert> loanAlerts = loanAlertDAO.getActiveAlerts(officeId);
-        return new AlertOverview(stockAlerts, loanAlerts);
+    public void raiseLoanAlertsIfNeeded(int officeId) {
+        loanAlertDAO.raiseAlertsIfNeeded(officeId);
+    }
+
+    public void clearLoanAlertIfNeeded(int loanAgreementId) {
+        loanAlertDAO.clearAlertIfNeeded(loanAgreementId);
     }
 
     public void raiseStockAlertIfNeeded(Descriptor descriptor) {
@@ -39,6 +41,13 @@ public class AlertService {
 
     public void clearStockAlertIfNeeded(int loanableId, int quantityOnShelf, int officeId) {
         stockAlertDAO.clearAlertIfNeeded(loanableId, quantityOnShelf, officeId);
+    }
+
+    public AlertOverview getActiveByOfficeId(int officeId) {
+        ArrayList<StockAlert> stockAlerts = stockAlertDAO.getAllActive(officeId);
+        raiseLoanAlertsIfNeeded(officeId);
+        ArrayList<LoanAlert> loanAlerts = loanAlertDAO.getActiveAlerts(officeId);
+        return new AlertOverview(stockAlerts, loanAlerts);
     }
 
     private void requireConsumable(Descriptor descriptor) {

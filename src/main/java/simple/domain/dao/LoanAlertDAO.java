@@ -5,4 +5,8 @@ import simple.domain.alert.LoanAlert;
 
 public interface LoanAlertDAO {
     ArrayList<LoanAlert> getActiveAlerts(int officeId);
+
+    void raiseAlertsIfNeeded(int officeId);
+
+    void clearAlertIfNeeded(int loanAgreementId);
 }
