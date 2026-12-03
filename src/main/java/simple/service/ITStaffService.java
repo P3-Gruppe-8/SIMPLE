@@ -2,7 +2,6 @@ package simple.service;
 
 import java.util.ArrayList;
 import java.util.Optional;
-
 import simple.dataaccess.jdbc.JdbcLogEntryDAO;
 import simple.domain.dao.ITStaffDAO;
 import simple.domain.employee.ITStaff;
@@ -31,8 +30,7 @@ public class ITStaffService {
         ITStaff itStaff = itStaffDAO.create(itStaffRegistration, officeId);
 
         // Log entry for create it staff
-        LogEntry entry = new LogEntry(LogEntryType.IT_STAFF_ADDED, officeId)
-                .itStaff(itStaff.id());
+        LogEntry entry = new LogEntry(LogEntryType.IT_STAFF_ADDED, officeId).itStaff(itStaff.id());
 
         JdbcLogEntryDAO.insert(entry);
     }
@@ -42,8 +40,7 @@ public class ITStaffService {
         itStaffDAO.softDelete(id, officeId);
 
         // Log entry for delete it staff
-        LogEntry entry = new LogEntry(LogEntryType.IT_STAFF_DELETED, officeId)
-                .itStaff(id);
+        LogEntry entry = new LogEntry(LogEntryType.IT_STAFF_DELETED, officeId).itStaff(id);
 
         JdbcLogEntryDAO.insert(entry);
     }

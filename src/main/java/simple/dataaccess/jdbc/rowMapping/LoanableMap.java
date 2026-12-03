@@ -21,7 +21,7 @@ public class LoanableMap {
                 descriptor);
     }
 
-        public static final LoanableLogEntry mapLogRow(ResultSet result) throws SQLException {
+    public static final LoanableLogEntry mapLogRow(ResultSet result) throws SQLException {
 
         return new LoanableLogEntry(
                 result.getInt("loanable_id"),

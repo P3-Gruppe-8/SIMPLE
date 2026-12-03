@@ -2,7 +2,6 @@ package simple.service;
 
 import java.util.ArrayList;
 import java.util.Optional;
-
 import simple.dataaccess.jdbc.JdbcLogEntryDAO;
 import simple.domain.dao.LoanableDAO;
 import simple.domain.itemmanagement.Barcodes;
@@ -37,10 +36,8 @@ public class LoanableService {
         int expected = 1;
 
         for (Loanable loanable : loanables) {
-            if (loanable.unitNumber() == expected)
-                expected++;
-            else
-                break;
+            if (loanable.unitNumber() == expected) expected++;
+            else break;
         }
 
         LoanableLogEntry loanable = loanableDao.create(loanableRegistration, expected);
