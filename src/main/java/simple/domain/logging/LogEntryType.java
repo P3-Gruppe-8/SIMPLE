@@ -3,6 +3,7 @@ package simple.domain.logging;
 public enum LogEntryType {
     LOAN_CREATED,
     LOAN_RETURNED,
+    LOAN_EXTENDED,
     LOANABLE_CREATED,
     LOANABLE_DELETED,
     WRITEOFF,
