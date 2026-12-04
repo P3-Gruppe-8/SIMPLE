@@ -184,6 +184,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                     SET descriptor_deleted = now()
                     WHERE descriptor_id = ?
                         AND office_id = ?
+                        AND is_loanable = true
                         AND descriptor_deleted IS NULL
                     """;
 
