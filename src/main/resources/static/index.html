@@ -234,10 +234,58 @@
                 </div>
 
                 <div class="button-row height-two-fifths">
-                    <button class="menu-button raised">
+                    <button command="show-modal" commandfor="count-dialog" class="menu-button raised">
                         <img src="images/list-check-solid-full.svg" class="button-icon" />
                         <span class="button-label">Count Inventory</span>
                     </button>
+                    <dialog id="count-dialog">
+                        <form id="count-dialog-form" method="dialog">
+                            <div class="dialog-body">
+                                <h2>Inventory Count</h2>
+                                <p>Scan every item in stock.</p>
+                                <div class="form-field">
+                                    <label for="count-item-id">Barcode</label>
+                                    <div class="barcode-field" data-keep-scanning>
+                                        <div class="barcode-buttons">
+                                            <button type="button" class="barcode-scan raised">
+                                                <span class="barcode-scan-label">Scan barcode</span>
+                                            </button>
+                                            <button type="button" class="barcode-submit green raised invisible"
+                                                title="Submit" aria-label="Submit">
+                                                <img src="images/check-solid-full.svg" class="barcode-manual-icon" />
+                                            </button>
+                                            <button type="button" class="barcode-manual raised" title="Manual entry"
+                                                aria-label="Manual entry">
+                                                <img src="images/keyboard-solid-full.svg" class="barcode-manual-icon" />
+                                            </button>
+                                        </div>
+                                        <input type="text" autocomplete="off" autocorrect="off" autocapitalize="off"
+                                            spellcheck="false" id="count-item-id" class="invisible" />
+                                    </div>
+                                </div>
+                                <!-- hidden: only keeps track of the scans for the list below -->
+                                <div id="count-receipt" class="receipt invisible" data-no-register>
+                                    <table>
+                                        <tbody></tbody>
+                                    </table>
+                                </div>
+                                <!-- every item type, counted against stock, filled in by setUpCountDialog -->
+                                <div id="count-overview" class="receipt">
+                                    <table>
+                                        <tbody></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <div class="dialog-footer">
+                                <button type="button" commandfor="count-dialog" command="close" class="red raised">
+                                    <span>Back</span>
+                                </button>
+                                <button type="submit" class="green raised">
+                                    <span>OK</span>
+                                </button>
+                            </div>
+                        </form>
+                    </dialog>
                 </div>
 
                 <div class="button-row height-one-fifth">

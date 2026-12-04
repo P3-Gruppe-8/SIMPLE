@@ -1,6 +1,7 @@
 // Submit handlers and behaviour for the menu dialogs.
 import {
     deregisterItemType,
+    getAllDescriptors,
     getItemDetails,
     registerItemType,
     restock,
@@ -17,6 +18,7 @@ export function setUpDialogs() {
     setUpRestockDialog();
     setUpDeregisterDialog();
     setUpItemDetailsDialog();
+    setUpCountDialog();
 }
 
 function resetFormsOnClose() {
@@ -186,4 +188,66 @@ function setUpItemDetailsDialog() {
         .addEventListener("close", () =>
             hide(document.getElementById("item-details-result")),
         );
+}
+
+// lists every consumable item type with how many were scanned of how many are in stock
+function setUpCountDialog() {
+    const dialog = document.getElementById("count-dialog");
+    const receipt = document.getElementById("count-receipt");
+    const rows = document.querySelector("#count-overview tbody");
+    let consumables = [];
+
+    // fresh stock numbers every time a count starts
+    dialog.addEventListener("toggle", async (event) => {
+        if (event.newState !== "open") return;
+        consumables = [];
+        render();
+        try {
+            for (const descriptor of await getAllDescriptors()) {
+                if (!descriptor.loanable) {
+                    consumables.push(descriptor);
+                }
+            }
+        } catch (error) {
+            console.error(error);
+            showErrorToast(error.message);
+        }
+        render();
+    });
+
+    receipt.addEventListener("receipt-change", render);
+
+    function render() {
+        // item type names are unique within an office, so a scan is matched by name
+        const counted = new Map();
+        for (const item of getReceiptItems(receipt)) {
+            counted.set(
+                item.name,
+                (counted.get(item.name) ?? 0) + item.amount,
+            );
+        }
+        rows.replaceChildren();
+        for (const descriptor of consumables) {
+            const amount = counted.get(descriptor.name) ?? 0;
+            const row = rows.insertRow();
+            row.insertCell().textContent = descriptor.name;
+            const amountCell = row.insertCell();
+            amountCell.className = "receipt-amount";
+            amountCell.textContent = amount + " of " + descriptor.quantity;
+            const statusCell = row.insertCell();
+            statusCell.className = "receipt-status";
+            if (amount === descriptor.quantity) {
+                statusCell.textContent = "✓";
+                statusCell.classList.add("succeeded");
+            } else if (amount === 0) {
+                statusCell.textContent = "✗";
+                row.classList.add("not-counted");
+            } else if (amount > descriptor.quantity) {
+                statusCell.textContent = "!";
+                statusCell.classList.add("failed");
+            } else {
+                statusCell.textContent = "…";
+            }
+        }
+    }
 }

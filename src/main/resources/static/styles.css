@@ -841,6 +841,10 @@ dialog form {
     color: var(--red);
 }
 
+.receipt tr.not-counted {
+    color: var(--text-muted);
+}
+
 .receipt tr.scanned {
     animation: receipt-flash 0.8s ease-out;
 }

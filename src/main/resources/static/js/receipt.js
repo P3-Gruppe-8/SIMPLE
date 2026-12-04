@@ -23,7 +23,7 @@ export function setUpReceipt(receipt) {
     // so a cancelled receipt isn't there next time the dialog opens
     form.closest("dialog").addEventListener("close", () => {
         rows.replaceChildren();
-        updateSubmitButton();
+        linesChanged();
     });
 
     function addOne(barcode) {
@@ -31,6 +31,7 @@ export function setUpReceipt(receipt) {
         if (row) {
             const amountInput = row.querySelector(".receipt-amount input");
             amountInput.value = Number(amountInput.value) + 1;
+            linesChanged();
         } else {
             row = rows.insertRow();
             row.dataset.barcode = barcode;
@@ -38,7 +39,10 @@ export function setUpReceipt(receipt) {
             nameCell.className = "receipt-name";
             nameCell.textContent = barcode; // until the name arrives, or if the barcode is unknown
             getItemDetails(barcode)
-                .then((details) => (nameCell.textContent = details.name))
+                .then((details) => {
+                    nameCell.textContent = details.name;
+                    linesChanged();
+                })
                 .catch((error) => {
                     if (error.status === 404) {
                         row.classList.add("unknown");
@@ -52,7 +56,7 @@ export function setUpReceipt(receipt) {
             const amountCell = row.insertCell();
             amountCell.className = "receipt-amount";
             amountCell.append(...createAmountControls(row));
-            updateSubmitButton();
+            linesChanged();
         }
         // the latest scan goes on top, so it's visible on a long receipt
         rows.prepend(row);
@@ -111,12 +115,13 @@ export function setUpReceipt(receipt) {
                 if (name !== null) {
                     nameCell.textContent = name;
                     row.classList.remove("unknown");
+                    linesChanged();
                     return;
                 }
             }
             // this happens when they pressed "undo"
             row.remove();
-            updateSubmitButton();
+            linesChanged();
         } finally {
             releaseBlock();
         }
@@ -152,8 +157,8 @@ export function setUpReceipt(receipt) {
                 input.value = amount;
             } else {
                 row.remove();
-                updateSubmitButton();
             }
+            linesChanged();
         }
 
         return [minus, input, plus];
@@ -187,6 +192,12 @@ export function setUpReceipt(receipt) {
 
     function updateSubmitButton() {
         submitButton.disabled = rows.children.length === 0;
+    }
+
+    // lets others, like the inventory count, follow the receipt's lines
+    function linesChanged() {
+        updateSubmitButton();
+        receipt.dispatchEvent(new Event("receipt-change"));
     }
 
     updateSubmitButton();
