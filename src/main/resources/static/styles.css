@@ -589,7 +589,7 @@ dialog[open] {
 
 .form-field {
     display: flex;
-    overflow-y: scroll;
+    overflow-y: auto;
     max-height: 55cqh;
     flex-direction: column;
     gap: 8px;
