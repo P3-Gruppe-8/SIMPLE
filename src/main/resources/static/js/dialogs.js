@@ -10,7 +10,11 @@ import {
 } from "./api.js";
 import { hide, show } from "./navigation.js";
 import { showErrorToast, showToast } from "./toast.js";
-import { getReceiptItems, showReceiptResults } from "./receipt.js";
+import {
+    getReceiptItems,
+    showReceiptResults,
+    showStockChange,
+} from "./receipt.js";
 
 export function setUpDialogs() {
     resetFormsOnClose();
@@ -57,8 +61,11 @@ function setUpWriteOffDialog() {
         .getElementById("write-off-dialog-form")
         .addEventListener("submit", () => {
             const receipt = document.getElementById("write-off-receipt");
-            showReceiptResults("Write Off", getReceiptItems(receipt), (item) =>
-                writeOff(item.barcode, item.amount),
+            showReceiptResults(
+                "Write Off",
+                getReceiptItems(receipt),
+                (item) => writeOff(item.barcode, item.amount),
+                -1,
             );
         });
 }
@@ -68,8 +75,11 @@ function setUpRestockDialog() {
         .getElementById("restock-dialog-form")
         .addEventListener("submit", () => {
             const receipt = document.getElementById("restock-receipt");
-            showReceiptResults("Restock", getReceiptItems(receipt), (item) =>
-                restock(item.barcode, item.amount),
+            showReceiptResults(
+                "Restock",
+                getReceiptItems(receipt),
+                (item) => restock(item.barcode, item.amount),
+                1,
             );
         });
 }
@@ -239,6 +249,28 @@ function setUpCountDialog() {
         return counted;
     }
 
+    function createMinusButton(name) {
+        const button = document.createElement("button");
+        button.type = "button"; // the default type would submit the form
+        button.className = "receipt-step raised";
+        const image = document.createElement("img");
+        image.src = "images/minus-solid-full.svg";
+        image.alt = "Remove one";
+        button.append(image);
+        button.addEventListener("click", () => removeOne(name));
+        return button;
+    }
+
+    // presses the hidden receipt line's own minus button, so the receipt removes the line at 0
+    function removeOne(name) {
+        for (const row of receipt.querySelector("tbody").children) {
+            if (row.querySelector(".receipt-name").textContent === name) {
+                row.querySelector(".receipt-step").click();
+                return;
+            }
+        }
+    }
+
     function render() {
         const counted = countScans();
         rows.replaceChildren();
@@ -248,7 +280,11 @@ function setUpCountDialog() {
             row.insertCell().textContent = descriptor.name;
             const amountCell = row.insertCell();
             amountCell.className = "receipt-amount";
-            amountCell.textContent = amount + " of " + descriptor.quantity;
+            // only scans add to the count, but a wrong scan can be taken back
+            if (amount > 0) {
+                amountCell.append(createMinusButton(descriptor.name));
+            }
+            amountCell.append(amount + " of " + descriptor.quantity);
             const statusCell = row.insertCell();
             statusCell.className = "receipt-status";
             if (amount === descriptor.quantity) {
@@ -267,7 +303,7 @@ function setUpCountDialog() {
     }
 }
 
-// the latest count's differences from stock, as [{ id, name, delta, amount }]
+// the latest count's differences from stock, as [{ id, name, amount }] where amount is +n or -n
 let countDeltas = [];
 
 // shows how much each item type would be written off or restocked to match the count
@@ -281,21 +317,16 @@ function showCountDeltas(consumables, counted) {
         if (delta === 0) {
             continue;
         }
-        let label = "Write off " + -delta;
-        if (delta > 0) {
-            label = "Restock " + delta;
-        }
         countDeltas.push({
             id: descriptor.id,
             name: descriptor.name,
-            delta: delta,
-            amount: label,
+            amount: delta,
         });
         const row = rows.insertRow();
         row.insertCell().textContent = descriptor.name;
-        const labelCell = row.insertCell();
-        labelCell.className = "receipt-amount";
-        labelCell.textContent = label;
+        const deltaCell = row.insertCell();
+        deltaCell.className = "receipt-amount";
+        showStockChange(deltaCell, delta);
     }
     const empty = countDeltas.length === 0;
     dialog
@@ -309,16 +340,40 @@ function showCountDeltas(consumables, counted) {
 function setUpCountResultDialog() {
     document
         .getElementById("count-result-dialog-form")
-        .addEventListener("submit", () =>
-            showReceiptResults("Inventory Count", countDeltas, applyCountDelta),
-        );
+        .addEventListener("submit", (event) => {
+            event.preventDefault(); // only close once the changes are confirmed
+            const prompt = document.getElementById("count-confirm-dialog");
+            const noun = countDeltas.length === 1 ? "item type" : "item types";
+            prompt.querySelector(".count-confirm-message").textContent =
+                "This changes the stock of " +
+                countDeltas.length +
+                " " +
+                noun +
+                " to match the count. Are you sure?";
+            prompt.returnValue = "";
+            prompt.addEventListener(
+                "close",
+                () => {
+                    if (prompt.returnValue !== "apply") return;
+                    document.getElementById("count-result-dialog").close();
+                    showReceiptResults(
+                        "Stock Changes",
+                        countDeltas,
+                        applyCountDelta,
+                        1,
+                    );
+                },
+                { once: true },
+            );
+            prompt.showModal();
+        });
 }
 
 async function applyCountDelta(item) {
     // restock and write off go by barcode, and any of the item type's barcodes will do
     const barcodes = await getBarcodes(item.id);
-    if (item.delta > 0) {
-        return await restock(barcodes[0], item.delta);
+    if (item.amount > 0) {
+        return await restock(barcodes[0], item.amount);
     }
-    return await writeOff(barcodes[0], -item.delta);
+    return await writeOff(barcodes[0], -item.amount);
 }

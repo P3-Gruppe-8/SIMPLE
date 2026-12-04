@@ -911,7 +911,7 @@
     <dialog id="count-result-dialog">
         <form id="count-result-dialog-form" method="dialog">
             <div class="dialog-body">
-                <h2>Inventory Count</h2>
+                <h2>Stock Changes</h2>
                 <p class="count-result-empty">Everything matches the stock.</p>
                 <div class="receipt">
                     <table>
@@ -921,9 +921,26 @@
             </div>
             <div class="dialog-footer">
                 <button type="button" commandfor="count-result-dialog" command="close" class="red raised">
-                    <span>Cancel</span>
+                    <span>Ignore</span>
                 </button>
                 <button type="submit" class="green raised">
+                    <span>Apply Changes</span>
+                </button>
+            </div>
+        </form>
+    </dialog>
+    <!-- asks before applying a count's stock changes, see setUpCountResultDialog in dialogs.js -->
+    <dialog id="count-confirm-dialog" class="msgbox">
+        <form method="dialog">
+            <div class="dialog-body">
+                <h2>Are You Sure?</h2>
+                <p class="count-confirm-message"></p>
+            </div>
+            <div class="dialog-footer">
+                <button type="submit" value="cancel" class="red raised">
+                    <span>Cancel</span>
+                </button>
+                <button type="submit" value="apply" class="green raised">
                     <span>Apply</span>
                 </button>
             </div>
