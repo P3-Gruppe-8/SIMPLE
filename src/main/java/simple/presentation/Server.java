@@ -92,7 +92,7 @@ public class Server {
                     get(officeController::getAll);
                 });
                 path("/alerts", () -> {
-                    get(alertController::getDummyAlerts);
+                    get(alertController::getAllActiveAlerts);
                 });
             });
         });

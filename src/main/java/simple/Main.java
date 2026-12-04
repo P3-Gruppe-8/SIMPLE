@@ -25,90 +25,93 @@ import simple.service.LoanableService;
 import simple.service.OfficeService;
 
 public class Main {
-    public static void main(String[] args) {
+        public static void main(String[] args) {
 
-        DatabaseConnection db = new DatabaseConnection();
+                DatabaseConnection db = new DatabaseConnection();
 
-        // Applies pending database migrations before starting the server.
-        db.migrate();
+                // Applies pending database migrations before starting the server.
+                db.migrate();
 
-        // Test af existsByUsername:
+                // Test af existsByUsername:
 
-        // ITStaffService itStaffService = new ITStaffService(new JdbcITStaffDAO());
-        // System.out.println(itStaffService.existsByUsername("demo.anna", 1));
-        // System.out.println(itStaffService.existsByUsername("demo.victor", 1));
+                // ITStaffService itStaffService = new ITStaffService(new JdbcITStaffDAO());
+                // System.out.println(itStaffService.existsByUsername("demo.anna", 1));
+                // System.out.println(itStaffService.existsByUsername("demo.victor", 1));
 
-        // Test af getOverviewByOffice
-        // InventoryService inventoryService = new InventoryService(new
-        // JdbcInventory());
-        // // Get alerts by office id test:
+                // Test af getOverviewByOffice
+                // InventoryService inventoryService = new InventoryService(new
+                // JdbcInventory());
+                // // Get alerts by office id test:
 
-        // AlertService alertService = new AlertService(new JdbcStockAlertDAO(), new
-        // JdbcLoanAlertDAO());
+                // AlertService alertService = new AlertService(new JdbcStockAlertDAO(), new
+                // JdbcLoanAlertDAO());
 
-        // System.out.println("Stock alerts:");
-        // alertService.getActiveByOfficeId(1).stockAlerts().forEach(System.out::println);
+                // System.out.println("Stock alerts:");
+                // alertService.getActiveByOfficeId(1).stockAlerts().forEach(System.out::println);
 
-        // System.out.println("Loan alerts:");
-        // alertService.getActiveByOfficeId(1).loanAlerts().forEach(System.out::println);
+                // System.out.println("Loan alerts:");
+                // alertService.getActiveByOfficeId(1).loanAlerts().forEach(System.out::println);
 
-        // // Test af existsByUsername:
+                // // Test af existsByUsername:
 
-        // ITStaffService itStaffService = new ITStaffService(new JdbcITStaffDAO());
-        // System.out.println(itStaffService.existsByUsername("demo.anna", 1));
-        // System.out.println(itStaffService.existsByUsername("demo.victor", 1));
+                // ITStaffService itStaffService = new ITStaffService(new JdbcITStaffDAO());
+                // System.out.println(itStaffService.existsByUsername("demo.anna", 1));
+                // System.out.println(itStaffService.existsByUsername("demo.victor", 1));
 
-        // // Test af getOverviewByOffice
-        // InventoryService inventoryService = new InventoryService(new
-        // JdbcInventory());
+                // // Test af getOverviewByOffice
+                // InventoryService inventoryService = new InventoryService(new
+                // JdbcInventory());
 
-        // Inventory inventory = inventoryService.getOverviewByOffice(1);
+                // Inventory inventory = inventoryService.getOverviewByOffice(1);
 
-        // System.out.println("Consumables:");
-        // inventory.consumables().forEach(System.out::println);
+                // System.out.println("Consumables:");
+                // inventory.consumables().forEach(System.out::println);
 
-        // System.out.println("Loanables:");
-        // inventory.loanables().forEach(System.out::println);
+                // System.out.println("Loanables:");
+                // inventory.loanables().forEach(System.out::println);
 
-        // // Tests af findByBarcode og changeQuantity på descriptor
+                // // Tests af findByBarcode og changeQuantity på descriptor
 
-        // JdbcDescriptorRepository jdbcDescriptorRepository = new
-        // JdbcDescriptorRepository();
+                // JdbcDescriptorRepository jdbcDescriptorRepository = new
+                // JdbcDescriptorRepository();
 
-        // Optional<Descriptor> descriptor1 = jdbcDescriptorRepository
-        // .findByBarcode("2001000000012", 1);
+                // Optional<Descriptor> descriptor1 = jdbcDescriptorRepository
+                // .findByBarcode("2001000000012", 1);
 
-        // System.out.println("Quantaty før ændring: " +
-        // descriptor1.orElseThrow().quantity());
+                // System.out.println("Quantaty før ændring: " +
+                // descriptor1.orElseThrow().quantity());
 
-        // descriptor1 = jdbcDescriptorRepository.changeQuantity("2001000000012", 1, 1);
+                // descriptor1 = jdbcDescriptorRepository.changeQuantity("2001000000012", 1, 1);
 
-        // System.out.println(
-        // "Quantaty efter ændring: " + descriptor1.orElseThrow().quantity());
+                // System.out.println(
+                // "Quantaty efter ændring: " + descriptor1.orElseThrow().quantity());
 
-        // Use port from environment variables if available,
-        // Azure supplies this port because it is what it opens
-        String portValue = System.getenv("PORT");
-        int port = (portValue == null || portValue.isBlank()) ? 7070 : Integer.parseInt(portValue);
+                // Use port from environment variables if available,
+                // Azure supplies this port because it is what it opens
+                String portValue = System.getenv("PORT");
+                int port = (portValue == null || portValue.isBlank()) ? 7070 : Integer.parseInt(portValue);
 
-        AlertService alertService = new AlertService(new JdbcStockAlertDAO(), new JdbcLoanAlertDAO());
-        ITStaffService itStaffService = new ITStaffService(new JdbcITStaffDAO());
-        DescriptorService descriptorService = new DescriptorService(new JdbcDescriptorRepository(), alertService,
-                itStaffService);
-        InventoryService inventoryService = new InventoryService(new JdbcInventory());
-        LoanableService loanableService = new LoanableService(new JdbcLoanableDAO(), alertService, itStaffService);
-        LoanService loanService = new LoanService(new JdbcLoanAgreementRepository(), loanableService, alertService,
-                itStaffService);
+                AlertService alertService = new AlertService(new JdbcStockAlertDAO(), new JdbcLoanAlertDAO());
+                ITStaffService itStaffService = new ITStaffService(new JdbcITStaffDAO());
+                DescriptorService descriptorService = new DescriptorService(new JdbcDescriptorRepository(),
+                                alertService,
+                                itStaffService);
+                InventoryService inventoryService = new InventoryService(new JdbcInventory());
+                LoanableService loanableService = new LoanableService(new JdbcLoanableDAO(), alertService,
+                                itStaffService);
+                LoanService loanService = new LoanService(new JdbcLoanAgreementRepository(), loanableService,
+                                alertService,
+                                itStaffService);
 
-        OfficeService officeService = new OfficeService(new JdbcOfficeDAO());
+                OfficeService officeService = new OfficeService(new JdbcOfficeDAO());
 
-        Server.start(
-                port,
-                new DescriptorController(descriptorService, inventoryService),
-                new LoanableController(inventoryService),
-                new LoanController(loanService),
-                new ITStaffController(itStaffService),
-                new AlertController(alertService),
-                new OfficeController(officeService));
-    }
+                Server.start(
+                                port,
+                                new DescriptorController(descriptorService, inventoryService),
+                                new LoanableController(inventoryService),
+                                new LoanController(loanService),
+                                new ITStaffController(itStaffService),
+                                new AlertController(alertService),
+                                new OfficeController(officeService));
+        }
 }
