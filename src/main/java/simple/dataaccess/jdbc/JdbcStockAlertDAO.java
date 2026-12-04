@@ -52,7 +52,7 @@ public class JdbcStockAlertDAO implements StockAlertDAO {
 
     // For consumable descriptors
     @Override
-    public Optional<StockAlertLogEntry> raiseAlertIfNeeded(Descriptor descriptor) {
+    public Optional<StockAlert> raiseAlertIfNeeded(Descriptor descriptor) {
         final String SQL = """
                 UPDATE stock_alerts
                 SET raised = ?
