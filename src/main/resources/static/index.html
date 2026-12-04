@@ -907,6 +907,28 @@
             </div>
         </form>
     </dialog>
+    <!-- what an inventory count is off by, filled in by showCountDeltas -->
+    <dialog id="count-result-dialog">
+        <form id="count-result-dialog-form" method="dialog">
+            <div class="dialog-body">
+                <h2>Inventory Count</h2>
+                <p class="count-result-empty">Everything matches the stock.</p>
+                <div class="receipt">
+                    <table>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="dialog-footer">
+                <button type="button" commandfor="count-result-dialog" command="close" class="red raised">
+                    <span>Cancel</span>
+                </button>
+                <button type="submit" class="green raised">
+                    <span>Apply</span>
+                </button>
+            </div>
+        </form>
+    </dialog>
     <div id="toasts" class="toasts"></div>
     <template id="toast-template">
         <button type="button" class="toast raised">

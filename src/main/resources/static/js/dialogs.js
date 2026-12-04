@@ -2,6 +2,7 @@
 import {
     deregisterItemType,
     getAllDescriptors,
+    getBarcodes,
     getItemDetails,
     registerItemType,
     restock,
@@ -19,6 +20,7 @@ export function setUpDialogs() {
     setUpDeregisterDialog();
     setUpItemDetailsDialog();
     setUpCountDialog();
+    setUpCountResultDialog();
 }
 
 function resetFormsOnClose() {
@@ -217,7 +219,15 @@ function setUpCountDialog() {
 
     receipt.addEventListener("receipt-change", render);
 
-    function render() {
+    // read before the dialog closes, since closing clears the receipt
+    document
+        .getElementById("count-dialog-form")
+        .addEventListener("submit", () =>
+            showCountDeltas(consumables, countScans()),
+        );
+
+    // how many of each item type were scanned, by name
+    function countScans() {
         // item type names are unique within an office, so a scan is matched by name
         const counted = new Map();
         for (const item of getReceiptItems(receipt)) {
@@ -226,6 +236,11 @@ function setUpCountDialog() {
                 (counted.get(item.name) ?? 0) + item.amount,
             );
         }
+        return counted;
+    }
+
+    function render() {
+        const counted = countScans();
         rows.replaceChildren();
         for (const descriptor of consumables) {
             const amount = counted.get(descriptor.name) ?? 0;
@@ -250,4 +265,60 @@ function setUpCountDialog() {
             }
         }
     }
+}
+
+// the latest count's differences from stock, as [{ id, name, delta, amount }]
+let countDeltas = [];
+
+// shows how much each item type would be written off or restocked to match the count
+function showCountDeltas(consumables, counted) {
+    const dialog = document.getElementById("count-result-dialog");
+    const rows = dialog.querySelector("tbody");
+    rows.replaceChildren();
+    countDeltas = [];
+    for (const descriptor of consumables) {
+        const delta = (counted.get(descriptor.name) ?? 0) - descriptor.quantity;
+        if (delta === 0) {
+            continue;
+        }
+        let label = "Write off " + -delta;
+        if (delta > 0) {
+            label = "Restock " + delta;
+        }
+        countDeltas.push({
+            id: descriptor.id,
+            name: descriptor.name,
+            delta: delta,
+            amount: label,
+        });
+        const row = rows.insertRow();
+        row.insertCell().textContent = descriptor.name;
+        const labelCell = row.insertCell();
+        labelCell.className = "receipt-amount";
+        labelCell.textContent = label;
+    }
+    const empty = countDeltas.length === 0;
+    dialog
+        .querySelector(".count-result-empty")
+        .classList.toggle("invisible", !empty);
+    dialog.querySelector(".receipt").classList.toggle("invisible", empty);
+    dialog.querySelector('button[type="submit"]').disabled = empty;
+    dialog.showModal();
+}
+
+function setUpCountResultDialog() {
+    document
+        .getElementById("count-result-dialog-form")
+        .addEventListener("submit", () =>
+            showReceiptResults("Inventory Count", countDeltas, applyCountDelta),
+        );
+}
+
+async function applyCountDelta(item) {
+    // restock and write off go by barcode, and any of the item type's barcodes will do
+    const barcodes = await getBarcodes(item.id);
+    if (item.delta > 0) {
+        return await restock(barcodes[0], item.delta);
+    }
+    return await writeOff(barcodes[0], -item.delta);
 }
