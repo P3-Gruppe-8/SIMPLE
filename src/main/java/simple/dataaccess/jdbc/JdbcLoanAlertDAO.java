@@ -19,26 +19,26 @@ public class JdbcLoanAlertDAO implements LoanAlertDAO {
 
     @Override
     public ArrayList<LoanAlert> getActiveAlerts(int officeId) {
-        String sql = """
-        SELECT loan_alerts.*, loan_agreements.*, loanables.*, descriptors.*, it_staffs.*
-        FROM loan_alerts
-        JOIN loan_agreements
-          ON loan_alerts.loan_id = loan_agreements.loan_id
-        JOIN it_staffs
-          ON loan_agreements.lender_id = it_staffs.it_staff_id
-        JOIN loanables
-          ON loan_agreements.loanable_id = loanables.loanable_id
-        JOIN descriptors
-          ON loanables.descriptor_id = descriptors.descriptor_id
-        WHERE descriptors.office_id = ?
-          AND descriptors.descriptor_deleted IS NULL
-          AND loanables.loanable_deleted IS NULL
-          AND loan_alerts.loan_alert_deleted IS NULL
-          AND loan_alerts.raised IS NOT NULL
-          AND loan_agreements.actual_return_date IS NULL
-          AND loan_agreements.agreed_return_date < CURRENT_TIMESTAMP
-        ORDER BY loan_alerts.urgency
-        """;
+        final String SQL = """
+                SELECT loan_alerts.*, loan_agreements.*, loanables.*, descriptors.*, it_staffs.*
+                FROM loan_alerts
+                JOIN loan_agreements
+                  ON loan_alerts.loan_id = loan_agreements.loan_id
+                JOIN it_staffs
+                  ON loan_agreements.lender_id = it_staffs.it_staff_id
+                JOIN loanables
+                  ON loan_agreements.loanable_id = loanables.loanable_id
+                JOIN descriptors
+                  ON loanables.descriptor_id = descriptors.descriptor_id
+                WHERE descriptors.office_id = ?
+                  AND descriptors.descriptor_deleted IS NULL
+                  AND loanables.loanable_deleted IS NULL
+                  AND loan_alerts.loan_alert_deleted IS NULL
+                  AND loan_alerts.raised IS NOT NULL
+                  AND loan_agreements.actual_return_date IS NULL
+                  AND loan_agreements.agreed_return_date < CURRENT_TIMESTAMP
+                ORDER BY loan_alerts.urgency
+                """;
 
         ArrayList<LoanAlert> loanAlerts = new ArrayList<>();
 
