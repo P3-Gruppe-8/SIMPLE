@@ -17,7 +17,7 @@ public class JdbcLoanAlertDAO implements LoanAlertDAO {
     @Override
     public ArrayList<LoanAlert> getActiveAlerts(int officeId) {
         String sql = """
-        SELECT loan_alerts.*, loan_agreements.*, loanables.*, descriptors.*, it_staffs.username AS lender
+        SELECT loan_alerts.*, loan_agreements.*, loanables.*, descriptors.*, it_staffs.*
         FROM loan_alerts
         JOIN loan_agreements
           ON loan_alerts.loan_id = loan_agreements.loan_id

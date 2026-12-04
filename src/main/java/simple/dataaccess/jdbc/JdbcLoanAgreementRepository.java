@@ -166,7 +166,7 @@ public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
         ArrayList<LoanAgreement> loanAgreements = new ArrayList<LoanAgreement>();
 
         String sql = """
-                SELECT loan_agreements.*, loanables.*, descriptors.*, it_staffs.username AS lender
+                SELECT loan_agreements.*, loanables.*, descriptors.*, it_staffs.*
                 FROM loan_agreements
                 JOIN loanables ON loan_agreements.loanable_id = loanables.loanable_id
                 JOIN descriptors ON loanables.descriptor_id = descriptors.descriptor_id

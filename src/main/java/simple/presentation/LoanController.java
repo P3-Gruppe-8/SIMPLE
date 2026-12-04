@@ -42,7 +42,7 @@ public class LoanController {
                     loanable.unitNumber(),
                     loanable.barcode(),
                     loan.borrower(),
-                    loan.lender(),
+                    loan.lender().userName(),
                     loan.loanTime().toString(),
                     loan.agreedReturnDate().toString(),
                     loan.note(),
