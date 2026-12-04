@@ -841,6 +841,10 @@ dialog form {
     color: var(--red);
 }
 
+.receipt tr.not-counted {
+    color: var(--text-muted);
+}
+
 .receipt tr.scanned {
     animation: receipt-flash 0.8s ease-out;
 }
@@ -875,6 +879,14 @@ dialog form {
     white-space: nowrap;
 }
 
+.receipt-amount.added {
+    color: var(--green-edge);
+}
+
+.receipt-amount.removed {
+    color: var(--red);
+}
+
 .receipt-amount input {
     width: 4ch;
     font: inherit;
@@ -891,6 +903,11 @@ dialog form {
     padding: 0;
     border-radius: 8px;
     vertical-align: middle;
+}
+
+/* the count list has text right after its minus button */
+#count-overview .receipt-step {
+    margin-right: 12px;
 }
 
 .receipt-step img {

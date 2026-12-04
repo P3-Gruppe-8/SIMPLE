@@ -18,6 +18,7 @@ document.querySelectorAll(".barcode-field").forEach(setUpBarcodeField);
 // not every .receipt: the results dialog has one too, but nothing to scan into it
 setUpReceipt(document.getElementById("write-off-receipt"));
 setUpReceipt(document.getElementById("restock-receipt"));
+setUpReceipt(document.getElementById("count-receipt"));
 document.querySelectorAll(".searchable-list").forEach(setUpSearchableList);
 document.querySelectorAll("dialog:has(.form-step)").forEach(setUpMultiStepDialog);
 document.querySelectorAll(".fillable-list").forEach(setUpFillableList);
