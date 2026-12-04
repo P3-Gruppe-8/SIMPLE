@@ -1,6 +1,6 @@
 // Alerts
 import { getAlerts } from "./api.js";
-import { hideById, showById, showView } from "./navigation.js";
+import { hideById, show, showById, showView } from "./navigation.js";
 
 let testCount = 0;
 
@@ -144,6 +144,8 @@ let dummyAlertArray2 = [
 
 let currentAlertsArray = []; // the clients alert array
 
+await updateAlerts(); // get alerts on startup
+
 export async function showAlertView(alertView) {
     await updateAlerts();
     showView(alertView);
@@ -161,6 +163,7 @@ export async function showAlertView(alertView) {
     hideById("oldAlertsRow");
 
     const headerLabel = document.getElementById("newAlertsHeaderLabel");
+
     if (currentAlertsArray.length === 0) {
         showById("newAlertsHeader");
         headerLabel.textContent = "NO CURRENT ALERTS";
@@ -249,10 +252,22 @@ export async function updateAlerts() {
     } else if (testCount === 3) {
         splitAlertArray = dummyAlertArray2;
     } else {
-        splitAlertArray = await getActiveAlerts();
+        //splitAlertArray = await getActiveAlerts();
     }
 
     testCount++;
+
+    const isEmptyArray = splitAlertArray.length === 0 ? true : false;
+
+    if (isEmptyArray) {
+        currentAlertsArray = splitAlertArray;
+        hideById("alertButtonIcon");
+        hideById("alertHeaderIcon");
+        return;
+    }
+
+    showById("alertButtonIcon");
+    showById("alertHeaderIcon");
 
     //const splitAlertArray = await getActiveAlerts();
     const preparedAlertArray = prepareAlertArray(splitAlertArray);

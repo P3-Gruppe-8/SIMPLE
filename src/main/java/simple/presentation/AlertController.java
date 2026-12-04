@@ -71,7 +71,7 @@ public class AlertController {
                 List<Object> DUMMY_ALERTS = new ArrayList<>();
 
                 DUMMY_ALERTS.add(DUMMY_ALERTS_STOCK);
-                //DUMMY_ALERTS.add(DUMMY_ALERTS_STOCK_2);
+                // DUMMY_ALERTS.add(DUMMY_ALERTS_STOCK_2);
 
                 context.json(DUMMY_ALERTS);
         }
