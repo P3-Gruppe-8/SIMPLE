@@ -289,7 +289,7 @@ BEGIN
             'Laptop for a business trip.'
         );
 
-    -- Add two WARNING examples of each raised/muted combination at each office.
+    -- Add two raised and two unraised WARNING examples at each office.
     FOR demo_office IN
         SELECT office_id, it_staff_id
         FROM (VALUES (aalborg_id, anna_id), (aarhus_id, sofie_id)) AS staff(office_id, it_staff_id)
@@ -297,11 +297,9 @@ BEGIN
         FOR scenario IN
             SELECT examples.*, variant
             FROM (VALUES
-                (5, TRUE,  FALSE, 'Ethernet cable',  'Video conference kit',    6),
-                (6, TRUE,  TRUE,  'Cleaning cloths', 'External webcam',         5),
-                (7, FALSE, FALSE, 'AAA batteries',   'Noise-canceling headset', 8),
-                (8, FALSE, TRUE,  'Cable clips',     'Portable hotspot',        4)
-            ) AS examples (number, stock_is_low, muted, consumable_name, equipment_name, min_quantity)
+                (5, TRUE,  'Ethernet cable', 'Video conference kit',    6),
+                (7, FALSE, 'AAA batteries', 'Noise-canceling headset', 8)
+            ) AS examples (number, stock_is_low, consumable_name, equipment_name, min_quantity)
             CROSS JOIN generate_series(1, 2) AS variants(variant)
         LOOP
             loan_started_at := seed_time - INTERVAL '14 days'
@@ -328,7 +326,7 @@ BEGIN
 
             INSERT INTO stock_alerts (urgency, raised, muted, min_quantity, descriptor_id)
             VALUES ('WARNING', CASE WHEN scenario.stock_is_low THEN inventory_changed_at END,
-                    scenario.muted, scenario.min_quantity, consumable_id)
+                    FALSE, scenario.min_quantity, consumable_id)
             RETURNING stock_alert_id INTO consumable_alert_id;
 
             INSERT INTO log_entries (entry_type, entry_time, office_id, it_staff_id, descriptor_id)
@@ -360,7 +358,7 @@ BEGIN
 
             INSERT INTO stock_alerts (urgency, raised, muted, min_quantity, descriptor_id)
             VALUES ('WARNING', CASE WHEN scenario.stock_is_low THEN loan_started_at END,
-                    scenario.muted, 2, equipment_id)
+                    FALSE, 2, equipment_id)
             RETURNING stock_alert_id INTO equipment_alert_id;
 
             INSERT INTO log_entries (entry_type, entry_time, office_id, it_staff_id, descriptor_id)
@@ -398,7 +396,7 @@ BEGIN
 
             INSERT INTO loan_alerts (urgency, raised, muted, loan_id, loan_alert_deleted)
             VALUES ('WARNING', CASE WHEN previous_due_at < previous_returned_at THEN previous_due_at END,
-                    scenario.muted, demo_loan_id, previous_returned_at)
+                    FALSE, demo_loan_id, previous_returned_at)
             RETURNING loan_alert_id INTO demo_loan_alert_id;
 
             INSERT INTO log_entries (entry_type, entry_time, office_id, it_staff_id, loanable_id, loan_id, borrower)
@@ -431,7 +429,7 @@ BEGIN
             RETURNING loan_id INTO demo_loan_id;
 
             INSERT INTO loan_alerts (urgency, raised, muted, loan_id)
-            VALUES ('WARNING', CASE WHEN loan_is_overdue THEN loan_due_at END, scenario.muted, demo_loan_id)
+            VALUES ('WARNING', CASE WHEN loan_is_overdue THEN loan_due_at END, FALSE, demo_loan_id)
             RETURNING loan_alert_id INTO demo_loan_alert_id;
 
             INSERT INTO log_entries (entry_type, entry_time, office_id, it_staff_id, loanable_id, loan_id, borrower)
@@ -446,7 +444,7 @@ BEGIN
             IF loan_is_overdue THEN
                 INSERT INTO log_entries (entry_type, entry_time, office_id, loan_id, loan_alert_id)
                 VALUES ('RAISED_LOAN_ALERT', loan_due_at, demo_office.office_id, demo_loan_id, demo_loan_alert_id);
-            ELSIF scenario.variant = 2 THEN
+            ELSE
                 -- The return deadline was extended after this loan had already triggered an alert.
                 INSERT INTO log_entries (entry_type, entry_time, office_id, loan_id, loan_alert_id)
                 VALUES ('RAISED_LOAN_ALERT', loan_started_at + INTERVAL '9 days',
