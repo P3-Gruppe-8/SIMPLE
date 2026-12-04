@@ -235,7 +235,6 @@ BEGIN
     VALUES
         ('WARNING', NULL, FALSE, 10, cable_id),
         ('WARNING', CURRENT_TIMESTAMP, FALSE, 5, toner_id),
-        ('CRITICAL', CURRENT_TIMESTAMP, FALSE, 4, battery_id),
         ('WARNING', NULL, FALSE, 5, aarhus_cable_id),
         ('WARNING', CURRENT_TIMESTAMP, FALSE, 2, laptop_id);
 
@@ -290,7 +289,7 @@ BEGIN
             'Laptop for a business trip.'
         );
 
-    -- Add two examples of every urgency/raised/muted combination at each office.
+    -- Add two WARNING examples of each raised/muted combination at each office.
     FOR demo_office IN
         SELECT office_id, it_staff_id
         FROM (VALUES (aalborg_id, anna_id), (aarhus_id, sofie_id)) AS staff(office_id, it_staff_id)
@@ -298,20 +297,11 @@ BEGIN
         FOR scenario IN
             SELECT examples.*, variant
             FROM (VALUES
-                ( 1, 'INFO',     TRUE,  FALSE, 'USB-A cable',       'Portable monitor',    12, 1),
-                ( 2, 'INFO',     TRUE,  TRUE,  'Screen wipes',      'Wireless presenter',   8, 1),
-                ( 3, 'INFO',     FALSE, FALSE, 'Cable ties',        'Document camera',     10, 1),
-                ( 4, 'INFO',     FALSE, TRUE,  'Label rolls',       'Bluetooth speaker',    6, 1),
-                ( 5, 'WARNING',  TRUE,  FALSE, 'Ethernet cable',    'Video conference kit', 6, 3),
-                ( 6, 'WARNING',  TRUE,  TRUE,  'Cleaning cloths',   'External webcam',      5, 3),
-                ( 7, 'WARNING',  FALSE, FALSE, 'AAA batteries',     'Noise-canceling headset', 8, 3),
-                ( 8, 'WARNING',  FALSE, TRUE,  'Cable clips',       'Portable hotspot',     4, 3),
-                ( 9, 'CRITICAL', TRUE,  FALSE, 'Cyan toner',        'USB-C docking station', 2, 7),
-                (10, 'CRITICAL', TRUE,  TRUE,  'DisplayPort cable', 'Conference microphone', 3, 7),
-                (11, 'CRITICAL', FALSE, FALSE, 'Thermal paper',     'Travel projector',     4, 7),
-                (12, 'CRITICAL', FALSE, TRUE,  'Power cord',        'Loan tablet',          3, 7)
-            ) AS examples (number, urgency, stock_is_low, muted, consumable_name,
-                           equipment_name, min_quantity, overdue_days)
+                (5, TRUE,  FALSE, 'Ethernet cable',  'Video conference kit',    6),
+                (6, TRUE,  TRUE,  'Cleaning cloths', 'External webcam',         5),
+                (7, FALSE, FALSE, 'AAA batteries',   'Noise-canceling headset', 8),
+                (8, FALSE, TRUE,  'Cable clips',     'Portable hotspot',        4)
+            ) AS examples (number, stock_is_low, muted, consumable_name, equipment_name, min_quantity)
             CROSS JOIN generate_series(1, 2) AS variants(variant)
         LOOP
             loan_started_at := seed_time - INTERVAL '14 days'
@@ -337,7 +327,7 @@ BEGIN
                     consumable_id, demo_office.office_id);
 
             INSERT INTO stock_alerts (urgency, raised, muted, min_quantity, descriptor_id)
-            VALUES (scenario.urgency, CASE WHEN scenario.stock_is_low THEN inventory_changed_at END,
+            VALUES ('WARNING', CASE WHEN scenario.stock_is_low THEN inventory_changed_at END,
                     scenario.muted, scenario.min_quantity, consumable_id)
             RETURNING stock_alert_id INTO consumable_alert_id;
 
@@ -369,7 +359,7 @@ BEGIN
             RETURNING descriptor_id INTO equipment_id;
 
             INSERT INTO stock_alerts (urgency, raised, muted, min_quantity, descriptor_id)
-            VALUES (scenario.urgency, CASE WHEN scenario.stock_is_low THEN loan_started_at END,
+            VALUES ('WARNING', CASE WHEN scenario.stock_is_low THEN loan_started_at END,
                     scenario.muted, 2, equipment_id)
             RETURNING stock_alert_id INTO equipment_alert_id;
 
@@ -407,7 +397,7 @@ BEGIN
             RETURNING loan_id INTO demo_loan_id;
 
             INSERT INTO loan_alerts (urgency, raised, muted, loan_id, loan_alert_deleted)
-            VALUES (scenario.urgency, CASE WHEN previous_due_at < previous_returned_at THEN previous_due_at END,
+            VALUES ('WARNING', CASE WHEN previous_due_at < previous_returned_at THEN previous_due_at END,
                     scenario.muted, demo_loan_id, previous_returned_at)
             RETURNING loan_alert_id INTO demo_loan_alert_id;
 
@@ -431,9 +421,8 @@ BEGIN
             -- Vary loan status independently of stock so a low-stock item can have a current or overdue loan.
             loan_is_overdue := scenario.stock_is_low = (scenario.variant = 1);
             loan_due_at := CASE WHEN loan_is_overdue
-                               THEN seed_time - scenario.overdue_days * INTERVAL '1 day'
-                                             - scenario.variant * INTERVAL '1 hour'
-                               ELSE seed_time + (scenario.overdue_days + scenario.variant) * INTERVAL '1 day'
+                               THEN seed_time - INTERVAL '3 days' - scenario.variant * INTERVAL '1 hour'
+                               ELSE seed_time + (3 + scenario.variant) * INTERVAL '1 day'
                           END;
 
             INSERT INTO loan_agreements (loan_time, agreed_return_date, borrower, note, loanable_id, lender_id)
@@ -442,7 +431,7 @@ BEGIN
             RETURNING loan_id INTO demo_loan_id;
 
             INSERT INTO loan_alerts (urgency, raised, muted, loan_id)
-            VALUES (scenario.urgency, CASE WHEN loan_is_overdue THEN loan_due_at END, scenario.muted, demo_loan_id)
+            VALUES ('WARNING', CASE WHEN loan_is_overdue THEN loan_due_at END, scenario.muted, demo_loan_id)
             RETURNING loan_alert_id INTO demo_loan_alert_id;
 
             INSERT INTO log_entries (entry_type, entry_time, office_id, it_staff_id, loanable_id, loan_id, borrower)
