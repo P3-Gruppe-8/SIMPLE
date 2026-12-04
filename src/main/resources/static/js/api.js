@@ -77,10 +77,6 @@ export async function checkStaff(username) {
     return await send("GET", "staff/" + encodeURIComponent(username));
 }
 
-<<<<<<< HEAD
-export async function getAlerts() {
-    return await send("GET", "alerts/");
-=======
 // the office's IT staff, as a list of { id, username, firstName, lastName }
 export async function getAllStaff() {
     return JSON.parse(await send("GET", "staff"));
@@ -116,5 +112,8 @@ export async function endLoan(barcode) {
         "DELETE",
         "loan-agreements/" + encodeURIComponent(barcode),
     );
->>>>>>> main
+}
+
+export async function getAlerts() {
+    return await send("GET", "alerts/");
 }
