@@ -155,8 +155,10 @@ body {
 button {
     font-family: inherit;
     font-weight: inherit;
-    color: black; /* iPad Safari otherwise uses its own blue/white text */
-    -webkit-tap-highlight-color: transparent; /* removes the weird highlight on android */
+    color: black;
+    /* iPad Safari otherwise uses its own blue/white text */
+    -webkit-tap-highlight-color: transparent;
+    /* removes the weird highlight on android */
     cursor: pointer;
 }
 
@@ -465,6 +467,7 @@ button.alerts {
     .alert-box {
         height: 15dvh;
     }
+
     .alert-label {
         font-size: clamp(0.5rem, 13cqh, 4rem);
     }
@@ -576,11 +579,14 @@ dialog[open] {
 
 .form-field {
     display: flex;
+    overflow-y: scroll;
+    max-height: 55cqh;
     flex-direction: column;
     gap: 8px;
 }
 
-.form-field label {
+.form-field label,
+.filled-field span {
     font-size: clamp(1.1rem, 6cqi, 1.75rem);
 }
 
@@ -598,6 +604,51 @@ dialog[open] {
 .form-field .short-input {
     align-self: flex-start;
     width: 5ch;
+}
+
+.searchable-list {
+    margin-bottom: 16px;
+}
+
+.search-result {
+    list-style: none;
+    margin: 8px 0 0;
+    padding: 16px clamp(8px, 4cqi, 20px);
+
+    height: 12dvh;
+    overflow-y: auto;
+
+    border: 3px solid var(--border);
+    border-radius: 10px;
+}
+
+.search-result li a {
+    display: block;
+    border-radius: 6px;
+    font-size: clamp(1rem, 7cqi, 2rem);
+    color: var(--black);
+    text-decoration: none;
+}
+
+.search-result li.selected a {
+    background-color: var(--light-blue);
+}
+
+.fillable-field {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 1rem;
+}
+
+
+.fillable-field label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 0.25rem;
+}
+
+.fillable-list {
+    height: 45dvh;
 }
 
 .barcode-field {
@@ -635,7 +686,8 @@ dialog[open] {
     height: calc(var(--field-height) - var(--lip));
     margin-bottom: var(--lip);
     font-size: clamp(1rem, 8cqi, 2rem);
-    line-height: 1.1; /* long labels may wrap to two lines on narrow screens */
+    line-height: 1.1;
+    /* long labels may wrap to two lines on narrow screens */
     padding: 0 clamp(8px, 3cqi, 20px);
     border-radius: 12px;
     transition:
@@ -673,7 +725,8 @@ dialog[open] {
 }
 
 .form-field select {
-    appearance: none; /* remove out of place arrow */
+    appearance: none;
+    /* remove out of place arrow */
     text-overflow: ellipsis;
     white-space: nowrap;
     overflow: hidden;
@@ -681,12 +734,6 @@ dialog[open] {
 
 .form-field select:has(option[value=""]:checked) {
     color: var(--placeholder);
-}
-
-.form-field select.invalid,
-.form-field select.invalid:has(option[value=""]:checked) {
-    border-color: var(--red);
-    color: var(--red);
 }
 
 .form-field select option {
@@ -699,6 +746,13 @@ dialog h2 {
     text-align: center;
     margin-bottom: 1.2rem;
     margin-top: 1rem;
+}
+
+dialog h3 {
+    font-size: clamp(1.25rem, 10cqi, 3rem);
+    text-align: left;
+    margin-bottom: 0.5rem;
+    margin-top: 0.5rem;
 }
 
 dialog p {
@@ -750,57 +804,8 @@ dialog form {
     padding: 16px clamp(8px, 4cqi, 20px);
     border: 3px solid var(--border);
     border-radius: 12px;
-    white-space: pre-line; /* the server's line breaks separate the details */
-}
-
-/* the longest title, so it gets a smaller size to fit on one line */
-#locations-dialog h2 {
-    font-size: clamp(1rem, 6.5cqi, 3.5rem);
-    white-space: nowrap;
-}
-
-.shelf-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    /* takes the rest of the dialog's height, like a receipt */
-    flex: 1 1 0;
-    min-height: 6rem;
-    overflow-y: auto;
-}
-
-.shelf-list:empty::before {
-    content: "No shelves yet";
-    color: var(--text-muted);
-    font-size: clamp(1rem, 6cqi, 1.75rem);
-}
-
-.shelf-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 8px 8px 8px 16px;
-    border: 3px solid var(--border);
-    border-radius: 12px;
-    font-size: clamp(1rem, 6cqi, 1.75rem);
-}
-
-/* long shelf names (up to 50 characters) wrap instead of pushing the button out */
-.shelf-row-name {
-    flex: 1;
-    min-width: 0;
-    overflow-wrap: anywhere;
-}
-
-.shelf-row button {
-    flex-shrink: 0;
-    padding: 12px 16px;
-    border: none;
-    border-radius: 8px;
-    font-size: clamp(1rem, 5cqi, 1.5rem);
+    white-space: pre-line;
+    /* the server's line breaks separate the details */
 }
 
 .receipt {
@@ -813,7 +818,8 @@ dialog form {
 
 .receipt table {
     width: 100%;
-    border-collapse: collapse; /* this means the items in the table share their borders instead of doubling it */
+    border-collapse: collapse;
+    /* this means the items in the table share their borders instead of doubling it */
     font-size: clamp(1rem, 7cqi, 2rem);
 }
 
@@ -886,13 +892,15 @@ dialog form {
 .toasts {
     position: fixed;
     right: 1rem;
-    bottom: calc(11vh + 1rem); /* just above the bottombar */
+    bottom: calc(11vh + 1rem);
+    /* just above the bottombar */
     z-index: 10;
     display: flex;
     flex-direction: column;
     align-items: flex-end;
     gap: 1rem;
-    pointer-events: none; /* only the toasts themselves catch clicks */
+    pointer-events: none;
+    /* only the toasts themselves catch clicks */
 }
 
 .toast {
@@ -972,4 +980,223 @@ dialog form {
     margin: 0;
     font-family: monospace;
     font-weight: 400;
+}
+
+.date-picker {
+    width: 60dvb;
+    height: 60svb;
+}
+
+.date-input {
+    font-size: clamp(2rem, 11cqi, 3.5rem);
+    border-width: 4px;
+    border-radius: 10px;
+    border-color: var(--black);
+    border-style: solid;
+    margin-bottom: 4dvh;
+}
+
+.date-arrows {
+    display: flex;
+    justify-content: center;
+    gap: 1rem;
+    max-width: 100%;
+    align-items: center;
+}
+
+.date-arrows span {
+    font-size: clamp(1.5rem, 8cqi, 2.5rem);
+    margin-bottom: 1dvh;
+}
+
+.date-up,
+.date-down {
+    width: clamp(60px, 20vw, 100px);
+    height: clamp(60px, 20vw, 100px);
+    border-radius: 10px;
+    margin-bottom: 1dvh;
+}
+
+.date-up.date-up-day::before {
+    content: "+1";
+    font-size: 3rem;
+}
+
+.date-down.date-down-day::before {
+    content: "-1";
+    font-size: 3rem;
+}
+
+.date-up.date-up-week::before {
+    content: "+7";
+    font-size: 3rem;
+}
+
+.date-down.date-down-week::before {
+    content: "-7";
+    font-size: 3rem;
+}
+/* Admin panel */
+main.admin {
+    flex-direction: row;
+}
+
+.admin-menu {
+    display: flex;
+    flex-direction: column;
+    width: 220px;
+    background-color: var(--navy-dark);
+}
+
+.admin-tab {
+    padding: 1rem;
+    border: none;
+    background: transparent;
+    color: var(--blue-gray);
+    font-size: 1.1rem;
+    text-align: left;
+}
+
+.admin-tab.active {
+    background-color: var(--blue);
+    color: var(--white);
+}
+
+.admin-add {
+    padding: 0.5rem 1.5rem;
+    border-radius: 12px;
+    font-size: 1.1rem;
+    margin-bottom: 1.5rem;
+}
+
+.field-hint {
+    color: var(--text-muted);
+}
+
+.row-actions {
+    text-align: right;
+}
+
+.row-actions button {
+    padding: 0.4rem 1rem;
+    border-radius: 8px;
+    font-size: 1rem;
+}
+
+.trash-icon {
+    display: block;
+    height: 1.2rem;
+}
+
+.admin-content {
+    flex: 1 1 0;
+    padding: 1rem 2rem;
+    overflow: auto;
+}
+
+.admin-content h3 {
+    margin-top: 2rem;
+}
+
+.admin-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 1.1rem;
+}
+
+.admin-table th {
+    text-align: left;
+    border-bottom: 3px solid var(--border);
+}
+
+.admin-table th,
+.admin-table td {
+    padding: 0.75rem;
+}
+
+.admin-table td {
+    border-bottom: 2px solid var(--white-edge);
+}
+
+.loanable-descriptors {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.loanable-descriptor {
+    border: 2px solid var(--white-edge);
+    border-radius: 12px;
+}
+
+.loanable-descriptor summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0.75rem;
+    font-size: 1.1rem;
+    cursor: pointer;
+}
+
+.loanable-descriptor summary::before {
+    content: "▸";
+    transition: transform 0.15s;
+}
+
+.loanable-descriptor[open] summary::before {
+    transform: rotate(90deg);
+}
+
+.loanable-descriptor-name {
+    font-weight: 800;
+}
+
+.loanable-descriptor-count {
+    color: var(--text-muted);
+}
+
+.loanable-descriptor summary button {
+    margin-left: auto;
+    padding: 0.4rem 1rem;
+    border-radius: 8px;
+    font-size: 1rem;
+}
+
+.loanable-descriptor .admin-table {
+    border-top: 2px solid var(--white-edge);
+}
+
+#adminLogoutButton {
+    margin-left: 1rem;
+    padding: 0.4rem 1rem;
+    border-radius: 8px;
+    font-size: 1rem;
+}
+
+.admin-table tr.overdue {
+    color: var(--red);
+    font-weight: 800;
+}
+
+/* Admin login page */
+main.login {
+    align-items: center;
+    justify-content: center;
+}
+
+.login-form {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    width: min(28rem, 100% - 32px);
+}
+
+.login-form button {
+    padding: 0.75rem;
+    border-radius: 12px;
+    font-size: 1.25rem;
+}
+
+.staff-id {
+    text-transform: uppercase;
 }

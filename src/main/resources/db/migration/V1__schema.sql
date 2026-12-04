@@ -17,7 +17,7 @@ WHERE office_deleted IS NULL;
 CREATE TABLE it_staffs (
   it_staff_id SERIAL PRIMARY KEY,
   -- The first digits before @ in the employees work e-mail adress.
-  username VARCHAR(50) NOT NULL,
+  username VARCHAR(50) NOT NULL CONSTRAINT lowercase_username CHECK (username = lower(username)),
   first_name VARCHAR(50) NOT NULL,
   last_name VARCHAR(50) NOT NULL,
   -- Soft delete, null if not deleted
@@ -39,24 +39,6 @@ CREATE TABLE admins (
   admin_deleted TIMESTAMPTZ,
   it_staff_id INTEGER UNIQUE NOT NULL REFERENCES it_staffs (it_staff_id) ON DELETE CASCADE
 );
-
--- Represents physical storage locations within an office.
-CREATE TABLE shelves (
-  shelf_id SERIAL PRIMARY KEY,
-  -- Both the name and barcode key of the shelf.
-  shelf_name VARCHAR(50) NOT NULL,
-  -- Name of the room containing the shelf.
-  room_name VARCHAR(50),
-  -- Soft delete, null if not deleted
-  shelf_deleted TIMESTAMPTZ,
-  office_id INTEGER NOT NULL REFERENCES offices (office_id) ON DELETE CASCADE
-);
-
--- The shelf name has to be unique within its office,
--- for shelves which are not soft deleted.
-CREATE UNIQUE INDEX unique_active_shelf
-ON shelves (office_id, shelf_name)
-WHERE shelf_deleted IS NULL;
 
 CREATE TABLE descriptors (
   descriptor_id SERIAL PRIMARY KEY,
@@ -88,7 +70,7 @@ WHERE descriptor_deleted IS NULL;
 -- The barcodes associated with each descriptor
 CREATE TABLE descriptor_barcodes (
   barcode_id SERIAL PRIMARY KEY,
-  barcode_key VARCHAR(50) NOT NULL,
+  barcode_key VARCHAR(50) NOT NULL CONSTRAINT lowercase_barcode CHECK (barcode_key = lower(barcode_key)),
   descriptor_id INTEGER NOT NULL,
   office_id INTEGER NOT NULL,
    -- Ensures barcodes are unique within each office.
@@ -101,15 +83,14 @@ CREATE TABLE descriptor_barcodes (
 CREATE TABLE loanables (
   loanable_id SERIAL PRIMARY KEY,
   -- Barcode tag identifier used to identify an individual loanable.
-  loanable_barcode VARCHAR(100) NOT NULL,
+  loanable_barcode VARCHAR(100) NOT NULL CONSTRAINT lowercase_loanable_barcode CHECK (loanable_barcode = lower(loanable_barcode)),
   -- "copy number" eg. laptop"3"
   unit_number INTEGER NOT NULL CONSTRAINT positive_unit_number CHECK (unit_number >= 0),
   -- The template from descriptor is filled out when adding loanables
   loanable_info_field VARCHAR(800),
   -- Soft delete, null if not deleted
   loanable_deleted TIMESTAMPTZ,
-  descriptor_id INTEGER NOT NULL REFERENCES descriptors (descriptor_id) ON DELETE CASCADE,
-  shelf_id INTEGER REFERENCES shelves (shelf_id) ON DELETE SET NULL
+  descriptor_id INTEGER NOT NULL REFERENCES descriptors (descriptor_id) ON DELETE CASCADE
 );
 
 -- Barcodes must be unique among active loanables.
@@ -123,27 +104,21 @@ CREATE UNIQUE INDEX unique_active_loanable_unit_number
 ON loanables (descriptor_id, unit_number)
 WHERE loanable_deleted IS NULL;
 
--- Associates descriptors with their possible storage locations.
--- A descriptor may be stored on multiple shelves, and shelves can contain multible descriptors.
-CREATE TABLE descriptor_shelves (
-  descriptor_id INTEGER NOT NULL REFERENCES descriptors (descriptor_id) ON DELETE CASCADE,
-  shelf_id INTEGER NOT NULL REFERENCES shelves (shelf_id) ON DELETE CASCADE,
-  PRIMARY KEY (descriptor_id, shelf_id)
-);
-
 -- Records the borrowing of individual loanable items.
 -- Loan agreements cannot directly be deleted through deletion of a loanable.
 CREATE TABLE loan_agreements (
   loan_id SERIAL PRIMARY KEY,
   loan_time TIMESTAMPTZ NOT NULL,
   agreed_return_date TIMESTAMPTZ NOT NULL,
-  borrower VARCHAR(50) NOT NULL,
+  borrower VARCHAR(50) NOT NULL CONSTRAINT lowercase_borrower CHECK (borrower = lower(borrower)),
   note VARCHAR(500),
   -- Return date instead of soft delete, null if not deleted
   actual_return_date TIMESTAMPTZ,
   -- The agreed return date cannot be before the date borrowed
   CONSTRAINT chk_agreed_return_date CHECK (agreed_return_date > loan_time),
-  loanable_id INTEGER NOT NULL REFERENCES loanables (loanable_id) ON DELETE RESTRICT
+  loanable_id INTEGER NOT NULL REFERENCES loanables (loanable_id) ON DELETE RESTRICT,
+  -- The IT staff member who lent the item.
+  lender_id INTEGER NOT NULL REFERENCES it_staffs (it_staff_id) ON DELETE RESTRICT
 );
 
 -- Ensures a loanable can only have one active loan agreement at a time.
@@ -200,14 +175,14 @@ CREATE TABLE log_entries (
   entry_time TIMESTAMPTZ NOT NULL,
   office_id INTEGER NOT NULL REFERENCES offices (office_id) ON DELETE RESTRICT,
   it_staff_id INTEGER REFERENCES it_staffs (it_staff_id) ON DELETE CASCADE,
-  shelf_id INTEGER REFERENCES shelves (shelf_id) ON DELETE CASCADE,
   descriptor_id INTEGER REFERENCES descriptors (descriptor_id) ON DELETE CASCADE,
+  quantity_delta INTEGER,
   loanable_id INTEGER REFERENCES loanables (loanable_id) ON DELETE CASCADE,
   loan_id INTEGER REFERENCES loan_agreements (loan_id) ON DELETE CASCADE,
   stock_alert_id INTEGER REFERENCES stock_alerts (stock_alert_id) ON DELETE CASCADE,
   loan_alert_id INTEGER REFERENCES loan_alerts (loan_alert_id) ON DELETE CASCADE,
   inactivity_alert_id INTEGER REFERENCES inactivity_alerts (inactivity_alert_id) ON DELETE CASCADE,
-  borrower VARCHAR(50),
+  borrower VARCHAR(50) CONSTRAINT lowercase_log_borrower CHECK (borrower = lower(borrower)),
   info VARCHAR(500)
 );
 

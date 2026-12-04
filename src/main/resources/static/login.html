@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>NOWACO SIMPLE Admin Login</title>
+        <link rel="stylesheet" href="styles.css" />
+        <link rel="icon" href="images/nowaco-logo.png" type="image/png" />
+    </head>
+    <body>
+        <header>
+            <nav class="navbar">
+                <ol>
+                    <li class="navbar-element">
+                        <img src="images/nowaco-logo.png" id="logo" />
+                    </li>
+                    <li class="navbar-element">Admin panel</li>
+                </ol>
+            </nav>
+        </header>
+        <main class="login">
+            <form class="login-form" id="loginForm">
+                <h2>Log in</h2>
+                <div class="form-field">
+                    <label for="loginStaffId">Staff ID</label>
+                    <input
+                        id="loginStaffId"
+                        class="staff-id"
+                        name="staffId"
+                        autocomplete="off"
+                        autocapitalize="off"
+                        spellcheck="false"
+                        autofocus
+                        required
+                    />
+                </div>
+                <div class="form-field">
+                    <label for="loginOffice">Office</label>
+                    <select id="loginOffice" name="office" required>
+                        <option value="" disabled selected>Choose an office...</option>
+                    </select>
+                </div>
+                <button type="submit" class="green raised">Log in</button>
+            </form>
+        </main>
+        <div id="toasts" class="toasts"></div>
+        <template id="toast-template">
+            <button type="button" class="toast raised">
+                <img src="images/check-solid-full.svg" class="toast-icon" />
+                <span class="toast-message"></span>
+                <span class="toast-count"></span>
+            </button>
+        </template>
+        <script type="module" src="js/login.js"></script>
+    </body>
+</html>

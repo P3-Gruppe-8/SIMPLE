@@ -1,15 +1,17 @@
 package simple.domain.repository;
 
+import java.util.List;
 import java.util.Optional;
+import simple.domain.exception.ActiveLoanException;
 import simple.domain.exception.DataAccessException;
+import simple.domain.itemmanagement.ConsumableRegistration;
 import simple.domain.itemmanagement.Descriptor;
+import simple.domain.itemmanagement.LoanableDescriptorRegistration;
 
 public interface DescriptorRepository {
 
     /*
      * public Optional<Descriptor> findById(int id);
-     *
-     * public List<Shelf> findPossibleShelves(int descriptorId);
      *
      * public Optional<Descriptor> findByName(String name);
      *
@@ -19,7 +21,7 @@ public interface DescriptorRepository {
     /**
      * Adjusts the stored stock quantity by the given amount.
      *
-     * @param descriptor_id the ID of the descriptor to update
+     * @param descriptorId the ID of the descriptor to update
      * @param change        the quantity adjustment, positive for restocking
      *                      and negative for write-offs
      * @return {@code true} if a descriptor row was updated,
@@ -30,16 +32,19 @@ public interface DescriptorRepository {
      */
     public Optional<Descriptor> changeQuantity(String barcode, int officeId, int delta);
 
-    public Optional<Descriptor> findByBarcode(String barcode, int office_id);
+    public Optional<Descriptor> findByBarcode(String barcode, int officeId);
 
-    public boolean softDelete(int descriptor_id, int office_id);
+    public boolean softDelete(int descriptorId, int officeId);
 
-    public boolean createNew(
-            String descriptorName,
-            boolean isLoanable,
-            String infoField,
-            int officeId,
-            String barcode,
-            String shelfName,
-            int minQuantity);
+    /**
+     * Soft deletes a loanable descriptor and all its units in one transaction.
+     *
+     * @return the IDs of the deleted units
+     * @throws ActiveLoanException if any unit is on loan; nothing is deleted then
+     */
+    public List<Integer> softDeleteLoanableDescriptor(int descriptorId, int officeId);
+
+    public Descriptor createNewConsumableDescriptor(ConsumableRegistration registration, int officeId);
+
+    public Descriptor createLoanableDescriptor(LoanableDescriptorRegistration registration, int officeId);
 }

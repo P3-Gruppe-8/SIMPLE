@@ -3,6 +3,7 @@ package simple.domain.dao;
 import java.util.ArrayList;
 import java.util.Optional;
 import simple.domain.itemmanagement.Loanable;
+import simple.domain.itemmanagement.LoanableLogEntry;
 import simple.domain.itemmanagement.LoanableRegistration;
 
 public interface LoanableDAO {
@@ -11,12 +12,9 @@ public interface LoanableDAO {
 
     public ArrayList<Loanable> findAllByDescriptor(int descriptorId);
 
-    public void create(LoanableRegistration loanableRegistration, int unitNumber);
+    public LoanableLogEntry create(LoanableRegistration loanableRegistration, int unitNumber);
 
-    /*
-     * public Optional<Loanable> findByUnitName(int unitNumber, Descriptor
-     * descriptor);
-     *
-     * public void delete(String barcode);
-     */
+    public LoanableLogEntry softDelete(int loanableId, int officeId);
+
+    public int findQuantity(int loanableId, int officeId);
 }

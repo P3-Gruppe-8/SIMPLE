@@ -37,6 +37,15 @@ export async function registerItemType(itemType) {
     return await send("POST", "descriptors", itemType);
 }
 
+// descriptor as { name, infoTemplate }
+export async function registerLoanableDescriptor(descriptor) {
+    return await send("POST", "descriptors/loanable", descriptor);
+}
+
+export async function deleteLoanableDescriptor(id) {
+    return await send("DELETE", "descriptors/loanable/" + id);
+}
+
 // the item type as { barcode, name, quantity }
 export async function getItemDetails(barcode) {
     return JSON.parse(await send("GET", descriptorPath(barcode)));
@@ -58,28 +67,6 @@ export async function writeOff(barcode, amount) {
     });
 }
 
-// the item type's possible shelves, as a list of shelf names
-export async function getItemTypeLocations(barcode) {
-    return JSON.parse(await send("GET", descriptorPath(barcode) + "/shelves"));
-}
-
-// replaces the item type's possible shelves with `shelves`, a list of shelf names
-export async function setItemTypeLocations(barcode, shelves) {
-    return await send("PUT", descriptorPath(barcode) + "/shelves", shelves);
-}
-
-export async function addItemTypeLocation(barcode, shelf) {
-    return await send(
-        "PUT",
-        descriptorPath(barcode) + "/shelves/" + encodeURIComponent(shelf),
-    );
-}
-
-// the office's shelves, as a list of shelf names
-export async function getShelves() {
-    return JSON.parse(await send("GET", "shelves"));
-}
-
 // the offices as a list of { id, name }
 export async function getOffices() {
     return JSON.parse(await send("GET", "offices"));
@@ -90,6 +77,44 @@ export async function checkStaff(username) {
     return await send("GET", "staff/" + encodeURIComponent(username));
 }
 
+<<<<<<< HEAD
 export async function getAlerts() {
     return await send("GET", "alerts/");
+=======
+// the office's IT staff, as a list of { id, username, firstName, lastName }
+export async function getAllStaff() {
+    return JSON.parse(await send("GET", "staff"));
+}
+
+// staff as { username, firstName, lastName }
+export async function registerStaff(staff) {
+    return await send("POST", "staff", staff);
+}
+
+export async function deleteStaff(id) {
+    return await send("DELETE", "staff/id/" + id);
+}
+
+// the office's descriptors, as a list of { id, loanable, name, quantity }
+export async function getAllDescriptors() {
+    return JSON.parse(await send("GET", "descriptors"));
+}
+
+// the office's loanables, as a list of { barcode, descriptorId, unitNumber, infoField }
+export async function getAllLoanables() {
+    return JSON.parse(await send("GET", "loanables"));
+}
+
+// the office's active loans, as a list of
+// { id, descriptorName, unitNumber, barcode, borrower, lender, loanTime, agreedReturnDate, note, overdue }
+export async function getAllLoans() {
+    return JSON.parse(await send("GET", "loan-agreements"));
+}
+
+export async function endLoan(barcode) {
+    return await send(
+        "DELETE",
+        "loan-agreements/" + encodeURIComponent(barcode),
+    );
+>>>>>>> main
 }
