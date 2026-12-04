@@ -131,7 +131,7 @@ public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
 
     public void changeReturnDate(OffsetDateTime newDate, int loanAgreementId) {
 
-        String sql = """
+        final String SQL = """
                 UPDATE loan_agreements
                 SET agreed_return_date = ?
                 WHERE loan_id = ?
@@ -141,7 +141,7 @@ public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
         DatabaseConnection db = new DatabaseConnection();
         try (Connection connection = db.getDbConnection()) {
             connection.setAutoCommit(false);
-            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            try (PreparedStatement statement = connection.prepareStatement(SQL)) {
                 statement.setObject(1, newDate);
                 statement.setInt(2, loanAgreementId);
 
@@ -177,7 +177,7 @@ public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
 
         DatabaseConnection db = new DatabaseConnection();
         try (Connection connection = db.getDbConnection();
-                PreparedStatement statement = connection.prepareStatement(sql)) {
+                PreparedStatement statement = connection.prepareStatement(SQL)) {
             statement.setInt(1, officeId);
 
             try (ResultSet result = statement.executeQuery()) {

@@ -14,6 +14,7 @@ import java.util.Optional;
 import simple.domain.exception.ActiveLoanException;
 import simple.domain.exception.AffectedRowsException;
 import simple.domain.exception.AlreadyExistsException;
+import simple.domain.exception.LastBarcodeException;
 import simple.domain.exception.QuantityException;
 import simple.domain.itemmanagement.ConsumableRegistration;
 import simple.domain.itemmanagement.Descriptor;
@@ -67,6 +68,44 @@ public class DescriptorController {
         context.status(HttpStatus.CREATED).result("Registered " + registration.name());
     }
 
+    // started from a list of item types, so the item type is picked by id (like staff)
+    public void addBarcode(Context context) {
+        int id = context.pathParamAsClass("id", Integer.class).get();
+        NewBarcode newBarcode = context.bodyAsClass(NewBarcode.class);
+        requireNotBlank(newBarcode.barcode(), "barcode");
+        Descriptor descriptor;
+        try {
+            descriptor = descriptorService
+                    .addBarcode(id, newBarcode.barcode(), requireOfficeId(context), requireStaffId(context))
+                    .orElseThrow(() -> new NotFoundResponse("No such item type, it may have been deleted"));
+        } catch (AlreadyExistsException e) {
+            context.status(HttpStatus.CONFLICT).result("Another item type already has this barcode");
+            return;
+        }
+        context.status(HttpStatus.CREATED).result("Added the barcode to " + descriptor.name());
+    }
+
+    public void getBarcodes(Context context) {
+        int id = context.pathParamAsClass("id", Integer.class).get();
+        context.json(descriptorService.findBarcodes(id, requireOfficeId(context)));
+    }
+
+    public void deleteBarcode(Context context) {
+        int id = context.pathParamAsClass("id", Integer.class).get();
+        String barcode = context.pathParam("barcode");
+        boolean deleted;
+        try {
+            deleted = descriptorService.deleteBarcode(id, barcode, requireOfficeId(context), requireStaffId(context));
+        } catch (LastBarcodeException e) {
+            context.status(HttpStatus.CONFLICT).result("Can't delete the barcode: " + e.getMessage());
+            return;
+        }
+        if (!deleted) {
+            throw new NotFoundResponse("The item type doesn't have this barcode, it may already be deleted");
+        }
+        context.result("Deleted barcode " + barcode);
+    }
+
     public void getAll(Context context) {
         Inventory inventory = inventoryService.getOverviewByOffice(requireOfficeId(context));
         List<DescriptorSummary> summaries = new ArrayList<>();
@@ -81,10 +120,11 @@ public class DescriptorController {
 
     public void getOne(Context context) {
         String barcode = context.pathParam("barcode");
-        Descriptor descriptor = descriptorService
-                .findByBarcode(barcode, requireOfficeId(context))
-                .orElseThrow(() -> noSuchItemType(barcode));
-        context.json(new DescriptorDetails(barcode, descriptor.name(), descriptor.quantity()));
+        int officeId = requireOfficeId(context);
+        Descriptor descriptor =
+                descriptorService.findByBarcode(barcode, officeId).orElseThrow(() -> noSuchItemType(barcode));
+        List<String> barcodes = descriptorService.findBarcodes(descriptor.id(), officeId);
+        context.json(new DescriptorDetails(barcode, descriptor.name(), descriptor.quantity(), barcodes));
     }
 
     public void delete(Context context) {

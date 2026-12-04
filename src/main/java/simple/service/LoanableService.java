@@ -2,19 +2,25 @@ package simple.service;
 
 import java.util.ArrayList;
 import java.util.Optional;
+import simple.dataaccess.jdbc.JdbcLogEntryDAO;
 import simple.domain.dao.LoanableDAO;
 import simple.domain.itemmanagement.Barcodes;
 import simple.domain.itemmanagement.Loanable;
+import simple.domain.itemmanagement.LoanableLogEntry;
 import simple.domain.itemmanagement.LoanableRegistration;
+import simple.domain.logging.LogEntry;
+import simple.domain.logging.LogEntryType;
 
 public class LoanableService {
 
     LoanableDAO loanableDao;
     AlertService alertService;
+    ITStaffService itStaffService;
 
-    public LoanableService(LoanableDAO loanableDao, AlertService alertService) {
+    public LoanableService(LoanableDAO loanableDao, AlertService alertService, ITStaffService itStaffService) {
         this.loanableDao = loanableDao;
         this.alertService = alertService;
+        this.itStaffService = itStaffService;
     }
 
     public Optional<Loanable> getLoanable(String barcode) {
@@ -22,8 +28,8 @@ public class LoanableService {
         return loanableDao.findByBarcode(Barcodes.normalize(barcode));
     }
 
-    public void create(LoanableRegistration loanableRegistration, int officeId) {
-
+    public void create(LoanableRegistration loanableRegistration, int officeId, String itStaffUsername) {
+        int itStaffId = itStaffService.requireId(itStaffUsername, officeId);
         ArrayList<Loanable> loanables = loanableDao.findAllByDescriptor(loanableRegistration.descriptorId());
 
         // finds the lowest unit number that is not in use
@@ -33,6 +39,16 @@ public class LoanableService {
             if (loanable.unitNumber() == expected) expected++;
             else break;
         }
+
+        LoanableLogEntry loanable = loanableDao.create(loanableRegistration, expected);
+
+        // Create log entry for creation of a loanable
+        LogEntry entry = new LogEntry(LogEntryType.LOANABLE_CREATED, officeId)
+                .itStaff(itStaffId)
+                .descriptor(loanable.descriptorId())
+                .loanable(loanable.id());
+
+        JdbcLogEntryDAO.insert(entry);
 
         // Check quantity and clear stock alert if quantity is above threshold
         Optional<Loanable> optionalLoanable = getLoanable(loanableRegistration.barcode());
@@ -45,8 +61,17 @@ public class LoanableService {
         }
     }
 
-    void softDelete(int loanableId, int officeId) {
-        loanableDao.softDelete(loanableId, officeId);
+    void softDelete(int loanableId, int officeId, String itStaffUsername) {
+        int itStaffId = itStaffService.requireId(itStaffUsername, officeId);
+        LoanableLogEntry loanable = loanableDao.softDelete(loanableId, officeId);
+
+        // Create log entry for creation of a loanable
+        LogEntry entry = new LogEntry(LogEntryType.LOANABLE_DELETED, officeId)
+                .itStaff(itStaffId)
+                .descriptor(loanable.descriptorId())
+                .loanable(loanable.id());
+
+        JdbcLogEntryDAO.insert(entry);
 
         // Check quantity and raise stock alert if quantity is below threshold
         int quantity = getQuantity(loanableId, officeId);

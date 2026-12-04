@@ -244,7 +244,7 @@ BEGIN
          borrower, info)
     VALUES
         (
-            'BORROW',
+            'LOAN_CREATED',
             CURRENT_TIMESTAMP - INTERVAL '2 days',
             aalborg_id,
             anna_id,
@@ -255,7 +255,7 @@ BEGIN
             'Temporary replacement laptop.'
         ),
         (
-            'BORROW',
+            'LOAN_CREATED',
             CURRENT_TIMESTAMP - INTERVAL '10 days',
             aalborg_id,
             peter_id,

@@ -12,7 +12,7 @@ import simple.domain.logging.LogEntry;
 public class JdbcLogEntryDAO {
 
     public static void insert(LogEntry entry) {
-        String sql = """
+        final String SQL = """
                 INSERT INTO log_entries (
                     entry_type, entry_time, office_id, it_staff_id,
                     descriptor_id, quantity_delta, loanable_id, loan_id, stock_alert_id,
@@ -22,7 +22,7 @@ public class JdbcLogEntryDAO {
 
         DatabaseConnection db = new DatabaseConnection();
         try (Connection connection = db.getDbConnection();
-                PreparedStatement statement = connection.prepareStatement(sql)) {
+                PreparedStatement statement = connection.prepareStatement(SQL)) {
             statement.setString(1, entry.getType().name());
             statement.setObject(2, OffsetDateTime.now());
             statement.setInt(3, entry.getOfficeId());

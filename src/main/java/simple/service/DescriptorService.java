@@ -27,6 +27,10 @@ public class DescriptorService {
         return descriptorRepository.findByBarcode(Barcodes.normalize(barcode), officeId);
     }
 
+    public List<String> findBarcodes(int descriptorId, int officeId) {
+        return descriptorRepository.findBarcodes(descriptorId, officeId);
+    }
+
     public Optional<Descriptor> writeOff(String barcode, int officeId, int amount) {
         Optional<Descriptor> optionalChangedDescriptor =
                 descriptorRepository.changeQuantity(Barcodes.normalize(barcode), officeId, -amount);
@@ -120,6 +124,32 @@ public class DescriptorService {
                 .itStaff(itStaffId);
 
         JdbcLogEntryDAO.insert(entry);
+    }
+
+    public Optional<Descriptor> addBarcode(int descriptorId, String barcode, int officeId, String itStaffUsername) {
+        int itStaffId = itStaffService.requireId(itStaffUsername, officeId);
+        String normalizedBarcode = Barcodes.normalize(barcode);
+        Optional<Descriptor> descriptor = descriptorRepository.addBarcode(descriptorId, normalizedBarcode, officeId);
+        if (descriptor.isPresent()) {
+            JdbcLogEntryDAO.insert(new LogEntry(LogEntryType.BARCODE_ADDED, officeId)
+                    .descriptor(descriptorId)
+                    .itStaff(itStaffId)
+                    .info(normalizedBarcode));
+        }
+        return descriptor;
+    }
+
+    public boolean deleteBarcode(int descriptorId, String barcode, int officeId, String itStaffUsername) {
+        int itStaffId = itStaffService.requireId(itStaffUsername, officeId);
+        String normalizedBarcode = Barcodes.normalize(barcode);
+        boolean deleted = descriptorRepository.deleteBarcode(descriptorId, normalizedBarcode, officeId);
+        if (deleted) {
+            JdbcLogEntryDAO.insert(new LogEntry(LogEntryType.BARCODE_DELETED, officeId)
+                    .descriptor(descriptorId)
+                    .itStaff(itStaffId)
+                    .info(normalizedBarcode));
+        }
+        return deleted;
     }
 
     public void getItemDetails(String barcode) {}

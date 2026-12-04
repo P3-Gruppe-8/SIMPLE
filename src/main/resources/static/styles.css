@@ -546,6 +546,16 @@ dialog.msgbox .dialog-footer span {
     font-size: clamp(1rem, 18cqw, 1.75rem);
 }
 
+/* two buttons per row; a .full-row button takes a row of its own */
+.dialog-footer.two-rows {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+}
+
+.dialog-footer.two-rows .full-row {
+    grid-column: span 2;
+}
+
 dialog.msgbox h2 {
     font-size: 2.5rem;
     margin-bottom: 0;
@@ -579,7 +589,7 @@ dialog[open] {
 
 .form-field {
     display: flex;
-    overflow-y: scroll;
+    overflow-y: auto;
     max-height: 55cqh;
     flex-direction: column;
     gap: 8px;
@@ -806,6 +816,10 @@ dialog form {
     border-radius: 12px;
     white-space: pre-line;
     /* the server's line breaks separate the details */
+    /* fills the rest of the dialog and scrolls on its own, so many barcodes can't push the other fields and buttons away */
+    flex: 1 1 0;
+    min-height: 6rem;
+    overflow-y: auto;
 }
 
 .receipt {
@@ -1118,18 +1132,18 @@ main.admin {
     border-bottom: 2px solid var(--white-edge);
 }
 
-.loanable-descriptors {
+.descriptor-accordions {
     display: flex;
     flex-direction: column;
     gap: 12px;
 }
 
-.loanable-descriptor {
+.descriptor-accordion {
     border: 2px solid var(--white-edge);
     border-radius: 12px;
 }
 
-.loanable-descriptor summary {
+.descriptor-accordion summary {
     display: flex;
     align-items: center;
     gap: 12px;
@@ -1138,31 +1152,31 @@ main.admin {
     cursor: pointer;
 }
 
-.loanable-descriptor summary::before {
+.descriptor-accordion summary::before {
     content: "▸";
     transition: transform 0.15s;
 }
 
-.loanable-descriptor[open] summary::before {
+.descriptor-accordion[open] summary::before {
     transform: rotate(90deg);
 }
 
-.loanable-descriptor-name {
+.descriptor-accordion-name {
     font-weight: 800;
 }
 
-.loanable-descriptor-count {
+.descriptor-accordion-count {
     color: var(--text-muted);
 }
 
-.loanable-descriptor summary button {
+.descriptor-accordion summary button {
     margin-left: auto;
     padding: 0.4rem 1rem;
     border-radius: 8px;
     font-size: 1rem;
 }
 
-.loanable-descriptor .admin-table {
+.descriptor-accordion .admin-table {
     border-top: 2px solid var(--white-edge);
 }
 

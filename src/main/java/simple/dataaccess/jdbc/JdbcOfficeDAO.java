@@ -12,7 +12,7 @@ public class JdbcOfficeDAO implements OfficeDAO {
 
     @Override
     public List<Office> findAll() {
-        String sql = """
+        final String SQL = """
                 SELECT office_id, office_name
                 FROM offices
                 WHERE office_deleted IS NULL
@@ -23,7 +23,7 @@ public class JdbcOfficeDAO implements OfficeDAO {
 
         DatabaseConnection db = new DatabaseConnection();
         try (Connection connection = db.getDbConnection();
-                PreparedStatement statement = connection.prepareStatement(sql);
+                PreparedStatement statement = connection.prepareStatement(SQL);
                 ResultSet result = statement.executeQuery()) {
             while (result.next()) {
                 offices.add(new Office(result.getInt("office_id"), result.getString("office_name")));
