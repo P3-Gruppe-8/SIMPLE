@@ -95,7 +95,7 @@ public class Main {
         DescriptorService descriptorService =
                 new DescriptorService(new JdbcDescriptorRepository(), alertService, itStaffService);
         InventoryService inventoryService = new InventoryService(new JdbcInventory());
-        LoanableService loanableService = new LoanableService(new JdbcLoanableDAO(), alertService);
+        LoanableService loanableService = new LoanableService(new JdbcLoanableDAO(), alertService, itStaffService);
         LoanService loanService =
                 new LoanService(new JdbcLoanAgreementRepository(), loanableService, alertService, itStaffService);
 
