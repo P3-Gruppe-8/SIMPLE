@@ -3,8 +3,6 @@ package simple.service;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Optional;
-
-import io.javalin.compression.LeveledGzipStream;
 import simple.dataaccess.jdbc.JdbcLogEntryDAO;
 import simple.domain.itemmanagement.Barcodes;
 import simple.domain.itemmanagement.Loanable;
@@ -64,11 +62,9 @@ public class LoanService {
         int itStaffId = itStaffService.requireId(itStaffUsername, officeId);
         Optional<Loanable> loanable = loanableService.getLoanable(loanAgreementRegistration.loanableBarcode());
 
-        if (loanable.isEmpty())
-            return false;
+        if (loanable.isEmpty()) return false;
 
-        if (loanable.get().deleted() != null)
-            return false;
+        if (loanable.get().deleted() != null) return false;
 
         LoanAgreementLogEntry loanAgreement = loanAgreementRepository.create(
                 loanAgreementRegistration, loanable.get().id(), lenderId);
@@ -109,8 +105,7 @@ public class LoanService {
                     .info(newDate.toString()));
 
             alertService.clearLoanAlertIfNeeded(loanAgreementId, officeId);
-        } else
-            return false;
+        } else return false;
 
         return true;
     }
