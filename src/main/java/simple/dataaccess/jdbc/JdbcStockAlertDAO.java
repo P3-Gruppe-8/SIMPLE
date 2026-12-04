@@ -19,7 +19,7 @@ public class JdbcStockAlertDAO implements StockAlertDAO {
 
     @Override
     public ArrayList<StockAlert> getAllActive(int officeId) {
-        String sql = """
+        final String SQL = """
                 SELECT stock_alerts.*, descriptors.*
                 FROM stock_alerts
                 JOIN descriptors
@@ -35,7 +35,7 @@ public class JdbcStockAlertDAO implements StockAlertDAO {
 
         DatabaseConnection db = new DatabaseConnection();
         try (Connection connection = db.getDbConnection();
-                PreparedStatement statement = connection.prepareStatement(sql)) {
+                PreparedStatement statement = connection.prepareStatement(SQL)) {
             statement.setInt(1, officeId);
 
             try (ResultSet result = statement.executeQuery()) {
@@ -53,7 +53,7 @@ public class JdbcStockAlertDAO implements StockAlertDAO {
     // For consumable descriptors
     @Override
     public Optional<StockAlert> raiseAlertIfNeeded(Descriptor descriptor) {
-        String sql = """
+        final String SQL = """
                 UPDATE stock_alerts
                 SET raised = ?
                 FROM descriptors
@@ -71,7 +71,7 @@ public class JdbcStockAlertDAO implements StockAlertDAO {
 
         try (Connection connection = db.getDbConnection()) {
             connection.setAutoCommit(false);
-            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            try (PreparedStatement statement = connection.prepareStatement(SQL)) {
                 statement.setObject(1, OffsetDateTime.now());
                 statement.setInt(2, descriptor.id());
 
@@ -104,7 +104,7 @@ public class JdbcStockAlertDAO implements StockAlertDAO {
     @Override
     public Optional<StockAlert> clearAlertIfNeeded(Descriptor descriptor) {
 
-        String sql = """
+        final String SQL = """
                 UPDATE stock_alerts
                 SET raised = NULL
                 FROM descriptors
@@ -122,7 +122,7 @@ public class JdbcStockAlertDAO implements StockAlertDAO {
 
         try (Connection connection = db.getDbConnection()) {
             connection.setAutoCommit(false);
-            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            try (PreparedStatement statement = connection.prepareStatement(SQL)) {
                 statement.setInt(1, descriptor.id());
 
                 try (ResultSet result = statement.executeQuery()) {

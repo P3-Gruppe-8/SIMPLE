@@ -19,7 +19,7 @@ public class JdbcLoanAlertDAO implements LoanAlertDAO {
 
     @Override
     public ArrayList<LoanAlert> getActiveAlerts(int officeId) {
-        String sql = """
+        final String SQL = """
                 SELECT loan_alerts.*, loan_agreements.*, loanables.*, descriptors.*, it_staffs.username AS lender
                 FROM loan_alerts
                 JOIN loan_agreements
@@ -44,7 +44,7 @@ public class JdbcLoanAlertDAO implements LoanAlertDAO {
 
         DatabaseConnection db = new DatabaseConnection();
         try (Connection connection = db.getDbConnection();
-                PreparedStatement statement = connection.prepareStatement(sql)) {
+                PreparedStatement statement = connection.prepareStatement(SQL)) {
             statement.setInt(1, officeId);
 
             try (ResultSet result = statement.executeQuery()) {

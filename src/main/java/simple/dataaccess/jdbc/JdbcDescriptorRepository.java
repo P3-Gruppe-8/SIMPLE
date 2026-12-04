@@ -25,7 +25,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
         DatabaseConnection db = new DatabaseConnection();
         try (Connection connection = db.getDbConnection()) {
             connection.setAutoCommit(false);
-            String sql = """
+            final String SQL = """
                     UPDATE descriptors
                     SET quantity = descriptors.quantity + ?
                     FROM descriptor_barcodes
@@ -38,7 +38,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                     RETURNING descriptors.*
                     """;
 
-            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            try (PreparedStatement statement = connection.prepareStatement(SQL)) {
                 statement.setInt(1, delta);
                 statement.setString(2, barcode);
                 statement.setInt(3, officeId);
@@ -69,7 +69,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
     public Optional<Descriptor> findByBarcode(String barcode, int officeId) {
         DatabaseConnection db = new DatabaseConnection();
         try (Connection connection = db.getDbConnection()) {
-            String sql = """
+            final String SQL = """
                     SELECT descriptors.*
                     FROM descriptors
                     JOIN descriptor_barcodes
@@ -80,7 +80,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                         AND descriptors.descriptor_deleted IS NULL
                     """;
 
-            try (PreparedStatement statement = connection.prepareStatement(sql); ) {
+            try (PreparedStatement statement = connection.prepareStatement(SQL); ) {
                 statement.setString(1, barcode);
                 statement.setInt(2, officeId);
                 try (ResultSet result = statement.executeQuery()) {
@@ -291,7 +291,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
         try (Connection connection = db.getDbConnection()) {
             connection.setAutoCommit(false);
             try {
-                String sqlCreateDescriptor = """
+                final String SQL_CREATE_DESCRIPTOR = """
                         INSERT INTO descriptors
                         (descriptor_name, is_loanable, quantity, office_id)
                         VALUES (?, FALSE, 0, ?)
@@ -300,7 +300,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
 
                 Descriptor descriptor;
 
-                try (PreparedStatement statement = connection.prepareStatement(sqlCreateDescriptor)) {
+                try (PreparedStatement statement = connection.prepareStatement(SQL_CREATE_DESCRIPTOR)) {
                     statement.setString(1, registration.name());
                     statement.setInt(2, officeId);
 
@@ -312,13 +312,13 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                     }
                 }
 
-                String sqlAddBarcode = """
+                final String SQL_ADD_BARCODE = """
                         INSERT INTO descriptor_barcodes
                         (barcode_key, descriptor_id, office_id)
                         VALUES (?, ?, ?)
                         """;
 
-                try (PreparedStatement statement = connection.prepareStatement(sqlAddBarcode)) {
+                try (PreparedStatement statement = connection.prepareStatement(SQL_ADD_BARCODE)) {
                     statement.setString(1, registration.barcode());
                     statement.setInt(2, descriptor.id());
                     statement.setInt(3, officeId);
@@ -326,12 +326,12 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                     statement.executeUpdate();
                 }
 
-                String sqlAddStockAlert = """
+                final String SQL_ADD_STOCK_ALERT = """
                         INSERT INTO stock_alerts (urgency, raised, muted, min_quantity, stock_alert_deleted, descriptor_id)
                         VALUES ('WARNING', ?, FALSE, ?, NULL, ?)
                         """;
 
-                try (PreparedStatement statement = connection.prepareStatement(sqlAddStockAlert)) {
+                try (PreparedStatement statement = connection.prepareStatement(SQL_ADD_STOCK_ALERT)) {
 
                     // Clear stock alert if minimum quantity is 0, else raise immediately when
                     // created
