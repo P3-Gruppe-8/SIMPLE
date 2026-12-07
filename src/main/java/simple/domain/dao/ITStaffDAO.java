@@ -11,7 +11,8 @@ public interface ITStaffDAO {
 
     public Optional<ITStaff> findByUsername(String username, int officeId);
 
-    public void softDelete(int id, int officeId);
+    // returns the deleted staff member
+    public ITStaff softDelete(int id, int officeId);
 
     public ArrayList<ITStaff> findAll(int officeId);
 }

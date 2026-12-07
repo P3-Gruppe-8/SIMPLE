@@ -483,7 +483,6 @@ BEGIN
             retired_consumable_id INTEGER;
             retired_descriptor_id INTEGER;
             retired_loanable_id INTEGER;
-            retired_staff_id INTEGER;
             retired_at TIMESTAMPTZ;
         BEGIN
             FOR retired IN
@@ -501,8 +500,7 @@ BEGIN
 
                 INSERT INTO it_staffs (username, first_name, last_name, office_id, it_staff_deleted)
                 VALUES (retired.username,
-                        retired.first_name, retired.last_name, demo_office.office_id, retired_at)
-                RETURNING it_staff_id INTO retired_staff_id;
+                        retired.first_name, retired.last_name, demo_office.office_id, retired_at);
 
                 INSERT INTO descriptors (descriptor_name, is_loanable, quantity, office_id, descriptor_deleted)
                 VALUES (retired.consumable_name, FALSE, 0, demo_office.office_id, retired_at)
@@ -528,9 +526,9 @@ BEGIN
                     (entry_type, entry_time, office_id, it_staff_id, descriptor_id, loanable_id, info)
                 VALUES
                     ('IT_STAFF_ADDED', retired_at - INTERVAL '35 days', demo_office.office_id,
-                     retired_staff_id, NULL, NULL, NULL),
+                     demo_office.it_staff_id, NULL, NULL, retired.username),
                     ('IT_STAFF_DELETED', retired_at, demo_office.office_id,
-                     retired_staff_id, NULL, NULL, NULL),
+                     demo_office.it_staff_id, NULL, NULL, retired.username),
                     ('CONSUMABLE_DESCRIPTOR_CREATED', retired_at - INTERVAL '28 days', demo_office.office_id,
                      demo_office.it_staff_id, retired_consumable_id, NULL, NULL),
                     ('CONSUMABLE_DESCRIPTOR_DELETED', retired_at, demo_office.office_id,

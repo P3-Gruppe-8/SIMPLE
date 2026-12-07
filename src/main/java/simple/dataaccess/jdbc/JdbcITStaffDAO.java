@@ -72,13 +72,15 @@ public class JdbcITStaffDAO implements ITStaffDAO {
         }
     }
 
-    public void softDelete(int itStaffId, int officeId) {
+    // returns the deleted staff member
+    public ITStaff softDelete(int itStaffId, int officeId) {
         final String SQL = """
                 UPDATE it_staffs
                 SET it_staff_deleted = ?
                 WHERE it_staff_id = ?
                 AND office_id = ?
                 AND it_staff_deleted IS NULL
+                RETURNING *
                 """;
 
         DatabaseConnection db = new DatabaseConnection();
@@ -89,13 +91,16 @@ public class JdbcITStaffDAO implements ITStaffDAO {
                 statement.setInt(2, itStaffId);
                 statement.setInt(3, officeId);
 
-                int rowsAffected = statement.executeUpdate();
-
-                if (rowsAffected != 1) {
-                    throw new AffectedRowsException("Expected 1 row affected, but was " + rowsAffected);
+                ITStaff deleted;
+                try (ResultSet result = statement.executeQuery()) {
+                    if (!result.next()) {
+                        throw new AffectedRowsException("Expected 1 row affected, but was 0");
+                    }
+                    deleted = ITStaffMap.mapRow(result);
                 }
 
                 connection.commit();
+                return deleted;
             } catch (SQLException | RuntimeException e) {
                 connection.rollback();
                 throw e;
