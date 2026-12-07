@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import simple.dataaccess.fake.FakeDescriptorRepository;
@@ -14,11 +16,20 @@ import simple.dataaccess.fake.FakeLoanTable;
 import simple.dataaccess.fake.FakeLoanableDAO;
 import simple.dataaccess.fake.FakeLogEntryDAO;
 import simple.dataaccess.fake.FakeStockAlertDAO;
+import simple.domain.alert.StockAlert;
 import simple.domain.exception.UnknownStaffException;
 import simple.domain.itemmanagement.Descriptor;
 
 class DescriptorServiceTest {
-    private static final int OFFICE = 1;
+
+    // Each test starts with empty fakes and one IT staff member, set up in setUp()
+
+    private static final int OFFICE_ID = 1;
+    private static final String STAFF_USERNAME = "peha";
+    private static final String UNKNOWN_STAFF_USERNAME = "kila";
+    private static final String INK_NAME = "HP 305 ink cartridge";
+    private static final String INK_BARCODE = "5701234567892";
+    private static final String UNKNOWN_BARCODE = "5709999999994";
 
     private FakeDescriptorRepository descriptors;
     private FakeStockAlertDAO stockAlerts;
@@ -37,48 +48,88 @@ class DescriptorServiceTest {
         AlertService alertService = new AlertService(stockAlerts, new FakeLoanAlertDAO(loans), log);
         descriptorService = new DescriptorService(descriptors, alertService, new ITStaffService(itStaff, log), log);
 
-        itStaff.seedITStaff("peha", OFFICE);
+        itStaff.seedITStaff(STAFF_USERNAME, OFFICE_ID);
     }
 
+    // Writing off consumables lowers the quantity
     @Test
     void writeOffLowersQuantity() {
-        descriptors.seedConsumable("HP 305 ink cartridge", 3, "123", OFFICE);
 
-        Descriptor changed = descriptorService.writeOff("123", OFFICE, 1).orElseThrow();
+        // ARRANGE: Three ink cartridges are in stock.
+        int startQuantity = 3;
+        descriptors.seedConsumable(INK_NAME, startQuantity, INK_BARCODE, OFFICE_ID);
 
+        // ACT: Write off one cartridge.
+        Optional<Descriptor> result = descriptorService.writeOff(INK_BARCODE, OFFICE_ID, 1);
+
+        // ASSERT: Two cartridges should be left.
+        Descriptor changed = result.orElseThrow();
         assertEquals(2, changed.quantity());
     }
 
+    // Writing off below the minimum raises the stock alert
     @Test
     void writeOffBelowMinimumRaisesStockAlert() {
-        Descriptor ink = descriptors.seedConsumable("HP 305 ink cartridge", 3, "123", OFFICE);
-        stockAlerts.seedStockAlert(ink, 3, false);
 
-        descriptorService.writeOff("123", OFFICE, 1);
+        // ARRANGE: Three cartridges are in stock, and the minimum is three.
+        int startQuantity = 3;
+        int minQuantity = 3;
+        Descriptor ink = descriptors.seedConsumable(INK_NAME, startQuantity, INK_BARCODE, OFFICE_ID);
+        stockAlerts.seedStockAlert(ink, minQuantity, false);
 
-        assertEquals(1, stockAlerts.getAllActive(OFFICE).size());
+        // ACT: Write off one cartridge.
+        descriptorService.writeOff(INK_BARCODE, OFFICE_ID, 1);
+
+        // ASSERT: The stock alert should be raised.
+        ArrayList<StockAlert> activeAlerts = stockAlerts.getAllActive(OFFICE_ID);
+        assertEquals(1, activeAlerts.size());
     }
 
+    // Restocking up to the minimum clears the stock alert
     @Test
     void restockAboveMinimumClearsStockAlert() {
-        Descriptor ink = descriptors.seedConsumable("HP 305 ink cartridge", 1, "123", OFFICE);
-        stockAlerts.seedStockAlert(ink, 3, true);
 
-        descriptorService.restock("123", OFFICE, 5);
+        // ARRANGE: One cartridge is in stock, below the minimum of three, so the alert is raised.
+        int startQuantity = 1;
+        int minQuantity = 3;
+        Descriptor ink = descriptors.seedConsumable(INK_NAME, startQuantity, INK_BARCODE, OFFICE_ID);
+        stockAlerts.seedStockAlert(ink, minQuantity, true);
 
-        assertTrue(stockAlerts.getAllActive(OFFICE).isEmpty());
+        // ACT: Restock five cartridges.
+        descriptorService.restock(INK_BARCODE, OFFICE_ID, 5);
+
+        // ASSERT: The stock alert should be cleared.
+        ArrayList<StockAlert> activeAlerts = stockAlerts.getAllActive(OFFICE_ID);
+        assertTrue(activeAlerts.isEmpty());
     }
 
+    // Writing off an unknown barcode
     @Test
     void writeOffWithUnknownBarcodeReturnsEmpty() {
-        assertTrue(descriptorService.writeOff("999", OFFICE, 1).isEmpty());
+
+        // ARRANGE: No descriptor has the barcode.
+
+        // ACT: Write off one item with the unknown barcode.
+        Optional<Descriptor> result = descriptorService.writeOff(UNKNOWN_BARCODE, OFFICE_ID, 1);
+
+        // ASSERT: The write off should return an empty Optional.
+        assertTrue(result.isEmpty());
     }
 
+    // Refusing a deregister from someone who is not IT staff
     @Test
     void deregisterByUnknownStaffKeepsDescriptor() {
-        descriptors.seedConsumable("HP 305 ink cartridge", 3, "123", OFFICE);
 
-        assertThrows(UnknownStaffException.class, () -> descriptorService.deregisterConsumable("123", OFFICE, "kila"));
-        assertTrue(descriptorService.findByBarcode("123", OFFICE).isPresent());
+        // ARRANGE: Ink cartridges are registered.
+        descriptors.seedConsumable(INK_NAME, 3, INK_BARCODE, OFFICE_ID);
+
+        // ACT + ASSERT: An unknown username should be refused with an exception.
+        assertThrows(
+                UnknownStaffException.class,
+                () -> descriptorService.deregisterConsumable(INK_BARCODE, OFFICE_ID, UNKNOWN_STAFF_USERNAME));
+
+        // ASSERT: The descriptor should still be registered.
+        Optional<Descriptor> stored = descriptorService.findByBarcode(INK_BARCODE, OFFICE_ID);
+        assertTrue(stored.isPresent());
     }
 }
