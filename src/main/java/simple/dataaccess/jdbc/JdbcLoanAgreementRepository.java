@@ -136,7 +136,7 @@ public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
 
     public void changeReturnDate(OffsetDateTime newDate, int loanAgreementId) {
 
-        String sql = """
+        final String SQL = """
                 UPDATE loan_agreements
                 SET agreed_return_date = ?
                 WHERE loan_id = ?
@@ -146,7 +146,7 @@ public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
         DatabaseConnection db = new DatabaseConnection();
         try (Connection connection = db.getDbConnection()) {
             connection.setAutoCommit(false);
-            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            try (PreparedStatement statement = connection.prepareStatement(SQL)) {
                 statement.setObject(1, newDate);
                 statement.setInt(2, loanAgreementId);
 
@@ -170,8 +170,8 @@ public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
 
         ArrayList<LoanAgreement> loanAgreements = new ArrayList<LoanAgreement>();
 
-        String sql = """
-                SELECT loan_agreements.*, loanables.*, descriptors.*, it_staffs.username AS lender
+        final String SQL = """
+                SELECT loan_agreements.*, loanables.*, descriptors.*, it_staffs.*
                 FROM loan_agreements
                 JOIN loanables ON loan_agreements.loanable_id = loanables.loanable_id
                 JOIN descriptors ON loanables.descriptor_id = descriptors.descriptor_id
@@ -182,7 +182,7 @@ public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
 
         DatabaseConnection db = new DatabaseConnection();
         try (Connection connection = db.getDbConnection();
-                PreparedStatement statement = connection.prepareStatement(sql)) {
+                PreparedStatement statement = connection.prepareStatement(SQL)) {
             statement.setInt(1, officeId);
 
             try (ResultSet result = statement.executeQuery()) {
@@ -220,8 +220,7 @@ public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
                 if (result.next()) {
                     return LoanAgreementMap.mapRow(result);
                 }
-                throw new NotFoundException(
-                        "Loan not found: Loan does not exist");
+                throw new NotFoundException("Loan not found: Loan does not exist");
             }
         } catch (SQLException e) {
             throw new DataAccessException(

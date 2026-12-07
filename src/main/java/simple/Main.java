@@ -104,7 +104,7 @@ public class Main {
         Server.start(
                 port,
                 new DescriptorController(descriptorService, inventoryService),
-                new LoanableController(inventoryService),
+                new LoanableController(inventoryService, loanableService),
                 new LoanController(loanService),
                 new ITStaffController(itStaffService),
                 new OfficeController(officeService));

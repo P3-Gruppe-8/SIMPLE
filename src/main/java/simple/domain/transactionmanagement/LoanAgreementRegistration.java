@@ -5,10 +5,7 @@ import simple.domain.employee.Usernames;
 import simple.domain.itemmanagement.Barcodes;
 
 public record LoanAgreementRegistration(
-        OffsetDateTime agreedReturnDate,
-        String borrower,
-        String note,
-        String loanableBarcode) {
+        OffsetDateTime agreedReturnDate, String borrower, String note, String loanableBarcode) {
 
     public LoanAgreementRegistration {
         borrower = Usernames.normalize(borrower);

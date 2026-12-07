@@ -57,14 +57,14 @@ public class LoanService {
         }
     }
 
-    public Loanable lend(
-            LoanAgreementRegistration loanAgreementRegistration, int officeId, String itStaffUsername) {
+    public Loanable lend(LoanAgreementRegistration loanAgreementRegistration, int officeId, String itStaffUsername) {
 
         int itStaffId = itStaffService.requireId(itStaffUsername, officeId);
         Optional<Loanable> loanable = loanableService.getLoanable(loanAgreementRegistration.loanableBarcode());
 
-        if (loanable.isEmpty())
-            throw new NotFoundException("Loanable not found");
+        if (loanable.isEmpty()) throw new NotFoundException("Loanable not found");
+
+        if (loanable.get().deleted() != null) throw new NotFoundException("Loanable has been deleted");
 
         LoanAgreementLogEntry loanAgreement = loanAgreementRepository.create(
                 loanAgreementRegistration, loanable.get().id(), itStaffId);
@@ -86,14 +86,21 @@ public class LoanService {
         return loanable.get();
     }
 
-    public boolean changeDate(OffsetDateTime newDate, int loanAgreementId) {
+    public boolean changeDate(OffsetDateTime newDate, int loanAgreementId, int officeId, String itStaffUsername) {
+        int itStaffId = itStaffService.requireId(itStaffUsername, officeId);
 
         if (newDate.isAfter(OffsetDateTime.now())) {
 
             loanAgreementRepository.changeReturnDate(newDate, loanAgreementId);
-            alertService.clearLoanAlertIfNeeded(loanAgreementId);
-        } else
-            return false;
+
+            // Create log entry for extending a loan agreement
+            JdbcLogEntryDAO.insert(new LogEntry(LogEntryType.LOAN_EXTENDED, officeId)
+                    .loan(loanAgreementId)
+                    .itStaff(itStaffId)
+                    .info(newDate.toString()));
+
+            alertService.clearLoanAlertIfNeeded(loanAgreementId, officeId);
+        } else return false;
 
         return true;
     }

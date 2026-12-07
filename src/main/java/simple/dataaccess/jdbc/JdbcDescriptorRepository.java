@@ -11,6 +11,7 @@ import simple.domain.exception.ActiveLoanException;
 import simple.domain.exception.AffectedRowsException;
 import simple.domain.exception.AlreadyExistsException;
 import simple.domain.exception.DataAccessException;
+import simple.domain.exception.LastBarcodeException;
 import simple.domain.exception.QuantityException;
 import simple.domain.itemmanagement.ConsumableRegistration;
 import simple.domain.itemmanagement.Descriptor;
@@ -24,7 +25,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
         DatabaseConnection db = new DatabaseConnection();
         try (Connection connection = db.getDbConnection()) {
             connection.setAutoCommit(false);
-            String sql = """
+            final String SQL = """
                     UPDATE descriptors
                     SET quantity = descriptors.quantity + ?
                     FROM descriptor_barcodes
@@ -37,7 +38,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                     RETURNING descriptors.*
                     """;
 
-            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            try (PreparedStatement statement = connection.prepareStatement(SQL)) {
                 statement.setInt(1, delta);
                 statement.setString(2, barcode);
                 statement.setInt(3, officeId);
@@ -68,7 +69,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
     public Optional<Descriptor> findByBarcode(String barcode, int officeId) {
         DatabaseConnection db = new DatabaseConnection();
         try (Connection connection = db.getDbConnection()) {
-            String sql = """
+            final String SQL = """
                     SELECT descriptors.*
                     FROM descriptors
                     JOIN descriptor_barcodes
@@ -79,7 +80,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                         AND descriptors.descriptor_deleted IS NULL
                     """;
 
-            try (PreparedStatement statement = connection.prepareStatement(sql); ) {
+            try (PreparedStatement statement = connection.prepareStatement(SQL); ) {
                 statement.setString(1, barcode);
                 statement.setInt(2, officeId);
                 try (ResultSet result = statement.executeQuery()) {
@@ -95,6 +96,37 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
         } catch (SQLException e) {
             throw new DataAccessException(
                     "Failed to find descriptor by barcode: Failed to initialize/hold connection", e);
+        }
+    }
+
+    @Override
+    public List<String> findBarcodes(int descriptorId, int officeId) {
+        DatabaseConnection db = new DatabaseConnection();
+        try (Connection connection = db.getDbConnection()) {
+            final String SQL = """
+                    SELECT barcode_key
+                    FROM descriptor_barcodes
+                    WHERE descriptor_id = ?
+                        AND office_id = ?
+                    ORDER BY barcode_id
+                    """;
+
+            try (PreparedStatement statement = connection.prepareStatement(SQL)) {
+                statement.setInt(1, descriptorId);
+                statement.setInt(2, officeId);
+                try (ResultSet result = statement.executeQuery()) {
+                    List<String> barcodes = new ArrayList<>();
+                    while (result.next()) {
+                        barcodes.add(result.getString("barcode_key"));
+                    }
+                    return barcodes;
+                }
+            } catch (SQLException e) {
+                throw new DataAccessException("Failed to find barcodes of descriptor", e);
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException(
+                    "Failed to find barcodes of descriptor: Failed to initialize/hold connection", e);
         }
     }
 
@@ -184,6 +216,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                     SET descriptor_deleted = now()
                     WHERE descriptor_id = ?
                         AND office_id = ?
+                        AND is_loanable = true
                         AND descriptor_deleted IS NULL
                     """;
 
@@ -258,7 +291,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
         try (Connection connection = db.getDbConnection()) {
             connection.setAutoCommit(false);
             try {
-                String sqlCreateDescriptor = """
+                final String SQL_CREATE_DESCRIPTOR = """
                         INSERT INTO descriptors
                         (descriptor_name, is_loanable, quantity, office_id)
                         VALUES (?, FALSE, 0, ?)
@@ -267,7 +300,7 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
 
                 Descriptor descriptor;
 
-                try (PreparedStatement statement = connection.prepareStatement(sqlCreateDescriptor)) {
+                try (PreparedStatement statement = connection.prepareStatement(SQL_CREATE_DESCRIPTOR)) {
                     statement.setString(1, registration.name());
                     statement.setInt(2, officeId);
 
@@ -279,13 +312,13 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                     }
                 }
 
-                String sqlAddBarcode = """
+                final String SQL_ADD_BARCODE = """
                         INSERT INTO descriptor_barcodes
                         (barcode_key, descriptor_id, office_id)
                         VALUES (?, ?, ?)
                         """;
 
-                try (PreparedStatement statement = connection.prepareStatement(sqlAddBarcode)) {
+                try (PreparedStatement statement = connection.prepareStatement(SQL_ADD_BARCODE)) {
                     statement.setString(1, registration.barcode());
                     statement.setInt(2, descriptor.id());
                     statement.setInt(3, officeId);
@@ -293,12 +326,12 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
                     statement.executeUpdate();
                 }
 
-                String sqlAddStockAlert = """
+                final String SQL_ADD_STOCK_ALERT = """
                         INSERT INTO stock_alerts (urgency, raised, muted, min_quantity, stock_alert_deleted, descriptor_id)
                         VALUES ('WARNING', ?, FALSE, ?, NULL, ?)
                         """;
 
-                try (PreparedStatement statement = connection.prepareStatement(sqlAddStockAlert)) {
+                try (PreparedStatement statement = connection.prepareStatement(SQL_ADD_STOCK_ALERT)) {
 
                     // Clear stock alert if minimum quantity is 0, else raise immediately when
                     // created
@@ -386,27 +419,109 @@ public class JdbcDescriptorRepository implements DescriptorRepository {
         }
     }
 
-    public boolean addBarcode(int descriptorId, String barcode, int officeId) {
+    @Override
+    public Optional<Descriptor> addBarcode(int descriptorId, String barcode, int officeId) {
         DatabaseConnection db = new DatabaseConnection();
         try (Connection connection = db.getDbConnection()) {
-            String sql = """
+            connection.setAutoCommit(false);
+            final String SQL_FIND_DESCRIPTOR = """
+                    SELECT *
+                    FROM descriptors
+                    WHERE descriptor_id = ?
+                        AND office_id = ?
+                        AND is_loanable = FALSE
+                        AND descriptor_deleted IS NULL
+                    """;
+
+            final String SQL_ADD_BARCODE = """
                     INSERT INTO descriptor_barcodes (barcode_key, descriptor_id, office_id)
                     VALUES (?, ?, ?)
                     """;
-            try (PreparedStatement statement = connection.prepareStatement(sql); ) {
-                statement.setString(1, barcode);
-                statement.setInt(2, descriptorId);
-                statement.setInt(3, officeId);
 
-                statement.executeUpdate();
+            try (PreparedStatement findDescriptor = connection.prepareStatement(SQL_FIND_DESCRIPTOR);
+                    PreparedStatement addBarcode = connection.prepareStatement(SQL_ADD_BARCODE)) {
+                Descriptor descriptor;
+                findDescriptor.setInt(1, descriptorId);
+                findDescriptor.setInt(2, officeId);
+                try (ResultSet result = findDescriptor.executeQuery()) {
+                    if (!result.next()) {
+                        connection.rollback();
+                        return Optional.empty();
+                    }
+                    descriptor = DescriptorMap.mapRow(result);
+                }
 
-                return true;
+                addBarcode.setString(1, barcode);
+                addBarcode.setInt(2, descriptorId);
+                addBarcode.setInt(3, officeId);
+                addBarcode.executeUpdate();
+
+                connection.commit();
+                return Optional.of(descriptor);
             } catch (SQLException e) {
+                connection.rollback();
+                if ("23505".equals(e.getSQLState())) {
+                    throw new AlreadyExistsException(
+                            "Failed to add barcode: Another item type already has this barcode", e);
+                }
                 throw new DataAccessException("Failed to add barcode to descriptor", e);
             }
         } catch (SQLException e) {
             throw new DataAccessException(
                     "Failed to add barcode to descriptor: Failed to initialize/hold connection", e);
+        }
+    }
+
+    @Override
+    public boolean deleteBarcode(int descriptorId, String barcode, int officeId) {
+        DatabaseConnection db = new DatabaseConnection();
+        try (Connection connection = db.getDbConnection()) {
+            connection.setAutoCommit(false);
+            final String SQL_DELETE_BARCODE = """
+                    DELETE FROM descriptor_barcodes
+                    WHERE descriptor_id = ?
+                        AND office_id = ?
+                        AND barcode_key = ?
+                    """;
+
+            final String SQL_COUNT_BARCODES = """
+                    SELECT COUNT(*)
+                    FROM descriptor_barcodes
+                    WHERE descriptor_id = ?
+                        AND office_id = ?
+                    """;
+
+            try (PreparedStatement deleteBarcode = connection.prepareStatement(SQL_DELETE_BARCODE);
+                    PreparedStatement countBarcodes = connection.prepareStatement(SQL_COUNT_BARCODES)) {
+                deleteBarcode.setInt(1, descriptorId);
+                deleteBarcode.setInt(2, officeId);
+                deleteBarcode.setString(3, barcode);
+                if (deleteBarcode.executeUpdate() == 0) {
+                    connection.rollback();
+                    return false;
+                }
+
+                countBarcodes.setInt(1, descriptorId);
+                countBarcodes.setInt(2, officeId);
+                int barcodesLeft;
+                try (ResultSet result = countBarcodes.executeQuery()) {
+                    result.next();
+                    barcodesLeft = result.getInt(1);
+                }
+                if (barcodesLeft == 0) {
+                    connection.rollback();
+                    throw new LastBarcodeException("An item type needs at least one barcode");
+                }
+
+                connection.commit();
+                return true;
+            } catch (SQLException e) {
+                connection.rollback();
+                throw new DataAccessException("Failed to delete barcode from descriptor", e);
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException(
+                    "Failed to delete barcode from descriptor: Failed to initialize/hold connection", e);
         }
     }
 }

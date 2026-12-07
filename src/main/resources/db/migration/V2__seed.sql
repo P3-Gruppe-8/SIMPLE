@@ -12,6 +12,7 @@ DECLARE
     -- IT staff
     anna_id INTEGER;
     peter_id INTEGER;
+    sofie_id INTEGER;
 
     -- Descriptors
     cable_id INTEGER;
@@ -27,6 +28,28 @@ DECLARE
     -- Loan agreements
     current_loan_id INTEGER;
     overdue_loan_id INTEGER;
+
+    seed_time CONSTANT TIMESTAMPTZ := CURRENT_TIMESTAMP;
+    demo_office RECORD;
+    scenario RECORD;
+    consumable_id INTEGER;
+    equipment_id INTEGER;
+    unit_id INTEGER;
+    borrowed_unit_id INTEGER;
+    consumable_alert_id INTEGER;
+    equipment_alert_id INTEGER;
+    demo_loan_id INTEGER;
+    demo_loan_alert_id INTEGER;
+    consumable_quantity INTEGER;
+    equipment_units INTEGER;
+    loan_is_overdue BOOLEAN;
+    inventory_changed_at TIMESTAMPTZ;
+    restocked_at TIMESTAMPTZ;
+    loan_started_at TIMESTAMPTZ;
+    loan_due_at TIMESTAMPTZ;
+    previous_returned_at TIMESTAMPTZ;
+    previous_due_at TIMESTAMPTZ;
+    borrower_name TEXT;
 
 BEGIN
     -- =========================================
@@ -61,7 +84,8 @@ BEGIN
     INSERT INTO it_staffs
         (username, first_name, last_name, office_id)
     VALUES
-        ('sola', 'Sofie', 'Larsen', aarhus_id);
+        ('sola', 'Sofie', 'Larsen', aarhus_id)
+    RETURNING it_staff_id INTO sofie_id;
 
 
     -- =========================================
@@ -211,7 +235,6 @@ BEGIN
     VALUES
         ('WARNING', NULL, FALSE, 10, cable_id),
         ('WARNING', CURRENT_TIMESTAMP, FALSE, 5, toner_id),
-        ('CRITICAL', CURRENT_TIMESTAMP, FALSE, 4, battery_id),
         ('WARNING', NULL, FALSE, 5, aarhus_cable_id),
         ('WARNING', CURRENT_TIMESTAMP, FALSE, 2, laptop_id);
 
@@ -244,7 +267,7 @@ BEGIN
          borrower, info)
     VALUES
         (
-            'BORROW',
+            'LOAN_CREATED',
             CURRENT_TIMESTAMP - INTERVAL '2 days',
             aalborg_id,
             anna_id,
@@ -255,7 +278,7 @@ BEGIN
             'Temporary replacement laptop.'
         ),
         (
-            'BORROW',
+            'LOAN_CREATED',
             CURRENT_TIMESTAMP - INTERVAL '10 days',
             aalborg_id,
             peter_id,
@@ -266,5 +289,240 @@ BEGIN
             'Laptop for a business trip.'
         );
 
+    -- Add two raised and two unraised WARNING examples at each office.
+    FOR demo_office IN
+        SELECT office_id, it_staff_id
+        FROM (VALUES (aalborg_id, anna_id), (aarhus_id, sofie_id)) AS staff(office_id, it_staff_id)
+    LOOP
+        FOR scenario IN
+            SELECT examples.*, variant
+            FROM (VALUES
+                (5, TRUE,  'Ethernet cable', 'Video conference kit',    6),
+                (7, FALSE, 'AAA batteries', 'Noise-canceling headset', 8)
+            ) AS examples (number, stock_is_low, consumable_name, equipment_name, min_quantity)
+            CROSS JOIN generate_series(1, 2) AS variants(variant)
+        LOOP
+            loan_started_at := seed_time - INTERVAL '14 days'
+                - (scenario.number * 2 + scenario.variant) * INTERVAL '1 hour';
+            inventory_changed_at := loan_started_at + INTERVAL '8 days';
+            restocked_at := inventory_changed_at + INTERVAL '1 day';
+            borrower_name := format('demo%s-%s-%s', demo_office.office_id, scenario.number, scenario.variant);
+
+            -- The write-off takes stock just below the threshold.
+            -- The non-raised examples have since been restocked.
+            consumable_quantity := scenario.min_quantity - 1;
+            IF NOT scenario.stock_is_low THEN
+                consumable_quantity := consumable_quantity + scenario.variant;
+            END IF;
+
+            INSERT INTO descriptors (descriptor_name, is_loanable, quantity, office_id)
+            VALUES (format('%s (%s)', scenario.consumable_name, scenario.variant),
+                    FALSE, consumable_quantity, demo_office.office_id)
+            RETURNING descriptor_id INTO consumable_id;
+
+            INSERT INTO descriptor_barcodes (barcode_key, descriptor_id, office_id)
+            VALUES ('20020000' || lpad(scenario.number::TEXT, 3, '0') || scenario.variant || '0',
+                    consumable_id, demo_office.office_id);
+
+            INSERT INTO stock_alerts (urgency, raised, muted, min_quantity, descriptor_id)
+            VALUES ('WARNING', CASE WHEN scenario.stock_is_low THEN inventory_changed_at END,
+                    FALSE, scenario.min_quantity, consumable_id)
+            RETURNING stock_alert_id INTO consumable_alert_id;
+
+            INSERT INTO log_entries (entry_type, entry_time, office_id, it_staff_id, descriptor_id)
+            VALUES ('CONSUMABLE_DESCRIPTOR_CREATED', loan_started_at - INTERVAL '30 days',
+                    demo_office.office_id, demo_office.it_staff_id, consumable_id);
+
+            INSERT INTO log_entries (entry_type, entry_time, office_id, descriptor_id, quantity_delta, stock_alert_id)
+            VALUES ('RESTOCK', inventory_changed_at - INTERVAL '2 days', demo_office.office_id,
+                    consumable_id, scenario.min_quantity + 2, NULL),
+                   ('WRITEOFF', inventory_changed_at, demo_office.office_id, consumable_id, -3, NULL),
+                   ('RAISED_STOCK_ALERT', inventory_changed_at, demo_office.office_id,
+                    consumable_id, NULL, consumable_alert_id);
+
+            IF NOT scenario.stock_is_low THEN
+                INSERT INTO log_entries
+                    (entry_type, entry_time, office_id, descriptor_id, quantity_delta, stock_alert_id)
+                VALUES ('RESTOCK', restocked_at, demo_office.office_id, consumable_id, scenario.variant, NULL),
+                       ('CLEARED_STOCK_ALERT', restocked_at, demo_office.office_id,
+                        consumable_id, NULL, consumable_alert_id);
+            END IF;
+
+            -- One unit is on loan, so two total units leave stock below the minimum of two.
+            equipment_units := CASE WHEN scenario.stock_is_low THEN 2 ELSE 3 END;
+
+            INSERT INTO descriptors (descriptor_name, is_loanable, info_template, office_id)
+            VALUES (format('%s (%s)', scenario.equipment_name, scenario.variant),
+                    TRUE, 'Serial number:', demo_office.office_id)
+            RETURNING descriptor_id INTO equipment_id;
+
+            INSERT INTO stock_alerts (urgency, raised, muted, min_quantity, descriptor_id)
+            VALUES ('WARNING', CASE WHEN scenario.stock_is_low THEN loan_started_at END,
+                    FALSE, 2, equipment_id)
+            RETURNING stock_alert_id INTO equipment_alert_id;
+
+            INSERT INTO log_entries (entry_type, entry_time, office_id, it_staff_id, descriptor_id)
+            VALUES ('LOANABLE_DESCRIPTOR_CREATED', loan_started_at - INTERVAL '30 days',
+                    demo_office.office_id, demo_office.it_staff_id, equipment_id);
+
+            FOR unit_number IN 1..equipment_units LOOP
+                INSERT INTO loanables (loanable_barcode, unit_number, loanable_info_field, descriptor_id)
+                VALUES ('04de' || lpad(to_hex(demo_office.office_id), 4, '0')
+                        || lpad(to_hex(scenario.number), 4, '0') || scenario.variant || unit_number,
+                        unit_number, format('Serial number: DEMO-%s-%s-%s', equipment_id, scenario.variant, unit_number),
+                        equipment_id)
+                RETURNING loanable_id INTO unit_id;
+
+                INSERT INTO log_entries (entry_type, entry_time, office_id, it_staff_id, descriptor_id, loanable_id)
+                VALUES ('LOANABLE_CREATED',
+                        loan_started_at - CASE WHEN unit_number = 3 THEN INTERVAL '1 day' ELSE INTERVAL '29 days' END,
+                        demo_office.office_id, demo_office.it_staff_id, equipment_id, unit_id);
+
+                IF unit_number = 1 THEN
+                    borrowed_unit_id := unit_id;
+                END IF;
+            END LOOP;
+
+            -- The same unit was previously borrowed and returned. Each office has on-time and late returns.
+            previous_returned_at := loan_started_at - INTERVAL '10 days';
+            previous_due_at := previous_returned_at
+                + CASE WHEN scenario.variant = 1 THEN INTERVAL '1 day' ELSE INTERVAL '-2 days' END;
+
+            INSERT INTO loan_agreements
+                (loan_time, agreed_return_date, actual_return_date, borrower, note, loanable_id, lender_id)
+            VALUES (previous_returned_at - INTERVAL '7 days', previous_due_at, previous_returned_at,
+                    borrower_name, 'Equipment for a previous assignment.', borrowed_unit_id, demo_office.it_staff_id)
+            RETURNING loan_id INTO demo_loan_id;
+
+            INSERT INTO loan_alerts (urgency, raised, muted, loan_id, loan_alert_deleted)
+            VALUES ('WARNING', CASE WHEN previous_due_at < previous_returned_at THEN previous_due_at END,
+                    FALSE, demo_loan_id, previous_returned_at)
+            RETURNING loan_alert_id INTO demo_loan_alert_id;
+
+            INSERT INTO log_entries (entry_type, entry_time, office_id, it_staff_id, loanable_id, loan_id, borrower)
+            VALUES ('LOAN_CREATED', previous_returned_at - INTERVAL '7 days', demo_office.office_id,
+                    demo_office.it_staff_id, borrowed_unit_id, demo_loan_id, borrower_name),
+                   ('LOAN_RETURNED', previous_returned_at, demo_office.office_id,
+                    demo_office.it_staff_id, borrowed_unit_id, demo_loan_id, borrower_name);
+
+            IF previous_due_at < previous_returned_at THEN
+                INSERT INTO log_entries (entry_type, entry_time, office_id, loan_id, loan_alert_id)
+                VALUES ('RAISED_LOAN_ALERT', previous_due_at, demo_office.office_id, demo_loan_id, demo_loan_alert_id);
+            END IF;
+
+            INSERT INTO log_entries (entry_type, entry_time, office_id, descriptor_id, stock_alert_id)
+            VALUES ('RAISED_STOCK_ALERT', previous_returned_at - INTERVAL '7 days',
+                    demo_office.office_id, equipment_id, equipment_alert_id),
+                   ('CLEARED_STOCK_ALERT', previous_returned_at,
+                    demo_office.office_id, equipment_id, equipment_alert_id);
+
+            -- Vary loan status independently of stock so a low-stock item can have a current or overdue loan.
+            loan_is_overdue := scenario.stock_is_low = (scenario.variant = 1);
+            loan_due_at := CASE WHEN loan_is_overdue
+                               THEN seed_time - INTERVAL '3 days' - scenario.variant * INTERVAL '1 hour'
+                               ELSE seed_time + (3 + scenario.variant) * INTERVAL '1 day'
+                          END;
+
+            INSERT INTO loan_agreements (loan_time, agreed_return_date, borrower, note, loanable_id, lender_id)
+            VALUES (loan_started_at, loan_due_at, borrower_name, 'Temporary equipment loan.',
+                    borrowed_unit_id, demo_office.it_staff_id)
+            RETURNING loan_id INTO demo_loan_id;
+
+            INSERT INTO loan_alerts (urgency, raised, muted, loan_id)
+            VALUES ('WARNING', CASE WHEN loan_is_overdue THEN loan_due_at END, FALSE, demo_loan_id)
+            RETURNING loan_alert_id INTO demo_loan_alert_id;
+
+            INSERT INTO log_entries (entry_type, entry_time, office_id, it_staff_id, loanable_id, loan_id, borrower)
+            VALUES ('LOAN_CREATED', loan_started_at, demo_office.office_id,
+                    demo_office.it_staff_id, borrowed_unit_id, demo_loan_id, borrower_name);
+
+            IF scenario.stock_is_low THEN
+                INSERT INTO log_entries (entry_type, entry_time, office_id, descriptor_id, stock_alert_id)
+                VALUES ('RAISED_STOCK_ALERT', loan_started_at, demo_office.office_id, equipment_id, equipment_alert_id);
+            END IF;
+
+            IF loan_is_overdue THEN
+                INSERT INTO log_entries (entry_type, entry_time, office_id, loan_id, loan_alert_id)
+                VALUES ('RAISED_LOAN_ALERT', loan_due_at, demo_office.office_id, demo_loan_id, demo_loan_alert_id);
+            ELSE
+                -- The return deadline was extended after this loan had already triggered an alert.
+                INSERT INTO log_entries (entry_type, entry_time, office_id, loan_id, loan_alert_id)
+                VALUES ('RAISED_LOAN_ALERT', loan_started_at + INTERVAL '9 days',
+                        demo_office.office_id, demo_loan_id, demo_loan_alert_id),
+                       ('CLEARED_LOAN_ALERT', loan_started_at + INTERVAL '10 days',
+                        demo_office.office_id, demo_loan_id, demo_loan_alert_id);
+            END IF;
+        END LOOP;
+
+        -- Historical registrations and removals retain the entities linked from the log.
+        DECLARE
+            retired RECORD;
+            retired_consumable_id INTEGER;
+            retired_descriptor_id INTEGER;
+            retired_loanable_id INTEGER;
+            retired_staff_id INTEGER;
+            retired_at TIMESTAMPTZ;
+        BEGIN
+            FOR retired IN
+                SELECT *
+                FROM (VALUES
+                    (1, 'USB Mini-B cable', 'VGA projector', 'Maja', 'Holm', '2001500000017', 32),
+                    (2, 'DVD-R spindle', 'USB 2.0 dock', 'Emil', 'Lund', '2001500000024', 18)
+                ) AS examples (number, consumable_name, loanable_name, first_name, last_name,
+                               old_barcode, days_since_retirement)
+            LOOP
+                retired_at := seed_time - retired.days_since_retirement * INTERVAL '1 day';
+
+                INSERT INTO it_staffs (username, first_name, last_name, office_id, it_staff_deleted)
+                VALUES (format('demo-retired-%s-%s', demo_office.office_id, retired.number),
+                        retired.first_name, retired.last_name, demo_office.office_id, retired_at)
+                RETURNING it_staff_id INTO retired_staff_id;
+
+                INSERT INTO descriptors (descriptor_name, is_loanable, quantity, office_id, descriptor_deleted)
+                VALUES (retired.consumable_name, FALSE, 0, demo_office.office_id, retired_at)
+                RETURNING descriptor_id INTO retired_consumable_id;
+
+                INSERT INTO descriptors (descriptor_name, is_loanable, info_template, office_id, descriptor_deleted)
+                VALUES (retired.loanable_name, TRUE, 'Serial number:', demo_office.office_id, retired_at)
+                RETURNING descriptor_id INTO retired_descriptor_id;
+
+                INSERT INTO loanables
+                    (loanable_barcode, unit_number, loanable_info_field, descriptor_id, loanable_deleted)
+                VALUES (format('04ad%s%s', lpad(to_hex(demo_office.office_id), 8, '0'),
+                               lpad(to_hex(retired.number), 2, '0')),
+                        1, format('Serial number: DEMO-RET-%s-%s', demo_office.office_id, retired.number),
+                        retired_descriptor_id, retired_at)
+                RETURNING loanable_id INTO retired_loanable_id;
+
+                INSERT INTO stock_alerts (urgency, muted, min_quantity, descriptor_id, stock_alert_deleted)
+                VALUES ('WARNING', FALSE, 0, retired_consumable_id, retired_at),
+                       ('WARNING', FALSE, 0, retired_descriptor_id, retired_at);
+
+                INSERT INTO log_entries
+                    (entry_type, entry_time, office_id, it_staff_id, descriptor_id, loanable_id, info)
+                VALUES
+                    ('IT_STAFF_ADDED', retired_at - INTERVAL '35 days', demo_office.office_id,
+                     retired_staff_id, NULL, NULL, NULL),
+                    ('IT_STAFF_DELETED', retired_at, demo_office.office_id,
+                     retired_staff_id, NULL, NULL, NULL),
+                    ('CONSUMABLE_DESCRIPTOR_CREATED', retired_at - INTERVAL '28 days', demo_office.office_id,
+                     demo_office.it_staff_id, retired_consumable_id, NULL, NULL),
+                    ('CONSUMABLE_DESCRIPTOR_DELETED', retired_at, demo_office.office_id,
+                     demo_office.it_staff_id, retired_consumable_id, NULL, NULL),
+                    ('BARCODE_ADDED', retired_at - INTERVAL '21 days', demo_office.office_id,
+                     demo_office.it_staff_id, retired_consumable_id, NULL, retired.old_barcode),
+                    ('BARCODE_DELETED', retired_at - INTERVAL '7 days', demo_office.office_id,
+                     demo_office.it_staff_id, retired_consumable_id, NULL, retired.old_barcode),
+                    ('LOANABLE_DESCRIPTOR_CREATED', retired_at - INTERVAL '28 days', demo_office.office_id,
+                     demo_office.it_staff_id, retired_descriptor_id, NULL, NULL),
+                    ('LOANABLE_DESCRIPTOR_DELETED', retired_at, demo_office.office_id,
+                     demo_office.it_staff_id, retired_descriptor_id, NULL, NULL),
+                    ('LOANABLE_CREATED', retired_at - INTERVAL '27 days', demo_office.office_id,
+                     demo_office.it_staff_id, retired_descriptor_id, retired_loanable_id, NULL),
+                    ('LOANABLE_DELETED', retired_at, demo_office.office_id,
+                     demo_office.it_staff_id, retired_descriptor_id, retired_loanable_id, NULL);
+            END LOOP;
+        END;
+    END LOOP;
 END;
 $$;

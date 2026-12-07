@@ -46,7 +46,7 @@ public class LoanController {
                     loanable.unitNumber(),
                     loanable.barcode(),
                     loan.borrower(),
-                    loan.lender(),
+                    loan.lender().userName(),
                     loan.loanTime().toString(),
                     loan.agreedReturnDate().toString(),
                     loan.note(),
@@ -65,7 +65,7 @@ public class LoanController {
                 loanable.unitNumber(),
                 loanable.barcode(),
                 loan.borrower(),
-                loan.lender(),
+                loan.lender().userName(),
                 loan.loanTime().toString(),
                 loan.agreedReturnDate().toString(),
                 loan.note(),
@@ -76,14 +76,13 @@ public class LoanController {
     public void create(Context context) {
         LoanAgreementRegistration loanAgreementRegistration = context.bodyAsClass(LoanAgreementRegistration.class);
         try {
-            Loanable loanable = loanService.lend(loanAgreementRegistration, requireOfficeId(context),
-                    requireStaffId(context));
+            Loanable loanable =
+                    loanService.lend(loanAgreementRegistration, requireOfficeId(context), requireStaffId(context));
             context.result("Lended " + loanable.descriptor().name() + " #" + loanable.unitNumber());
         } catch (AlreadyExistsException e) {
             context.status(HttpStatus.CONFLICT).result(e.getMessage());
         } catch (NotFoundException e) {
             context.status(HttpStatus.NOT_FOUND).result(e.getMessage());
         }
-
     }
 }

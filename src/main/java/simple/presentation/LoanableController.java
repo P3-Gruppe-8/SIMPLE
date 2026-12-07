@@ -6,7 +6,6 @@ import io.javalin.http.Context;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-
 import simple.domain.itemmanagement.Loanable;
 import simple.service.InventoryService;
 import simple.service.LoanableService;
@@ -23,7 +22,8 @@ public class LoanableController {
 
     public void getAll(Context context) {
         List<LoanableDetails> loanables = new ArrayList<>();
-        for (Loanable loanable : inventoryService.getOverviewByOffice(requireOfficeId(context)).loanables()) {
+        for (Loanable loanable :
+                inventoryService.getOverviewByOffice(requireOfficeId(context)).loanables()) {
             loanables.add(new LoanableDetails(
                     loanable.barcode(), loanable.descriptor().id(), loanable.unitNumber(), loanable.infoField()));
         }
