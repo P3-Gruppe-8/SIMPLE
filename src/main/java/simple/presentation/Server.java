@@ -68,11 +68,17 @@ public class Server {
                 });
                 path("/loanables", () -> {
                     get(loanableController::getAll);
+                    path("/{barcode}", () -> {
+                        get(loanableController::getOne);
+                    });
                 });
                 path("/loan-agreements", () -> {
                     get(loanController::getAll);
                     post(loanController::create);
                     delete("/{barcode}", loanController::delete);
+                    path("/{barcode}", () -> {
+                        get(loanController::getOne);
+                    });
                 });
                 path("/staff", () -> {
                     get(itStaffController::getAll);

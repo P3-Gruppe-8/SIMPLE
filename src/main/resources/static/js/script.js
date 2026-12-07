@@ -1,4 +1,4 @@
-import { logIn, quickWriteOff } from "./navigation.js";
+import { logIn, quickWriteOff, quickLendOrReturn, getCurrentMode } from "./navigation.js";
 import { staffUsername } from "./session.js";
 import { showErrorToast } from "./toast.js";
 import { addBarcodeListener, disableEnterToSubmit } from "./scanning.js";
@@ -37,7 +37,11 @@ addBarcodeListener((barcode) => {
             showErrorToast(error.message);
         });
     } else {
-        quickWriteOff(barcode);
+        if (getCurrentMode() === "loanMode") {
+            quickLendOrReturn(barcode);
+        } else {
+            quickWriteOff(barcode);
+        }
     }
 });
 

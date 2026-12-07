@@ -101,10 +101,18 @@ export async function getAllLoanables() {
     return JSON.parse(await send("GET", "loanables"));
 }
 
+export async function getOneLoanable() {
+    return JSON.parse(await send("GET", "loanbles/" + barcode));
+}
+
 // the office's active loans, as a list of
 // { id, descriptorName, unitNumber, barcode, borrower, lender, loanTime, agreedReturnDate, note, overdue }
 export async function getAllLoans() {
     return JSON.parse(await send("GET", "loan-agreements"));
+}
+
+export async function getOneLoan(barcode) {
+    return JSON.parse(await send("GET", "loan-agreements/" + barcode));
 }
 
 export async function endLoan(barcode) {

@@ -55,6 +55,24 @@ public class LoanController {
         context.json(loans);
     }
 
+    public void getOne(Context context) {
+        OffsetDateTime now = OffsetDateTime.now();
+        LoanAgreement loan = loanService.getOneLoan(context.pathParam("barcode"), requireOfficeId(context));
+        Loanable loanable = loan.loanable();
+        LoanAgreementDetails result = new LoanAgreementDetails(
+                loan.id(),
+                loanable.descriptor().name(),
+                loanable.unitNumber(),
+                loanable.barcode(),
+                loan.borrower(),
+                loan.lender(),
+                loan.loanTime().toString(),
+                loan.agreedReturnDate().toString(),
+                loan.note(),
+                loan.agreedReturnDate().isBefore(now));
+        context.json(result);
+    }
+
     public void create(Context context) {
         LoanAgreementRegistration loanAgreementRegistration = context.bodyAsClass(LoanAgreementRegistration.class);
         try {

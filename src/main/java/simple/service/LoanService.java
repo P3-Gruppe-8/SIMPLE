@@ -102,4 +102,9 @@ public class LoanService {
 
         return loanAgreementRepository.findAll(officeId);
     }
+
+    public LoanAgreement getOneLoan(String barcode, int officeId) {
+
+        return loanAgreementRepository.getOne(barcode, officeId);
+    }
 }

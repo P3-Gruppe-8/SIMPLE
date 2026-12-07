@@ -1,5 +1,5 @@
 // Mode switching and view history.
-import { checkStaff, writeOff } from "./api.js";
+import { checkStaff, writeOff, getOneLoan, getOneLoanable } from "./api.js";
 import { endSession, isLoggedIn, startSession } from "./session.js";
 import { showAlertView } from "./alerts.js";
 import { showErrorToast, showToast } from "./toast.js";
@@ -72,6 +72,10 @@ export function showById(id) {
 }
 
 let currentMode = null;
+
+export function getCurrentMode() {
+    return currentMode;
+}
 
 // the first view of each mode is a "root view"
 const rootViews = ["defaultView", "loanModeLogInScreen", "loanModeHomeScreen"];
@@ -188,4 +192,30 @@ export function quickWriteOff(barcode) {
             console.error(error);
             showErrorToast(error.message);
         });
+}
+
+export async function quickLendOrReturn(barcode) {
+    try {
+        const loanable = await getOneLoan(barcode)
+        console.log(loanable);
+        const dialog = document.getElementById("return-loanable-dialog");
+        dialog.showModal();
+        setTimeout(() => {
+            const target = document.activeElement ?? document.body;
+            for (const key of barcode + "\n") {
+
+                const event = new KeyboardEvent("keydown", {
+                    key: key === "\n" ? "Enter" : key,
+                    bubbles: true,
+                    cancelable: true,
+                });
+                target.dispatchEvent(event);
+            }
+        }, 10);
+    } catch {
+        const loanable = await getOneLoanable(barcode)
+        console.log(loanable);
+    }
+
+
 }

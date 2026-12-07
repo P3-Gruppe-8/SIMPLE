@@ -16,4 +16,6 @@ public interface LoanAgreementRepository {
     public void changeReturnDate(OffsetDateTime newDate, int loanAgreementId);
 
     public ArrayList<LoanAgreement> findAll(int officeId);
+
+    public LoanAgreement getOne(String barcode, int officeId);
 }
