@@ -72,12 +72,14 @@ public class LoanService {
         LoanAgreementLogEntry loanAgreement = loanAgreementRepository.create(
                 loanAgreementRegistration, loanable.get().id(), lenderId);
 
-        // Create log entry for making a loan agreement
+        // Create log entry for making a loan agreement.
+        // info keeps the due date, since extending the loan changes it on the loan.
         LogEntry entry = new LogEntry(LogEntryType.LOAN_CREATED, officeId)
                 .itStaff(itStaffId)
                 .loan(loanAgreement.id())
                 .loanable(loanAgreement.loanableId())
-                .borrower(loanAgreement.borrower());
+                .borrower(loanAgreement.borrower())
+                .info(loanAgreement.agreedReturnDate().toString());
 
         logEntryDAO.insert(entry);
 

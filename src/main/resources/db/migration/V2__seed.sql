@@ -287,7 +287,8 @@ BEGIN
             borrowed_laptop_id,
             current_loan_id,
             'maan',
-            'Temporary replacement laptop.'
+            -- the due date when lent, in ISO 8601 like the dates the app logs
+            to_char((CURRENT_TIMESTAMP + INTERVAL '5 days') AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
         ),
         (
             'LOAN_CREATED',
@@ -298,7 +299,7 @@ BEGIN
             overdue_laptop_id,
             overdue_loan_id,
             'lijo',
-            'Laptop for a business trip.'
+            to_char((CURRENT_TIMESTAMP - INTERVAL '3 days') AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
         );
 
     -- Add two raised and two unraised WARNING examples at each office.
@@ -422,11 +423,12 @@ BEGIN
                     FALSE, demo_loan_id, previous_returned_at)
             RETURNING loan_alert_id INTO demo_loan_alert_id;
 
-            INSERT INTO log_entries (entry_type, entry_time, office_id, it_staff_id, loanable_id, loan_id, borrower)
+            INSERT INTO log_entries (entry_type, entry_time, office_id, it_staff_id, loanable_id, loan_id, borrower, info)
             VALUES ('LOAN_CREATED', previous_returned_at - INTERVAL '7 days', demo_office.office_id,
-                    demo_office.it_staff_id, borrowed_unit_id, demo_loan_id, borrower_name),
+                    demo_office.it_staff_id, borrowed_unit_id, demo_loan_id, borrower_name,
+                    to_char(previous_due_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')),
                    ('LOAN_RETURNED', previous_returned_at, demo_office.office_id,
-                    demo_office.it_staff_id, borrowed_unit_id, demo_loan_id, borrower_name);
+                    demo_office.it_staff_id, borrowed_unit_id, demo_loan_id, borrower_name, NULL);
 
             IF previous_due_at < previous_returned_at THEN
                 INSERT INTO log_entries (entry_type, entry_time, office_id, loan_id, loan_alert_id)
@@ -455,9 +457,10 @@ BEGIN
             VALUES ('WARNING', CASE WHEN loan_is_overdue THEN loan_due_at END, FALSE, demo_loan_id)
             RETURNING loan_alert_id INTO demo_loan_alert_id;
 
-            INSERT INTO log_entries (entry_type, entry_time, office_id, it_staff_id, loanable_id, loan_id, borrower)
+            INSERT INTO log_entries (entry_type, entry_time, office_id, it_staff_id, loanable_id, loan_id, borrower, info)
             VALUES ('LOAN_CREATED', loan_started_at, demo_office.office_id,
-                    demo_office.it_staff_id, borrowed_unit_id, demo_loan_id, borrower_name);
+                    demo_office.it_staff_id, borrowed_unit_id, demo_loan_id, borrower_name,
+                    to_char(loan_due_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'));
 
             IF scenario.stock_is_low THEN
                 INSERT INTO log_entries (entry_type, entry_time, office_id, descriptor_id, stock_alert_id)
