@@ -24,7 +24,8 @@ public class Server {
             LoanableController loanableController,
             LoanController loanController,
             ITStaffController itStaffController,
-            OfficeController officeController) {
+            OfficeController officeController,
+            LogController logController) {
 
         Javalin app = Javalin.create(config -> {
             config.requestLogger.http((context, ms) ->
@@ -90,6 +91,9 @@ public class Server {
                 });
                 path("/offices", () -> {
                     get(officeController::getAll);
+                });
+                path("/log-entries", () -> {
+                    get(logController::getPage);
                 });
             });
         });
