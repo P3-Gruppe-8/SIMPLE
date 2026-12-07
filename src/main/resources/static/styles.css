@@ -377,6 +377,18 @@ button.alerts {
     --alertsColorBorderCritical: rgb(145, 0, 0);
 }
 
+button.refresh {
+    --face: darkgrey;
+    --edge: grey;
+    flex-direction: row;
+    flex-grow: 1;
+    container-type: size;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+}
+
 .alert-header {
     display: flex;
     justify-content: center;
@@ -639,7 +651,6 @@ dialog[open] {
     flex-direction: column;
     margin-bottom: 1rem;
 }
-
 
 .fillable-field label {
     display: block;

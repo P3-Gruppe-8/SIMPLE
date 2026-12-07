@@ -1,6 +1,6 @@
 // Alerts
 import { getAlerts } from "./api.js";
-import { hideById, show, showById, showView } from "./navigation.js";
+import { hideById, popViewHistory, showById, showView } from "./navigation.js";
 
 let testCount = 0;
 
@@ -8,9 +8,21 @@ let currentAlertsArray = []; // the clients alert array
 
 await updateAlerts(); // get alerts on startup
 
-export async function showAlertView(alertView) {
+const intervalCall = setInterval(() => {
+    const alertView = document.getElementById("alertView");
+    const isOnAlertPage = !alertView.classList.contains("invisible");
+    if (!isOnAlertPage) {
+        updateAlerts();
+    }
+}, 30000); // check for active alerts repeatedly
+
+export async function showAlertView(alertView, isRefresh) {
     await updateAlerts();
     showView(alertView);
+
+    if (isRefresh) {
+        popViewHistory();
+    }
 
     hideById("navbar");
     showById("alertHeader");
@@ -23,6 +35,8 @@ export async function showAlertView(alertView) {
 
     hideById("oldAlertsHeader");
     hideById("oldAlertsRow");
+
+    showById("refreshAlertsButton");
 
     const headerLabel = document.getElementById("newAlertsHeaderLabel");
 
@@ -45,11 +59,11 @@ export async function showAlertView(alertView) {
         document.getElementById("oldAlertsRow").style.paddingTop = "0.8em";
         return;
     }
+
     document.getElementById("oldAlertsRow").style.paddingTop = "0em";
-
     showById("newAlertsHeader");
-    showById("newAlertsRow");
 
+    showById("newAlertsRow");
     ageAlerts();
 
     if (!hasOldAlerts) {
@@ -106,157 +120,7 @@ function ageAlerts() {
 
 export async function updateAlerts() {
     console.log("updating alerts");
-    removeHtmlAlerts();
-
-    let dummyAlertArray1 = [
-        [
-            {
-                id: 1,
-                urgency: "INFO",
-                active: true,
-                muted: false,
-                minQuantity: 10,
-                descriptor: {
-                    id: 1,
-                    name: "Printer_Cartridge",
-                    is_loanable: false,
-                    quantity: 15,
-                    info_field: "info_fields",
-                    info_template: "info_templates",
-                    office_id: 1,
-                },
-            },
-            {
-                id: 3,
-                urgency: "CRITICAL",
-                active: true,
-                muted: false,
-                minQuantity: 10,
-                descriptor: {
-                    id: 3,
-                    name: "3D_Fillament",
-                    is_loanable: false,
-                    quantity: 0,
-                    info_field: "info_fields",
-                    info_template: "info_templates",
-                    office_id: 1,
-                },
-            },
-            {
-                id: 4,
-                urgency: "WARNING",
-                active: true,
-                muted: false,
-                minQuantity: 5,
-                descriptor: {
-                    id: 4,
-                    name: "Stapler_Refill",
-                    is_loanable: true,
-                    quantity: 3,
-                    info_field: "info_fields",
-                    info_template: "info_templates",
-                    office_id: 1,
-                },
-            },
-            {
-                id: 5,
-                urgency: "INFO",
-                active: true,
-                muted: false,
-                minQuantity: 20,
-                descriptor: {
-                    id: 5,
-                    name: "Whiteboard_Marker",
-                    is_loanable: false,
-                    quantity: 25,
-                    info_field: "info_fields",
-                    info_template: "info_templates",
-                    office_id: 1,
-                },
-            },
-        ],
-    ];
-
-    let dummyAlertArray2 = [
-        [
-            {
-                id: 1,
-                urgency: "INFO",
-                active: true,
-                muted: false,
-                minQuantity: 10,
-                descriptor: {
-                    id: 1,
-                    name: "Printer_Cartridge",
-                    is_loanable: false,
-                    quantity: 15,
-                    info_field: "info_fields",
-                    info_template: "info_templates",
-                    office_id: 1,
-                },
-            },
-            {
-                id: 3,
-                urgency: "CRITICAL",
-                active: true,
-                muted: false,
-                minQuantity: 10,
-                descriptor: {
-                    id: 3,
-                    name: "3D_Fillament",
-                    is_loanable: false,
-                    quantity: 0,
-                    info_field: "info_fields",
-                    info_template: "info_templates",
-                    office_id: 1,
-                },
-            },
-            {
-                id: 4,
-                urgency: "WARNING",
-                active: true,
-                muted: false,
-                minQuantity: 5,
-                descriptor: {
-                    id: 4,
-                    name: "Stapler_Refill",
-                    is_loanable: true,
-                    quantity: 3,
-                    info_field: "info_fields",
-                    info_template: "info_templates",
-                    office_id: 1,
-                },
-            },
-            {
-                id: 5,
-                urgency: "INFO",
-                active: true,
-                muted: false,
-                minQuantity: 20,
-                descriptor: {
-                    id: 5,
-                    name: "Whiteboard_Marker",
-                    is_loanable: false,
-                    quantity: 25,
-                    info_field: "info_fields",
-                    info_template: "info_templates",
-                    office_id: 1,
-                },
-            },
-        ],
-    ];
-
-    let rawAlertArray = [];
-
-    if (testCount === 2) {
-        rawAlertArray = dummyAlertArray1;
-    } else if (testCount === 3) {
-        rawAlertArray = dummyAlertArray2;
-    } else {
-        rawAlertArray = await getActiveAlerts();
-    }
-
-    testCount++;
+    let rawAlertArray = await getActiveAlerts();
 
     const isEmptyArray = rawAlertArray.length === 0 ? true : false;
 
@@ -273,8 +137,80 @@ export async function updateAlerts() {
     //const splitAlertArray = await getActiveAlerts();
     const preparedAlertArray = prepareAlertArray(rawAlertArray);
 
+    updateNumberOfActiveAlertsLabel(preparedAlertArray);
     currentAlertsArray = preparedAlertArray;
+
+    removeHtmlAlerts();
     buildHtmlAlerts(currentAlertsArray);
+}
+
+function updateNumberOfActiveAlertsLabel(preparedAlertArray) {
+    /**
+     * Counts number of active alerts and number of
+     * new alerts, and then adds them to the alert button
+     * in the html
+     */
+
+    const numberOfActiveAlerts = preparedAlertArray.length;
+    let alertLabelString = "Alerts";
+
+    if (numberOfActiveAlerts === 0) {
+        document
+            .getElementById("alertButton")
+            .querySelector(".button-label").textContent = alertLabelString;
+        return;
+    }
+
+    const activeAlertsString = " " + numberOfActiveAlerts;
+    const numberOfNewAlerts = getNewAlertsCount(preparedAlertArray);
+
+    const onlyNewAlerts = numberOfActiveAlerts === numberOfNewAlerts;
+
+    if (numberOfNewAlerts !== 0 && onlyNewAlerts) {
+        const newAlertsString = " (" + numberOfNewAlerts + " new)";
+
+        alertLabelString = alertLabelString.concat(newAlertsString);
+
+        document
+            .getElementById("alertButton")
+            .querySelector(".button-label").textContent = alertLabelString;
+
+        return;
+    }
+
+    if (numberOfNewAlerts !== 0) {
+        const newAlertsString = " (" + numberOfNewAlerts + " new)";
+
+        alertLabelString = alertLabelString.concat(
+            activeAlertsString,
+            newAlertsString,
+        );
+
+        document
+            .getElementById("alertButton")
+            .querySelector(".button-label").textContent = alertLabelString;
+
+        return;
+    }
+
+    alertLabelString = alertLabelString.concat(activeAlertsString);
+
+    document
+        .getElementById("alertButton")
+        .querySelector(".button-label").textContent = alertLabelString;
+}
+
+function getNewAlertsCount(preparedAlertArray) {
+    let numberOfNewAlerts = 0;
+
+    for (let alerts in preparedAlertArray) {
+        const isNewAlert = preparedAlertArray[alerts].isNewAlert === true;
+
+        if (isNewAlert) {
+            numberOfNewAlerts++;
+        }
+    }
+    return numberOfNewAlerts;
 }
 
 function removeHtmlAlerts() {
@@ -296,9 +232,7 @@ async function getActiveAlerts() {
 
     try {
         let JSONResponse = await getAlerts();
-        console.log(JSONResponse);
         rawAlertArray = JSON.parse(JSONResponse);
-        console.log(rawAlertArray);
     } catch (error) {
         console.log(error);
         return;
@@ -309,10 +243,7 @@ async function getActiveAlerts() {
 
 function prepareAlertArray(rawAlertArray) {
     let newAlertArray = [];
-
     let splitAlertArray = getSplitAlertArray(rawAlertArray);
-
-    console.log(splitAlertArray);
 
     addAlertType(splitAlertArray);
 
@@ -322,15 +253,10 @@ function prepareAlertArray(rawAlertArray) {
     // flattens the split array
     newAlertArray = splitAlertArray.flat();
 
-    console.log(newAlertArray);
-
     addIsNewAlertAttribute(newAlertArray);
-
-    console.log(newAlertArray);
-
     addAlertTextContent(newAlertArray);
-    sortAlerts(newAlertArray);
 
+    sortAlerts(newAlertArray);
     return newAlertArray;
 }
 
@@ -357,7 +283,6 @@ function addAlertType(splitAlertArray) {
             subArray[alert].alertType = alertTypeArray[array];
         }
     }
-    console.log(splitAlertArray);
 }
 
 function setStockAlertUrgency(alertArray) {
@@ -385,10 +310,11 @@ function setStockAlertUrgency(alertArray) {
             continue;
         }
 
-        if (
+        const isBetweenInfoAndWarningValue =
             changeFromMinQuantity < infoValue ||
-            changeFromMinQuantity > warningValue
-        ) {
+            changeFromMinQuantity > warningValue;
+
+        if (isBetweenInfoAndWarningValue) {
             alertArray[alert].urgency = "INFO";
             continue;
         }
@@ -401,7 +327,6 @@ function addIsNewAlertAttribute(alertArray) {
     for (let alert in alertArray) {
         alertArray[alert].isNewAlert = true;
     }
-    console.log(currentAlertsArray);
 
     if (currentAlertsArray.length === 0) {
         // return if no alerts to compare
@@ -413,11 +338,13 @@ function addIsNewAlertAttribute(alertArray) {
      */
     for (let alerts in alertArray) {
         // checks if the alert already exists and gets the index
-        let alertIndex = -1;
-        for (let i = 0; i < currentAlertsArray.length; i++) {
+        let alertIndex = 0;
+        let alertIsNotDuplicate = true;
+
+        for (; alertIndex < currentAlertsArray.length; alertIndex++) {
             alertIndex = currentAlertsArray
-                .map((alert) => alert.id)
-                .indexOf(alertArray[alerts].id, alertIndex + 1);
+                .map((currentAlert) => currentAlert.id)
+                .indexOf(alertArray[alerts].id, alertIndex);
 
             if (alertIndex === -1) {
                 // no alert with the same id
@@ -435,13 +362,41 @@ function addIsNewAlertAttribute(alertArray) {
                 continue;
             }
 
+            if (newAlertType === "stock") {
+                const newAlertDescriptorId = alertArray[alerts].descriptor.id;
+                const currentAlertDescriptorId =
+                    currentAlertsArray[alertIndex].descriptor.id;
+
+                const isSameDesciptor =
+                    newAlertDescriptorId === currentAlertDescriptorId;
+
+                if (!isSameDesciptor) {
+                    continue;
+                }
+            }
+
+            if (newAlertType === "loan") {
+                const newAlertLoanAgreementId =
+                    alertArray[alerts].loanAgreement.id;
+
+                const currentAlertLoanAgreementId =
+                    currentAlertsArray[alertIndex].loanAgreement.id;
+
+                const isSameLoanAgreement =
+                    newAlertLoanAgreementId === currentAlertLoanAgreementId;
+
+                if (!isSameLoanAgreement) {
+                    continue;
+                }
+            }
+
             // alert already exists
+            alertIsNotDuplicate = false;
             break;
         }
-        console.log(alertIndex);
 
-        if (alertIndex === -1) {
-            // no alert with the same id
+        if (alertIsNotDuplicate) {
+            // no current alert with the same id
             continue;
         }
 
