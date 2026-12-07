@@ -131,6 +131,22 @@ export async function getAllLoans() {
     return JSON.parse(await send("GET", "loan-agreements"));
 }
 
+// one page (from 1) of the office's log, newest first, as { entries, hasMore }.
+// type is a log entry type or "" for all, search is "" for no search.
+// each entry is { id, type, time, staffUsername, descriptorName, quantityDelta, unitNumber,
+//   loanableBarcode, borrower, lenderUsername, agreedReturnDate, actualReturnDate,
+//   stockAlertMinQuantity, alertUrgency, info },
+// where everything but id, type and time can be null
+export async function getLogPage(officeId, page, type, search) {
+    const query = new URLSearchParams({
+        officeId: officeId,
+        page: page,
+        type: type,
+        search: search,
+    });
+    return JSON.parse(await send("GET", "log-entries?" + query));
+}
+
 export async function endLoan(barcode) {
     return await send(
         "DELETE",
