@@ -50,6 +50,18 @@ DECLARE
     previous_returned_at TIMESTAMPTZ;
     previous_due_at TIMESTAMPTZ;
     borrower_name TEXT;
+    -- Borrowers for the generated loans, in the same format as staff usernames:
+    -- the first two letters of the first name and of the last name.
+    borrower_names TEXT[] := ARRAY[
+        'joma', -- Jonas Madsen
+        'idkr', -- Ida Kristensen
+        'maol', -- Mads Olsen
+        'frje', -- Freja Jensen
+        'olth', -- Oliver Thomsen
+        'clpo', -- Clara Poulsen
+        'lura', -- Lukas Rasmussen
+        'emla'  -- Emma Larsen
+    ];
 
 BEGIN
     -- =========================================
@@ -167,7 +179,7 @@ BEGIN
         (loanable_barcode, unit_number, loanable_info_field, descriptor_id)
     VALUES
         ('04a3f21a6b5c80', 1,
-         'Serial number: DEMO-L001',
+         'Serial number: PF4KX2L01',
          laptop_id);
 
     -- Borrowed laptops.
@@ -176,7 +188,7 @@ BEGIN
         (loanable_barcode, unit_number, loanable_info_field, descriptor_id)
     VALUES
         ('04b71e9a2c4d80', 2,
-         'Serial number: DEMO-L002',
+         'Serial number: PF4KX2L02',
          laptop_id)
     RETURNING loanable_id INTO borrowed_laptop_id;
 
@@ -184,7 +196,7 @@ BEGIN
         (loanable_barcode, unit_number, loanable_info_field, descriptor_id)
     VALUES
         ('04c58b3e7f1a80', 3,
-         'Serial number: DEMO-L003',
+         'Serial number: PF4KX2L03',
          laptop_id)
     RETURNING loanable_id INTO overdue_laptop_id;
 
@@ -291,22 +303,33 @@ BEGIN
 
     -- Add two raised and two unraised WARNING examples at each office.
     FOR demo_office IN
-        SELECT office_id, it_staff_id
-        FROM (VALUES (aalborg_id, anna_id), (aarhus_id, sofie_id)) AS staff(office_id, it_staff_id)
+        SELECT office_id, it_staff_id, office_number
+        FROM (VALUES (aalborg_id, anna_id, 0), (aarhus_id, sofie_id, 1))
+            AS staff(office_id, it_staff_id, office_number)
     LOOP
         FOR scenario IN
+            -- Each variant is its own item type, so each has its own alert state.
+            -- Names are picked by variant: [1] for the first, [2] for the second.
             SELECT examples.*, variant
             FROM (VALUES
-                (5, TRUE,  'Ethernet cable', 'Video conference kit',    6),
-                (7, FALSE, 'AAA batteries', 'Noise-canceling headset', 8)
-            ) AS examples (number, stock_is_low, consumable_name, equipment_name, min_quantity)
+                (5, TRUE,
+                 ARRAY['Ethernet cable', 'DisplayPort cable'],
+                 ARRAY['Video conference kit', 'Document camera'], 6),
+                (7, FALSE,
+                 ARRAY['AAA batteries', 'Whiteboard markers'],
+                 ARRAY['Noise-canceling headset', 'Wireless presenter'], 8)
+            ) AS examples (number, stock_is_low, consumable_names, equipment_names, min_quantity)
             CROSS JOIN generate_series(1, 2) AS variants(variant)
         LOOP
             loan_started_at := seed_time - INTERVAL '14 days'
                 - (scenario.number * 2 + scenario.variant) * INTERVAL '1 hour';
             inventory_changed_at := loan_started_at + INTERVAL '8 days';
             restocked_at := inventory_changed_at + INTERVAL '1 day';
-            borrower_name := format('demo%s-%s-%s', demo_office.office_id, scenario.number, scenario.variant);
+            -- A different borrower for each office, scenario and variant.
+            borrower_name := borrower_names[
+                demo_office.office_number * 4
+                + CASE WHEN scenario.number = 5 THEN 0 ELSE 2 END
+                + scenario.variant];
 
             -- The write-off takes stock just below the threshold.
             -- The non-raised examples have since been restocked.
@@ -316,7 +339,7 @@ BEGIN
             END IF;
 
             INSERT INTO descriptors (descriptor_name, is_loanable, quantity, office_id)
-            VALUES (format('%s (%s)', scenario.consumable_name, scenario.variant),
+            VALUES (scenario.consumable_names[scenario.variant],
                     FALSE, consumable_quantity, demo_office.office_id)
             RETURNING descriptor_id INTO consumable_id;
 
@@ -352,7 +375,7 @@ BEGIN
             equipment_units := CASE WHEN scenario.stock_is_low THEN 2 ELSE 3 END;
 
             INSERT INTO descriptors (descriptor_name, is_loanable, info_template, office_id)
-            VALUES (format('%s (%s)', scenario.equipment_name, scenario.variant),
+            VALUES (scenario.equipment_names[scenario.variant],
                     TRUE, 'Serial number:', demo_office.office_id)
             RETURNING descriptor_id INTO equipment_id;
 
@@ -369,7 +392,7 @@ BEGIN
                 INSERT INTO loanables (loanable_barcode, unit_number, loanable_info_field, descriptor_id)
                 VALUES ('04de' || lpad(to_hex(demo_office.office_id), 4, '0')
                         || lpad(to_hex(scenario.number), 4, '0') || scenario.variant || unit_number,
-                        unit_number, format('Serial number: DEMO-%s-%s-%s', equipment_id, scenario.variant, unit_number),
+                        unit_number, 'Serial number: ' || upper(substr(md5(equipment_id || '-' || unit_number), 1, 10)),
                         equipment_id)
                 RETURNING loanable_id INTO unit_id;
 
@@ -466,15 +489,18 @@ BEGIN
             FOR retired IN
                 SELECT *
                 FROM (VALUES
-                    (1, 'USB Mini-B cable', 'VGA projector', 'Maja', 'Holm', '2001500000017', 32),
-                    (2, 'DVD-R spindle', 'USB 2.0 dock', 'Emil', 'Lund', '2001500000024', 18)
-                ) AS examples (number, consumable_name, loanable_name, first_name, last_name,
-                               old_barcode, days_since_retirement)
+                    (0, 1, 'USB Mini-B cable', 'VGA projector', 'maho', 'Maja', 'Holm', '2001500000017', 32),
+                    (0, 2, 'DVD-R spindle', 'USB 2.0 dock', 'emlu', 'Emil', 'Lund', '2001500000024', 18),
+                    (1, 1, 'USB Mini-B cable', 'VGA projector', 'nobe', 'Noah', 'Bech', '2001500000017', 32),
+                    (1, 2, 'DVD-R spindle', 'USB 2.0 dock', 'alda', 'Alma', 'Dahl', '2001500000024', 18)
+                ) AS examples (office_number, number, consumable_name, loanable_name,
+                               username, first_name, last_name, old_barcode, days_since_retirement)
+                WHERE examples.office_number = demo_office.office_number
             LOOP
                 retired_at := seed_time - retired.days_since_retirement * INTERVAL '1 day';
 
                 INSERT INTO it_staffs (username, first_name, last_name, office_id, it_staff_deleted)
-                VALUES (format('demo-retired-%s-%s', demo_office.office_id, retired.number),
+                VALUES (retired.username,
                         retired.first_name, retired.last_name, demo_office.office_id, retired_at)
                 RETURNING it_staff_id INTO retired_staff_id;
 
@@ -490,7 +516,7 @@ BEGIN
                     (loanable_barcode, unit_number, loanable_info_field, descriptor_id, loanable_deleted)
                 VALUES (format('04ad%s%s', lpad(to_hex(demo_office.office_id), 8, '0'),
                                lpad(to_hex(retired.number), 2, '0')),
-                        1, format('Serial number: DEMO-RET-%s-%s', demo_office.office_id, retired.number),
+                        1, 'Serial number: ' || upper(substr(md5(retired_descriptor_id::TEXT), 1, 10)),
                         retired_descriptor_id, retired_at)
                 RETURNING loanable_id INTO retired_loanable_id;
 
