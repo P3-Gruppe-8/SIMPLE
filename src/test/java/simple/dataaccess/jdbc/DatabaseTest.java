@@ -3,15 +3,13 @@ package simple.dataaccess.jdbc;
 import io.github.cdimascio.dotenv.Dotenv;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.TestInfo;
 
 public abstract class DatabaseTest {
 
     // Before each test, setup connection to test database, clean it, and migrate
     // the seed.
-    // Also print test name before each test.
     @BeforeEach
-    void resetDatabase(TestInfo testInfo) {
+    void resetDatabase() {
         Dotenv dotenv = Dotenv.configure().ignoreIfMissing().load();
 
         String url = dotenv.get("DB_URL");
