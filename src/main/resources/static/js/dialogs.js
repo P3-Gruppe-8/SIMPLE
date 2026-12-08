@@ -241,10 +241,7 @@ function setUpCountDialog() {
         // item type names are unique within an office, so a scan is matched by name
         const counted = new Map();
         for (const item of getReceiptItems(receipt)) {
-            counted.set(
-                item.name,
-                (counted.get(item.name) ?? 0) + item.amount,
-            );
+            counted.set(item.name, (counted.get(item.name) ?? 0) + item.amount);
         }
         return counted;
     }

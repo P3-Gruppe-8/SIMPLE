@@ -22,7 +22,7 @@ export function setUpMultiStepDialog(dialog) {
             } else {
                 hide(step);
             }
-        })
+        });
 
         const isFirst = current === 0;
         const isLast = current === steps.length - 1;
@@ -42,7 +42,6 @@ export function setUpMultiStepDialog(dialog) {
             show(nextButton);
             hide(submitButton);
         }
-
     }
 
     //Check if step is valid
@@ -61,10 +60,12 @@ export function setUpMultiStepDialog(dialog) {
     nextButton.addEventListener("click", () => {
         if (!validateStep(current)) return;
         showStep(current + 1);
-    })
+    });
 
     // Go to previous step
-    backButton.addEventListener("click", () => { showStep(current - 1); })
+    backButton.addEventListener("click", () => {
+        showStep(current - 1);
+    });
 
     // On close go to first step
     dialog.addEventListener("close", () => {
