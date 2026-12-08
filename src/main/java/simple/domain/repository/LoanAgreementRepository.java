@@ -2,6 +2,8 @@ package simple.domain.repository;
 
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.Optional;
+
 import simple.domain.transactionmanagement.LoanAgreement;
 import simple.domain.transactionmanagement.LoanAgreementLogEntry;
 import simple.domain.transactionmanagement.LoanAgreementRegistration;
@@ -17,5 +19,5 @@ public interface LoanAgreementRepository {
 
     public ArrayList<LoanAgreement> findAll(int officeId);
 
-    public LoanAgreement getOne(String barcode, int officeId);
+    public Optional<LoanAgreement> getOne(String barcode, int officeId);
 }

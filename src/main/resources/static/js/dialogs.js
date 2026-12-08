@@ -35,7 +35,7 @@ function resetFormsOnClose() {
 function setUpRegisterDialog() {
     document
         .getElementById("register-consumable-dialog-form")
-        .addEventListener("submit", (event) => {
+        .addEventListener("submit", () => {
             const itemType = {
                 name: document.getElementById("item-type-name").value,
                 barcode: document.getElementById("item-id").value,

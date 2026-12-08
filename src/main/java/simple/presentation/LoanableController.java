@@ -3,6 +3,8 @@ package simple.presentation;
 import static simple.presentation.RequestHeaders.requireOfficeId;
 
 import io.javalin.http.Context;
+import io.javalin.http.HttpStatus;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -22,8 +24,7 @@ public class LoanableController {
 
     public void getAll(Context context) {
         List<LoanableDetails> loanables = new ArrayList<>();
-        for (Loanable loanable :
-                inventoryService.getOverviewByOffice(requireOfficeId(context)).loanables()) {
+        for (Loanable loanable : inventoryService.getOverviewByOffice(requireOfficeId(context)).loanables()) {
             loanables.add(new LoanableDetails(
                     loanable.barcode(), loanable.descriptor().id(), loanable.unitNumber(), loanable.infoField()));
         }
@@ -32,6 +33,10 @@ public class LoanableController {
 
     public void getOne(Context context) {
         Optional<Loanable> loanable = loanableService.getLoanable(context.pathParam("barcode"));
-        context.json(loanable);
+        if (loanable.isEmpty()) {
+            context.status(HttpStatus.NOT_FOUND);
+            return;
+        }
+        context.json(loanable.get());
     }
 }

@@ -3,6 +3,8 @@ package simple.dataaccess.jdbc;
 import java.sql.*;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.Optional;
+
 import simple.dataaccess.config.DatabaseConnection;
 import simple.dataaccess.jdbc.rowMapping.LoanAgreementMap;
 import simple.domain.exception.AffectedRowsException;
@@ -197,10 +199,10 @@ public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
         return loanAgreements;
     }
 
-    public LoanAgreement getOne(String barcode, int officeId) {
+    public Optional<LoanAgreement> getOne(String barcode, int officeId) {
 
         String sql = """
-                SELECT loan_agreements.*, loanables.*, descriptors.*, it_staffs.username AS lender
+                SELECT loan_agreements.*, loanables.*, descriptors.*, it_staffs.*
                 FROM loan_agreements
                 JOIN loanables ON loan_agreements.loanable_id = loanables.loanable_id
                 JOIN descriptors ON loanables.descriptor_id = descriptors.descriptor_id
@@ -217,10 +219,7 @@ public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
             statement.setInt(2, officeId);
 
             try (ResultSet result = statement.executeQuery()) {
-                if (result.next()) {
-                    return LoanAgreementMap.mapRow(result);
-                }
-                throw new NotFoundException("Loan not found: Loan does not exist");
+                return (result.next()) ? Optional.of(LoanAgreementMap.mapRow(result)) : null;
             }
         } catch (SQLException e) {
             throw new DataAccessException(

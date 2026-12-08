@@ -62,9 +62,11 @@ public class LoanService {
         int itStaffId = itStaffService.requireId(itStaffUsername, officeId);
         Optional<Loanable> loanable = loanableService.getLoanable(loanAgreementRegistration.loanableBarcode());
 
-        if (loanable.isEmpty()) throw new NotFoundException("Loanable not found");
+        if (loanable.isEmpty())
+            throw new NotFoundException("Loanable not found");
 
-        if (loanable.get().deleted() != null) throw new NotFoundException("Loanable has been deleted");
+        if (loanable.get().deleted() != null)
+            throw new NotFoundException("Loanable has been deleted");
 
         LoanAgreementLogEntry loanAgreement = loanAgreementRepository.create(
                 loanAgreementRegistration, loanable.get().id(), itStaffId);
@@ -100,7 +102,8 @@ public class LoanService {
                     .info(newDate.toString()));
 
             alertService.clearLoanAlertIfNeeded(loanAgreementId, officeId);
-        } else return false;
+        } else
+            return false;
 
         return true;
     }
@@ -110,7 +113,7 @@ public class LoanService {
         return loanAgreementRepository.findAll(officeId);
     }
 
-    public LoanAgreement getOneLoan(String barcode, int officeId) {
+    public Optional<LoanAgreement> getOneLoan(String barcode, int officeId) {
 
         return loanAgreementRepository.getOne(barcode, officeId);
     }

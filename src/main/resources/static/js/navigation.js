@@ -195,27 +195,17 @@ export function quickWriteOff(barcode) {
 }
 
 export async function quickLendOrReturn(barcode) {
-    try {
-        const loanable = await getOneLoan(barcode)
-        console.log(loanable);
+    if (viewHistory.at(-1) !== "loanModeHomeScreen") return;
+    getOneLoan(barcode).then((text) => {
         const dialog = document.getElementById("return-loanable-dialog");
         dialog.showModal();
-        setTimeout(() => {
-            const target = document.activeElement ?? document.body;
-            for (const key of barcode + "\n") {
-
-                const event = new KeyboardEvent("keydown", {
-                    key: key === "\n" ? "Enter" : key,
-                    bubbles: true,
-                    cancelable: true,
-                });
-                target.dispatchEvent(event);
-            }
-        }, 10);
-    } catch {
-        const loanable = await getOneLoanable(barcode)
-        console.log(loanable);
-    }
-
+        dialog.querySelector(".barcode-field").dataset.prefill = barcode;
+    }).catch((error) => {
+        getOneLoanable(barcode).then((text) => {
+            const dialog = document.getElementById("create-loan-dialog");
+            dialog.showModal();
+            dialog.querySelector(".barcode-field").dataset.prefill = barcode;
+        })
+    })
 
 }

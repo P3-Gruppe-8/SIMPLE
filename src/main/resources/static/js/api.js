@@ -60,9 +60,9 @@ export async function deleteBarcode(descriptorId, barcode) {
     return await send(
         "DELETE",
         "descriptors/id/" +
-            descriptorId +
-            "/barcodes/" +
-            encodeURIComponent(barcode),
+        descriptorId +
+        "/barcodes/" +
+        encodeURIComponent(barcode),
     );
 }
 
@@ -125,8 +125,8 @@ export async function getAllLoanables() {
     return JSON.parse(await send("GET", "loanables"));
 }
 
-export async function getOneLoanable() {
-    return JSON.parse(await send("GET", "loanbles/" + barcode));
+export async function getOneLoanable(barcode) {
+    return JSON.parse(await send("GET", "loanables/" + barcode));
 }
 
 // the office's active loans, as a list of
