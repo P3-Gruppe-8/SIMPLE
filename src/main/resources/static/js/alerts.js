@@ -31,6 +31,7 @@ export async function showAlertView(alertView, isRefresh) {
      * refresh button is pressed.
      */
     await updateAlerts();
+    console.log(currentAlertsArray);
     showView(alertView);
 
     if (isRefresh) {
@@ -260,6 +261,7 @@ async function getActiveAlerts() {
     try {
         let JSONResponse = await getAlerts();
         rawAlertArray = JSON.parse(JSONResponse);
+        console.log(rawAlertArray);
     } catch (error) {
         console.log(error);
         return;

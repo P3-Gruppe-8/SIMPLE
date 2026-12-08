@@ -3,6 +3,7 @@ package simple.dataaccess.jdbc.rowMapping;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
+
 import simple.domain.alert.LoanAlert;
 import simple.domain.alert.LoanAlertLogEntry;
 import simple.domain.alert.Urgency;
@@ -16,7 +17,7 @@ public class LoanAlertMap {
         return new LoanAlert(
                 result.getInt("loan_alert_id"),
                 Urgency.valueOf(result.getString("urgency")),
-                result.getObject("raised", OffsetDateTime.class) != null,
+                result.getObject("raised", OffsetDateTime.class),
                 result.getBoolean("muted"),
                 loanAgreement);
     }
