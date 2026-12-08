@@ -17,7 +17,11 @@
                     <li class="navbar-element">Admin panel</li>
                     <li class="navbar-element">
                         <span id="loggedInAs" class="staff-id"></span>
-                        <button type="button" class="raised red" id="adminLogoutButton">
+                        <button
+                            type="button"
+                            class="raised red"
+                            id="adminLogoutButton"
+                        >
                             Log out
                         </button>
                     </li>
@@ -26,22 +30,39 @@
         </header>
         <main class="admin">
             <aside class="admin-menu">
-                <button type="button" class="admin-tab active" data-tab="inventoryTab">
+                <button
+                    type="button"
+                    class="admin-tab active"
+                    data-tab="inventoryTab"
+                >
                     Inventory overview
                 </button>
-                <button type="button" class="admin-tab" data-tab="loansTab">Loans</button>
-                <button type="button" class="admin-tab" data-tab="staffTab">Staff</button>
+                <button type="button" class="admin-tab" data-tab="loansTab">
+                    Loans
+                </button>
+                <button type="button" class="admin-tab" data-tab="staffTab">
+                    Staff
+                </button>
             </aside>
             <section class="admin-content" id="inventoryTab">
                 <h2>Inventory overview</h2>
                 <h3>Consumables</h3>
                 <div id="consumableList" class="descriptor-accordions"></div>
-                <p id="consumableListEmpty" class="invisible">No consumables yet</p>
+                <p id="consumableListEmpty" class="invisible">
+                    No consumables yet
+                </p>
                 <h3>Loanables</h3>
-                <button type="button" class="raised green admin-add" id="registerLoanableDescriptorButton">
+                <button
+                    type="button"
+                    class="raised green admin-add"
+                    id="registerLoanableDescriptorButton"
+                >
                     Register loanable item type
                 </button>
-                <div id="loanableDescriptorList" class="descriptor-accordions"></div>
+                <div
+                    id="loanableDescriptorList"
+                    class="descriptor-accordions"
+                ></div>
                 <p id="loanableListEmpty" class="invisible">No loanables yet</p>
                 <dialog id="registerLoanableDescriptorDialog" class="msgbox">
                     <form id="registerLoanableDescriptorForm" method="dialog">
@@ -49,17 +70,26 @@
                             <h2>Register loanable item type</h2>
                             <div class="form-field">
                                 <label for="loanableDescriptorName">Name</label>
-                                <input id="loanableDescriptorName" name="name" maxlength="50" required />
+                                <input
+                                    id="loanableDescriptorName"
+                                    name="name"
+                                    maxlength="50"
+                                    required
+                                />
                             </div>
                             <div class="form-field">
-                                <label for="loanableDescriptorInfoTemplate">Info template</label>
+                                <label for="loanableDescriptorInfoTemplate"
+                                    >Info template</label
+                                >
                                 <input
                                     id="loanableDescriptorInfoTemplate"
                                     name="infoTemplate"
                                     maxlength="500"
                                     placeholder="e.g. Serial number:"
                                 />
-                                <span class="field-hint">What a new unit's info starts as</span>
+                                <span class="field-hint"
+                                    >What a new unit's info starts as</span
+                                >
                             </div>
                         </div>
                         <div class="dialog-footer">
@@ -99,7 +129,11 @@
             </section>
             <section class="admin-content invisible" id="staffTab">
                 <h2>Staff</h2>
-                <button type="button" class="raised green admin-add" id="addStaffButton">
+                <button
+                    type="button"
+                    class="raised green admin-add"
+                    id="addStaffButton"
+                >
                     Add IT staff
                 </button>
                 <table class="admin-table">
@@ -132,11 +166,19 @@
                             </div>
                             <div class="form-field">
                                 <label for="staffFirstName">First name</label>
-                                <input id="staffFirstName" name="firstName" required />
+                                <input
+                                    id="staffFirstName"
+                                    name="firstName"
+                                    required
+                                />
                             </div>
                             <div class="form-field">
                                 <label for="staffLastName">Last name</label>
-                                <input id="staffLastName" name="lastName" required />
+                                <input
+                                    id="staffLastName"
+                                    name="lastName"
+                                    required
+                                />
                             </div>
                         </div>
                         <div class="dialog-footer">

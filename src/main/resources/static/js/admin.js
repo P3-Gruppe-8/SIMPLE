@@ -51,7 +51,9 @@ for (const tab of tabs) {
     tab.addEventListener("click", () => {
         for (const other of tabs) {
             other.classList.remove("active");
-            document.getElementById(other.dataset.tab).classList.add("invisible");
+            document
+                .getElementById(other.dataset.tab)
+                .classList.add("invisible");
         }
         tab.classList.add("active");
         document.getElementById(tab.dataset.tab).classList.remove("invisible");
@@ -118,8 +120,7 @@ function createLoanableDescriptor(loanableDescriptor, units) {
 
     const count = document.createElement("span");
     count.className = "descriptor-accordion-count";
-    count.textContent =
-        units.length === 1 ? "1 unit" : units.length + " units";
+    count.textContent = units.length === 1 ? "1 unit" : units.length + " units";
 
     const deleteButton = document.createElement("button");
     deleteButton.type = "button";
@@ -349,7 +350,8 @@ staffForm.addEventListener("submit", async () => {
 });
 
 async function removeStaff(member) {
-    const message = "Delete " + member.username.toUpperCase() + " from IT staff?";
+    const message =
+        "Delete " + member.username.toUpperCase() + " from IT staff?";
     if (!(await askToConfirm(message))) {
         return;
     }

@@ -4,14 +4,14 @@ export function setUpFilledList(element) {
     if (!list) return;
 
     // Get list items (Change to actual data)
-    const source = list.querySelector("li a")
+    const source = list.querySelector("li a");
     if (!source) return;
 
     // Split list items by semicolon
     const fields = source.textContent
         .split(";")
-        .map(field => field.trim().replace(/\s+/g, " "))
-        .filter(Boolean)
+        .map((field) => field.trim().replace(/\s+/g, " "))
+        .filter(Boolean);
 
     const container = document.createElement("div");
     container.className = "filled-fields";
@@ -26,10 +26,8 @@ export function setUpFilledList(element) {
 
         wrapper.append(label);
         container.append(wrapper);
-
     });
 
     // Insert new html
     list.replaceWith(container);
-
 }
