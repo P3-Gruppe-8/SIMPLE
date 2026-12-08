@@ -4,6 +4,16 @@ import { hideById, popViewHistory, showById, showView } from "./navigation.js";
 
 let currentAlertsArray = []; // the clients alert array
 
+// get last sessions' alerts
+let localStorageAlerts = JSON.parse(localStorage.getItem("currentAlertsArray"));
+
+if (localStorageAlerts !== null) {
+    /**
+     * Load in alerts from last session if they exist.
+     */
+    currentAlertsArray = localStorageAlerts;
+}
+
 await updateAlerts(); // get alerts on startup
 
 const intervalCall = setInterval(() => {
@@ -68,10 +78,15 @@ export async function showAlertView(alertView, isRefresh) {
     ageAlerts();
 
     /**
-     * Is called again since alerts have now been aged, which means
-     * the active alerts label then has to be updated again.
+     * The two functions underneath are called again since
+     * alerts have now been aged, which they have to called again.
      */
     updateNumberOfActiveAlertsLabel(currentAlertsArray);
+
+    localStorage.setItem(
+        "currentAlertsArray",
+        JSON.stringify(currentAlertsArray),
+    );
 
     if (!hasOldAlerts) {
         document.getElementById("newAlertsRow").style.paddingBottom = "0.8em";
@@ -144,6 +159,15 @@ export async function updateAlerts() {
 
     updateNumberOfActiveAlertsLabel(preparedAlertArray);
     currentAlertsArray = preparedAlertArray;
+
+    /**
+     * Save the clients alerts in localstorage for persistent
+     * alerts age.
+     */
+    localStorage.setItem(
+        "currentAlertsArray",
+        JSON.stringify(currentAlertsArray),
+    );
 
     removeHtmlAlerts();
     buildHtmlAlerts(currentAlertsArray);
