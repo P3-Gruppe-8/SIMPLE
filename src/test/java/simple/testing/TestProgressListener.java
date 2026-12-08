@@ -1,7 +1,6 @@
 package simple.testing;
 
 import java.util.concurrent.atomic.AtomicInteger;
-
 import org.junit.platform.engine.support.descriptor.MethodSource;
 import org.junit.platform.launcher.TestExecutionListener;
 import org.junit.platform.launcher.TestIdentifier;
@@ -34,10 +33,7 @@ public class TestProgressListener implements TestExecutionListener {
             testName = className + "." + testName;
         }
 
-        System.out.printf("%n[%d/%d] RUNNING TEST: %s%n",
-                currentTest.incrementAndGet(),
-                totalTests,
-                testName);
+        System.out.printf("%n[%d/%d] RUNNING TEST: %s%n", currentTest.incrementAndGet(), totalTests, testName);
         System.out.println();
     }
 }
