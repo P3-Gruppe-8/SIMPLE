@@ -3,7 +3,6 @@ package simple.dataaccess.fake;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Optional;
-
 import simple.domain.alert.LoanAlert;
 import simple.domain.alert.LoanAlertLogEntry;
 import simple.domain.alert.Urgency;
@@ -13,8 +12,7 @@ import simple.domain.transactionmanagement.LoanAgreement;
 public class FakeLoanAlertDAO implements LoanAlertDAO {
     // A row holds the loan's ID, like the table, so the alert always sees the
     // current return date
-    private record Row(int id, int loanAgreementId, OffsetDateTime raised) {
-    }
+    private record Row(int id, int loanAgreementId, OffsetDateTime raised) {}
 
     private final FakeLoanAgreementRepository loanAgreements;
     private final ArrayList<Row> rows = new ArrayList<>();
