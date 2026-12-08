@@ -20,7 +20,7 @@ public class JdbcInventory implements InventoryRepository {
         ArrayList<Descriptor> loanableDescriptors = new ArrayList<Descriptor>();
         ArrayList<Loanable> loanables = new ArrayList<Loanable>();
 
-        String Sql = """
+        final String SQL = """
                 SELECT descriptors.*,
                        loanables.loanable_id,
                        loanables.loanable_barcode,
@@ -40,7 +40,7 @@ public class JdbcInventory implements InventoryRepository {
         DatabaseConnection db = new DatabaseConnection();
 
         try (Connection connection = db.getDbConnection();
-                PreparedStatement statement = connection.prepareStatement(Sql)) {
+                PreparedStatement statement = connection.prepareStatement(SQL)) {
             statement.setInt(1, officeId);
 
             try (ResultSet result = statement.executeQuery()) {

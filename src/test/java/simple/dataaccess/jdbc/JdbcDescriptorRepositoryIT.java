@@ -13,7 +13,6 @@ import simple.dataaccess.config.DatabaseConnection;
 import simple.domain.exception.ActiveLoanException;
 import simple.domain.exception.AffectedRowsException;
 import simple.domain.exception.AlreadyExistsException;
-import simple.domain.exception.DataAccessException;
 import simple.domain.exception.QuantityException;
 import simple.domain.itemmanagement.ConsumableRegistration;
 import simple.domain.itemmanagement.Descriptor;
@@ -230,10 +229,10 @@ class JdbcDescriptorRepositoryIT extends DatabaseTest {
         Descriptor toner = tonerLookup.orElseThrow();
 
         // ACT: Assign a second barcode.
-        boolean added = descriptorRepository.addBarcode(toner.id(), NEW_BARCODE, AALBORG_OFFICE_ID);
+        Optional<Descriptor> added = descriptorRepository.addBarcode(toner.id(), NEW_BARCODE, AALBORG_OFFICE_ID);
 
         // ASSERT: Both barcodes should resolve to the same descriptor.
-        assertTrue(added);
+        assertEquals(toner, added.orElseThrow());
         Optional<Descriptor> newBarcodeLookup = descriptorRepository.findByBarcode(NEW_BARCODE, AALBORG_OFFICE_ID);
         Descriptor descriptorWithNewBarcode = newBarcodeLookup.orElseThrow();
         Optional<Descriptor> originalBarcodeLookup =
@@ -253,7 +252,7 @@ class JdbcDescriptorRepositoryIT extends DatabaseTest {
 
         // ACT: Attempt to assign it to the toner.
         assertThrows(
-                DataAccessException.class,
+                AlreadyExistsException.class,
                 () -> descriptorRepository.addBarcode(toner.id(), CABLE_BARCODE, AALBORG_OFFICE_ID));
 
         // ASSERT: The barcode should still identify the cable.

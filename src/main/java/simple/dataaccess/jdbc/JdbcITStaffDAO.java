@@ -17,7 +17,7 @@ public class JdbcITStaffDAO implements ITStaffDAO {
 
     @Override
     public Optional<ITStaff> findByUsername(String username, int officeId) {
-        String sql = """
+        final String SQL = """
                 SELECT *
                 FROM it_staffs
                 WHERE username = ?
@@ -27,7 +27,7 @@ public class JdbcITStaffDAO implements ITStaffDAO {
 
         DatabaseConnection db = new DatabaseConnection();
         try (Connection connection = db.getDbConnection();
-                PreparedStatement statement = connection.prepareStatement(sql)) {
+                PreparedStatement statement = connection.prepareStatement(SQL)) {
 
             statement.setString(1, username);
             statement.setInt(2, officeId);
@@ -42,7 +42,7 @@ public class JdbcITStaffDAO implements ITStaffDAO {
 
     public ITStaff create(ITStaffRegistration itStaffRegistration, int officeId) {
 
-        String sql = """
+        final String SQL = """
                 INSERT INTO it_staffs
                 (username, first_name, last_name, office_id)
                 VALUES (?, ?, ?, ?)
@@ -51,7 +51,7 @@ public class JdbcITStaffDAO implements ITStaffDAO {
 
         DatabaseConnection db = new DatabaseConnection();
         try (Connection connection = db.getDbConnection();
-                PreparedStatement statement = connection.prepareStatement(sql)) {
+                PreparedStatement statement = connection.prepareStatement(SQL)) {
 
             statement.setString(1, itStaffRegistration.username());
             statement.setString(2, itStaffRegistration.firstName());
@@ -73,7 +73,7 @@ public class JdbcITStaffDAO implements ITStaffDAO {
     }
 
     public void softDelete(int itStaffId, int officeId) {
-        String sql = """
+        final String SQL = """
                 UPDATE it_staffs
                 SET it_staff_deleted = ?
                 WHERE it_staff_id = ?
@@ -84,7 +84,7 @@ public class JdbcITStaffDAO implements ITStaffDAO {
         DatabaseConnection db = new DatabaseConnection();
         try (Connection connection = db.getDbConnection()) {
             connection.setAutoCommit(false);
-            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            try (PreparedStatement statement = connection.prepareStatement(SQL)) {
                 statement.setObject(1, OffsetDateTime.now());
                 statement.setInt(2, itStaffId);
                 statement.setInt(3, officeId);
@@ -107,7 +107,7 @@ public class JdbcITStaffDAO implements ITStaffDAO {
 
     public ArrayList<ITStaff> findAll(int officeId) {
 
-        String sql = """
+        final String SQL = """
                 SELECT *
                 FROM it_staffs
                 WHERE it_staff_deleted IS NULL
@@ -118,7 +118,7 @@ public class JdbcITStaffDAO implements ITStaffDAO {
 
         DatabaseConnection db = new DatabaseConnection();
         try (Connection connection = db.getDbConnection();
-                PreparedStatement statement = connection.prepareStatement(sql)) {
+                PreparedStatement statement = connection.prepareStatement(SQL)) {
             statement.setInt(1, officeId);
 
             try (ResultSet result = statement.executeQuery()) {

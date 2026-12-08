@@ -6,6 +6,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.Optional;
 import simple.dataaccess.config.DatabaseConnection;
 import simple.dataaccess.jdbc.rowMapping.StockAlertMap;
 import simple.domain.alert.StockAlert;
@@ -18,7 +19,7 @@ public class JdbcStockAlertDAO implements StockAlertDAO {
 
     @Override
     public ArrayList<StockAlert> getAllActive(int officeId) {
-        String sql = """
+        final String SQL = """
                 SELECT stock_alerts.*, descriptors.*
                 FROM stock_alerts
                 JOIN descriptors
@@ -34,7 +35,7 @@ public class JdbcStockAlertDAO implements StockAlertDAO {
 
         DatabaseConnection db = new DatabaseConnection();
         try (Connection connection = db.getDbConnection();
-                PreparedStatement statement = connection.prepareStatement(sql)) {
+                PreparedStatement statement = connection.prepareStatement(SQL)) {
             statement.setInt(1, officeId);
 
             try (ResultSet result = statement.executeQuery()) {
@@ -51,8 +52,8 @@ public class JdbcStockAlertDAO implements StockAlertDAO {
 
     // For consumable descriptors
     @Override
-    public void raiseAlertIfNeeded(Descriptor descriptor) {
-        String sql = """
+    public Optional<StockAlert> raiseAlertIfNeeded(Descriptor descriptor) {
+        final String SQL = """
                 UPDATE stock_alerts
                 SET raised = ?
                 FROM descriptors
@@ -61,22 +62,33 @@ public class JdbcStockAlertDAO implements StockAlertDAO {
                 AND descriptors.descriptor_deleted IS NULL
                 AND stock_alerts.stock_alert_deleted IS NULL
                 AND stock_alerts.raised IS NULL
-                AND descriptors.quantity < stock_alerts.min_quantity;
+                AND descriptors.quantity < stock_alerts.min_quantity
+                RETURNING stock_alerts.*, descriptors.*
                 """;
 
         DatabaseConnection db = new DatabaseConnection();
+        StockAlert stockAlert;
+
         try (Connection connection = db.getDbConnection()) {
             connection.setAutoCommit(false);
-            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            try (PreparedStatement statement = connection.prepareStatement(SQL)) {
                 statement.setObject(1, OffsetDateTime.now());
                 statement.setInt(2, descriptor.id());
 
-                int rowsAffected = statement.executeUpdate();
+                try (ResultSet result = statement.executeQuery()) {
 
-                if (rowsAffected > 1) {
-                    throw new AffectedRowsException("Exptected 0 or 1 affected rows, but was " + rowsAffected);
+                    if (!result.next()) {
+                        return Optional.empty();
+                    }
+
+                    stockAlert = StockAlertMap.mapRow(result);
+
+                    if (result.next()) {
+                        throw new AffectedRowsException("Exptected 0 or 1 affected rows, bvu had more then 1");
+                    }
+                    connection.commit();
+                    return Optional.of(stockAlert);
                 }
-                connection.commit();
             } catch (SQLException | RuntimeException e) {
                 connection.rollback();
                 throw e;
@@ -90,9 +102,9 @@ public class JdbcStockAlertDAO implements StockAlertDAO {
 
     // For consumable descriptors
     @Override
-    public void clearAlertIfNeeded(Descriptor descriptor) {
+    public Optional<StockAlert> clearAlertIfNeeded(Descriptor descriptor) {
 
-        String sql = """
+        final String SQL = """
                 UPDATE stock_alerts
                 SET raised = NULL
                 FROM descriptors
@@ -102,20 +114,31 @@ public class JdbcStockAlertDAO implements StockAlertDAO {
                 AND stock_alerts.stock_alert_deleted IS NULL
                 AND stock_alerts.raised IS NOT NULL
                 AND descriptors.quantity >= stock_alerts.min_quantity
+                RETURNING stock_alerts.*, descriptors.*
                 """;
 
         DatabaseConnection db = new DatabaseConnection();
+        StockAlert stockAlert;
+
         try (Connection connection = db.getDbConnection()) {
             connection.setAutoCommit(false);
-            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            try (PreparedStatement statement = connection.prepareStatement(SQL)) {
                 statement.setInt(1, descriptor.id());
 
-                int rowsAffected = statement.executeUpdate();
+                try (ResultSet result = statement.executeQuery()) {
 
-                if (rowsAffected > 1) {
-                    throw new AffectedRowsException("Exptected 0 or 1 affected rows, but was " + rowsAffected);
+                    if (!result.next()) {
+                        return Optional.empty();
+                    }
+
+                    stockAlert = StockAlertMap.mapRow(result);
+
+                    if (result.next()) {
+                        throw new AffectedRowsException("Exptected 0 or 1 affected rows, bvu had more then 1");
+                    }
+                    connection.commit();
+                    return Optional.of(stockAlert);
                 }
-                connection.commit();
             } catch (SQLException | RuntimeException e) {
                 connection.rollback();
                 throw e;
@@ -129,7 +152,7 @@ public class JdbcStockAlertDAO implements StockAlertDAO {
 
     // For loanable descriptors
     @Override
-    public void raiseAlertIfNeeded(int loanableId, int quantityOnShelf, int officeId) {
+    public Optional<StockAlert> raiseAlertIfNeeded(int loanableId, int quantityOnShelf, int officeId) {
 
         final String SQL = """
                     UPDATE stock_alerts
@@ -144,12 +167,14 @@ public class JdbcStockAlertDAO implements StockAlertDAO {
                   AND stock_alerts.stock_alert_deleted IS NULL
                   AND stock_alerts.raised IS NULL
                   AND ? < stock_alerts.min_quantity
-                RETURNING descriptors.descriptor_name, loanables.unit_number;
+                RETURNING stock_alerts.*, descriptors.*, loanables.unit_number;
                     """;
 
         String loanableDescription = "loanable ID " + loanableId;
 
         DatabaseConnection db = new DatabaseConnection();
+        StockAlert stockAlert;
+
         try (Connection connection = db.getDbConnection()) {
             connection.setAutoCommit(false);
             try {
@@ -163,15 +188,18 @@ public class JdbcStockAlertDAO implements StockAlertDAO {
                         if (result.next()) {
                             loanableDescription =
                                     result.getString("descriptor_name") + ", unit " + result.getInt("unit_number");
-
+                            stockAlert = StockAlertMap.mapRow(result);
                             if (result.next()) {
                                 throw new AffectedRowsException(
                                         "Expected 0 or 1 stock alerts to be updated, but more than one was updated.");
                             }
+                        } else {
+                            return Optional.empty();
                         }
                     }
                 }
                 connection.commit();
+                return Optional.of(stockAlert);
             } catch (SQLException | RuntimeException e) {
                 connection.rollback();
                 throw e;
@@ -184,7 +212,7 @@ public class JdbcStockAlertDAO implements StockAlertDAO {
 
     // For loanable descriptors
     @Override
-    public void clearAlertIfNeeded(int loanableId, int quantityOnShelf, int officeId) {
+    public Optional<StockAlert> clearAlertIfNeeded(int loanableId, int quantityOnShelf, int officeId) {
         final String SQL = """
                 UPDATE stock_alerts
                 SET raised = NULL
@@ -199,12 +227,14 @@ public class JdbcStockAlertDAO implements StockAlertDAO {
                   AND stock_alerts.stock_alert_deleted IS NULL
                   AND stock_alerts.raised IS NOT NULL
                   AND ? >= stock_alerts.min_quantity
-                RETURNING descriptors.descriptor_name, loanables.unit_number;
+                RETURNING stock_alerts.*, descriptors.*, loanables.unit_number;
                 """;
 
         String loanableDescription = "loanable ID " + loanableId;
 
         DatabaseConnection db = new DatabaseConnection();
+        StockAlert stockAlert;
+
         try (Connection connection = db.getDbConnection()) {
             connection.setAutoCommit(false);
             try {
@@ -218,14 +248,18 @@ public class JdbcStockAlertDAO implements StockAlertDAO {
                             loanableDescription =
                                     result.getString("descriptor_name") + ", unit " + result.getInt("unit_number");
 
+                            stockAlert = StockAlertMap.mapRow(result);
                             if (result.next()) {
                                 throw new AffectedRowsException(
                                         "Expected 0 or 1 stock alerts to be cleared, but more than one was cleared.");
                             }
+                        } else {
+                            return Optional.empty();
                         }
                     }
                 }
                 connection.commit();
+                return Optional.of(stockAlert);
             } catch (SQLException | RuntimeException e) {
                 connection.rollback();
                 throw e;

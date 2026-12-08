@@ -6,7 +6,8 @@ import org.junit.jupiter.api.BeforeEach;
 
 public abstract class DatabaseTest {
 
-    // Before each test, setup connection to test database, clean it, and migrate the seed.
+    // Before each test, setup connection to test database, clean it, and migrate
+    // the seed.
     // Also print test name before each test.
     @BeforeEach
     void resetDatabase() {

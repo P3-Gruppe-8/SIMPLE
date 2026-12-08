@@ -1,4 +1,5 @@
 import {
+    deleteBarcode,
     deleteLoanableDescriptor,
     deleteStaff,
     endLoan,
@@ -6,6 +7,7 @@ import {
     getAllLoanables,
     getAllLoans,
     getAllStaff,
+    getBarcodes,
     registerLoanableDescriptor,
     registerStaff,
 } from "./api.js";
@@ -88,9 +90,7 @@ async function loadInventory() {
             );
             loanableDescriptorCount++;
         } else {
-            consumableList.append(
-                createRow(descriptor.name, descriptor.quantity),
-            );
+            consumableList.append(createConsumable(descriptor));
             consumableCount++;
         }
     }
@@ -113,11 +113,11 @@ function createRow(...values) {
 
 function createLoanableDescriptor(loanableDescriptor, units) {
     const name = document.createElement("span");
-    name.className = "loanable-descriptor-name";
+    name.className = "descriptor-accordion-name";
     name.textContent = loanableDescriptor.name;
 
     const count = document.createElement("span");
-    count.className = "loanable-descriptor-count";
+    count.className = "descriptor-accordion-count";
     count.textContent =
         units.length === 1 ? "1 unit" : units.length + " units";
 
@@ -147,9 +147,92 @@ function createLoanableDescriptor(loanableDescriptor, units) {
     table.append(body);
 
     const accordion = document.createElement("details");
-    accordion.className = "loanable-descriptor";
+    accordion.className = "descriptor-accordion";
     accordion.append(summary, table);
     return accordion;
+}
+
+// the barcodes are only fetched when the accordion is opened
+function createConsumable(consumable) {
+    const name = document.createElement("span");
+    name.className = "descriptor-accordion-name";
+    name.textContent = consumable.name;
+
+    const count = document.createElement("span");
+    count.className = "descriptor-accordion-count";
+    count.textContent = consumable.quantity + " in stock";
+
+    const summary = document.createElement("summary");
+    summary.append(name, count);
+
+    const table = document.createElement("table");
+    table.className = "admin-table";
+    table.innerHTML = "<thead><tr><th>Barcode</th><th></th></tr></thead>";
+    const body = document.createElement("tbody");
+    table.append(body);
+
+    const accordion = document.createElement("details");
+    accordion.className = "descriptor-accordion";
+    accordion.append(summary, table);
+    accordion.addEventListener("toggle", () => {
+        if (accordion.open) {
+            loadBarcodes(consumable, body);
+        }
+    });
+    return accordion;
+}
+
+async function loadBarcodes(consumable, body) {
+    let barcodes;
+    try {
+        barcodes = await getBarcodes(consumable.id);
+    } catch (error) {
+        showToast(error.message, true);
+        return;
+    }
+    body.replaceChildren();
+    for (const barcode of barcodes) {
+        body.append(createBarcodeRow(consumable, barcode, body));
+    }
+}
+
+function createBarcodeRow(consumable, barcode, body) {
+    const icon = document.createElement("img");
+    icon.src = "images/trash-can-solid-full.svg";
+    icon.alt = "";
+    icon.className = "trash-icon";
+
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.className = "raised red";
+    deleteButton.title = "Delete barcode";
+    deleteButton.setAttribute("aria-label", "Delete barcode");
+    deleteButton.append(icon);
+    deleteButton.addEventListener("click", () =>
+        removeBarcode(consumable, barcode, body),
+    );
+
+    const actions = document.createElement("td");
+    actions.className = "row-actions";
+    actions.append(deleteButton);
+
+    const row = createRow(barcode);
+    row.append(actions);
+    return row;
+}
+
+async function removeBarcode(consumable, barcode, body) {
+    const message =
+        "Delete the barcode " + barcode + " from " + consumable.name + "?";
+    if (!(await askToConfirm(message))) {
+        return;
+    }
+    try {
+        showToast(await deleteBarcode(consumable.id, barcode));
+    } catch (error) {
+        showToast(error.message, true);
+    }
+    await loadBarcodes(consumable, body);
 }
 
 async function removeLoanableDescriptor(descriptor, unitCount) {
