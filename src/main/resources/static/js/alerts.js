@@ -147,17 +147,17 @@ export async function updateAlerts() {
         return; // the request failed, keep showing the last known alerts
     }
 
-    const isEmptyArray = rawAlertArray.length === 0 ? true : false;
+    const isEmptyArray =
+        rawAlertArray.stockAlerts.length === 0 &&
+        rawAlertArray.loanAlerts.length === 0;
 
     if (isEmptyArray) {
-        currentAlertsArray = rawAlertArray;
         hideById("alertButtonIcon");
         hideById("alertHeaderIcon");
-        return;
+    } else {
+        showById("alertButtonIcon");
+        showById("alertHeaderIcon");
     }
-
-    showById("alertButtonIcon");
-    showById("alertHeaderIcon");
 
     //const splitAlertArray = await getActiveAlerts();
     const preparedAlertArray = prepareAlertArray(rawAlertArray);
