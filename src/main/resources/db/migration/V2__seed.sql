@@ -22,6 +22,7 @@ DECLARE
     aarhus_cable_id INTEGER;
 
     -- Loanables
+    available_laptop_id INTEGER;
     borrowed_laptop_id INTEGER;
     overdue_laptop_id INTEGER;
 
@@ -50,6 +51,8 @@ DECLARE
     previous_returned_at TIMESTAMPTZ;
     previous_due_at TIMESTAMPTZ;
     borrower_name TEXT;
+    past_loan INTEGER;
+    past_lent_at TIMESTAMPTZ;
     -- Borrowers for the generated loans, in the same format as staff usernames:
     -- the first two letters of the first name and of the last name.
     borrower_names TEXT[] := ARRAY[
@@ -180,7 +183,8 @@ BEGIN
     VALUES
         ('04a3f21a6b5c80', 1,
          'Serial number: PF4KX2L01',
-         laptop_id);
+         laptop_id)
+    RETURNING loanable_id INTO available_laptop_id;
 
     -- Borrowed laptops.
 
@@ -301,6 +305,51 @@ BEGIN
             'lijo',
             to_char((CURRENT_TIMESTAMP - INTERVAL '3 days') AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
         );
+
+    -- Peter set up Aalborg's first items.
+    INSERT INTO log_entries (entry_type, entry_time, office_id, it_staff_id, descriptor_id, loanable_id, info)
+    VALUES
+        ('CONSUMABLE_DESCRIPTOR_CREATED', seed_time - INTERVAL '75 days', aalborg_id, peter_id, cable_id, NULL, NULL),
+        ('BARCODE_ADDED', seed_time - INTERVAL '75 days' + INTERVAL '1 minute', aalborg_id, peter_id,
+         cable_id, NULL, '2001000000012'),
+        ('CONSUMABLE_DESCRIPTOR_CREATED', seed_time - INTERVAL '75 days' + INTERVAL '5 minutes', aalborg_id,
+         peter_id, toner_id, NULL, NULL),
+        ('BARCODE_ADDED', seed_time - INTERVAL '75 days' + INTERVAL '6 minutes', aalborg_id, peter_id,
+         toner_id, NULL, '2001000000029'),
+        ('CONSUMABLE_DESCRIPTOR_CREATED', seed_time - INTERVAL '75 days' + INTERVAL '10 minutes', aalborg_id,
+         peter_id, battery_id, NULL, NULL),
+        ('BARCODE_ADDED', seed_time - INTERVAL '75 days' + INTERVAL '11 minutes', aalborg_id, peter_id,
+         battery_id, NULL, '2001000000036'),
+        ('LOANABLE_DESCRIPTOR_CREATED', seed_time - INTERVAL '74 days', aalborg_id, peter_id, laptop_id, NULL, NULL),
+        ('LOANABLE_CREATED', seed_time - INTERVAL '74 days' + INTERVAL '2 minutes', aalborg_id, peter_id,
+         laptop_id, available_laptop_id, NULL),
+        ('LOANABLE_CREATED', seed_time - INTERVAL '74 days' + INTERVAL '4 minutes', aalborg_id, peter_id,
+         laptop_id, borrowed_laptop_id, NULL),
+        ('LOANABLE_CREATED', seed_time - INTERVAL '74 days' + INTERVAL '6 minutes', aalborg_id, peter_id,
+         laptop_id, overdue_laptop_id, NULL);
+
+    -- Peter has lent out the available laptop many times; each came back on time.
+    FOR past_loan IN 1..8 LOOP
+        past_lent_at := seed_time - (past_loan * 8 + 1) * INTERVAL '1 day' + past_loan * INTERVAL '37 minutes';
+        borrower_name := borrower_names[past_loan];
+
+        INSERT INTO loan_agreements
+            (loan_time, agreed_return_date, actual_return_date, borrower, note, loanable_id, lender_id)
+        VALUES (past_lent_at, past_lent_at + INTERVAL '7 days', past_lent_at + INTERVAL '6 days',
+                borrower_name, 'Loan laptop while their own is repaired.', available_laptop_id, peter_id)
+        RETURNING loan_id INTO demo_loan_id;
+
+        INSERT INTO loan_alerts (urgency, raised, muted, loan_id, loan_alert_deleted)
+        VALUES ('WARNING', NULL, FALSE, demo_loan_id, past_lent_at + INTERVAL '6 days');
+
+        INSERT INTO log_entries
+            (entry_type, entry_time, office_id, it_staff_id, descriptor_id, loanable_id, loan_id, borrower, info)
+        VALUES ('LOAN_CREATED', past_lent_at, aalborg_id, peter_id, laptop_id, available_laptop_id,
+                demo_loan_id, borrower_name,
+                to_char((past_lent_at + INTERVAL '7 days') AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')),
+               ('LOAN_RETURNED', past_lent_at + INTERVAL '6 days', aalborg_id, peter_id, laptop_id,
+                available_laptop_id, demo_loan_id, borrower_name, NULL);
+    END LOOP;
 
     -- Add two raised and two unraised WARNING examples at each office.
     FOR demo_office IN
