@@ -8,13 +8,18 @@ await updateAlerts(); // get alerts on startup
 
 const intervalCall = setInterval(() => {
     const alertView = document.getElementById("alertView");
-    const isOnAlertPage = !alertView.classList.contains("invisible");
-    if (!isOnAlertPage) {
+    const isNotOnAlertPage = alertView.classList.contains("invisible");
+    if (isNotOnAlertPage) {
         updateAlerts();
     }
 }, 30000); // check for active alerts repeatedly
 
 export async function showAlertView(alertView, isRefresh) {
+    /**
+     * Is responsible for showing the alert view when the
+     * alert button is pressed. It is also used when the
+     * refresh button is pressed.
+     */
     await updateAlerts();
     showView(alertView);
 
@@ -63,6 +68,12 @@ export async function showAlertView(alertView, isRefresh) {
 
     showById("newAlertsRow");
     ageAlerts();
+
+    /**
+     * Is called again since alerts have now been aged, which means
+     * the active alerts label then has to be updated again.
+     */
+    updateNumberOfActiveAlertsLabel(currentAlertsArray);
 
     if (!hasOldAlerts) {
         document.getElementById("newAlertsRow").style.paddingBottom = "0.8em";
