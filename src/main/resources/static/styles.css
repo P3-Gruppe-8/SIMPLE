@@ -389,6 +389,14 @@ button.refresh {
     gap: 0.5rem;
 }
 
+.refresh .button-label {
+    font-size: clamp(1rem, 80cqh, 3rem);
+}
+
+.refresh .button-icon {
+    height: 70cqh;
+}
+
 .alert-header {
     display: flex;
     justify-content: center;

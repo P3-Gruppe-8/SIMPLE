@@ -2,8 +2,6 @@
 import { getAlerts } from "./api.js";
 import { hideById, popViewHistory, showById, showView } from "./navigation.js";
 
-let testCount = 0;
-
 let currentAlertsArray = []; // the clients alert array
 
 await updateAlerts(); // get alerts on startup
