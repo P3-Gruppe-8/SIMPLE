@@ -2,8 +2,8 @@ package simple.service;
 
 import java.util.ArrayList;
 import java.util.Optional;
-import simple.domain.dao.LoanableDAO;
-import simple.domain.dao.LogEntryDAO;
+import simple.dataaccess.dao.LoanableDAO;
+import simple.dataaccess.dao.LogEntryDAO;
 import simple.domain.itemmanagement.Barcodes;
 import simple.domain.itemmanagement.Loanable;
 import simple.domain.itemmanagement.LoanableLogEntry;

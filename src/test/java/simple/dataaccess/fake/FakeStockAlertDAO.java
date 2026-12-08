@@ -2,9 +2,9 @@ package simple.dataaccess.fake;
 
 import java.util.ArrayList;
 import java.util.Optional;
+import simple.dataaccess.dao.StockAlertDAO;
 import simple.domain.alert.StockAlert;
 import simple.domain.alert.Urgency;
-import simple.domain.dao.StockAlertDAO;
 import simple.domain.itemmanagement.Descriptor;
 import simple.domain.itemmanagement.Loanable;
 

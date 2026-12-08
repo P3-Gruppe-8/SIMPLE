@@ -1,4 +1,4 @@
-package simple.domain.dao;
+package simple.dataaccess.dao;
 
 import java.util.ArrayList;
 import simple.domain.logging.LogEntry;

@@ -1,4 +1,4 @@
-package simple.domain.repository;
+package simple.dataaccess.repository;
 
 import java.time.OffsetDateTime;
 import java.util.ArrayList;

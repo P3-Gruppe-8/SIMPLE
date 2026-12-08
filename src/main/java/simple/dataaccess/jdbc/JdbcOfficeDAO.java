@@ -4,7 +4,7 @@ import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 import simple.dataaccess.config.DatabaseConnection;
-import simple.domain.dao.OfficeDAO;
+import simple.dataaccess.dao.OfficeDAO;
 import simple.domain.exception.DataAccessException;
 import simple.domain.itemmanagement.Office;
 
