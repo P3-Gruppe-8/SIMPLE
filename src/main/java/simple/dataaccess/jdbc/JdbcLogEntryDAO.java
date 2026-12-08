@@ -52,40 +52,14 @@ public class JdbcLogEntryDAO implements LogEntryDAO {
     @Override
     public ArrayList<LogEntryView> find(LogEntryFilter filter, int limit, int offset) {
         final String SQL = """
-                SELECT log_entries.entry_id,
-                       log_entries.entry_type,
-                       log_entries.entry_time,
-                       log_entries.quantity_delta,
-                       -- the loan's borrower if the entry didn't store one itself
-                       COALESCE(log_entries.borrower, loan_agreements.borrower) AS borrower,
-                       log_entries.info,
+                SELECT log_entries.*,
                        it_staffs.username AS staff_username,
                        descriptors.descriptor_name,
-                       loanables.unit_number,
-                       loanables.loanable_barcode,
-                       loan_agreements.agreed_return_date,
-                       loan_agreements.actual_return_date,
-                       lenders.username AS lender_username,
-                       stock_alerts.min_quantity AS stock_alert_min_quantity,
-                       COALESCE(stock_alerts.urgency, loan_alerts.urgency) AS alert_urgency
+                       loanables.unit_number
                 FROM log_entries
-                LEFT JOIN it_staffs
-                  ON it_staffs.it_staff_id = log_entries.it_staff_id
-                LEFT JOIN loan_agreements
-                  ON loan_agreements.loan_id = log_entries.loan_id
-                -- Some loan entries only store the loan, so fall back to the loan's loanable,
-                -- and to the loanable's descriptor, so the item can still be shown.
-                LEFT JOIN loanables
-                  ON loanables.loanable_id = COALESCE(log_entries.loanable_id, loan_agreements.loanable_id)
-                LEFT JOIN descriptors
-                  ON descriptors.descriptor_id = COALESCE(log_entries.descriptor_id, loanables.descriptor_id)
-                -- Second join on it_staffs for the lender of the loan, so it needs its own name.
-                LEFT JOIN it_staffs AS lenders
-                  ON lenders.it_staff_id = loan_agreements.lender_id
-                LEFT JOIN stock_alerts
-                  ON stock_alerts.stock_alert_id = log_entries.stock_alert_id
-                LEFT JOIN loan_alerts
-                  ON loan_alerts.loan_alert_id = log_entries.loan_alert_id
+                LEFT JOIN it_staffs ON it_staffs.it_staff_id = log_entries.it_staff_id
+                LEFT JOIN descriptors ON descriptors.descriptor_id = log_entries.descriptor_id
+                LEFT JOIN loanables ON loanables.loanable_id = log_entries.loanable_id
                 WHERE log_entries.office_id = ?
                   AND (? IS NULL OR log_entries.entry_type = ?)
                   AND (? IS NULL OR log_entries.it_staff_id = ?)

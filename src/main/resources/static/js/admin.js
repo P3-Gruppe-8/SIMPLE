@@ -639,22 +639,16 @@ setInterval(() => {
     }
 }, LOG_REFRESH_MS);
 
-// e.g. "WARNING: ", or nothing if the alert has no urgency
-function urgencyPrefix(entry) {
-    return entry.alertUrgency === null ? "" : entry.alertUrgency + ": ";
-}
-
-// whole days between the due date and the return, rounded up,
+// whole days between the due date (in info) and the return, rounded up,
 // so returning an hour late counts as a day late. 0 or less means on time.
 function daysLate(entry) {
-    const lateBy =
-        Date.parse(entry.actualReturnDate) - Date.parse(entry.agreedReturnDate);
+    const lateBy = Date.parse(entry.time) - Date.parse(entry.info);
     return Math.ceil(lateBy / (24 * 60 * 60 * 1000));
 }
 
 // e.g. "on time (due 9 Dec 2026)" or "3 days late (due 1 Dec 2026)"
 function describeReturn(entry) {
-    const due = "(due " + formatDate(entry.agreedReturnDate) + ")";
+    const due = "(due " + formatDate(entry.info) + ")";
     const late = daysLate(entry);
     if (!(late > 0)) {
         return "on time " + due;
@@ -678,16 +672,8 @@ function describeLogEntry(entry) {
                 item + " to " + borrower + ", due " + formatDate(entry.info)
             );
         case "LOAN_RETURNED":
-            // the Staff column is who took it back, which can differ from who lent it
-            return (
-                item +
-                " from " +
-                borrower +
-                ", lent by " +
-                (entry.lenderUsername ?? "").toUpperCase() +
-                ", " +
-                describeReturn(entry)
-            );
+            // info holds the due date
+            return item + " from " + borrower + ", " + describeReturn(entry);
         case "LOAN_EXTENDED":
             // info holds the new due date
             return (
@@ -704,17 +690,10 @@ function describeLogEntry(entry) {
         case "BARCODE_DELETED":
             return entry.info + " on " + item;
         case "RAISED_STOCK_ALERT":
-            return (
-                urgencyPrefix(entry) +
-                item +
-                " (minimum " +
-                entry.stockAlertMinQuantity +
-                ")"
-            );
         case "CLEARED_STOCK_ALERT":
-            return item + " (minimum " + entry.stockAlertMinQuantity + ")";
+            // info holds the alert's minimum
+            return item + " (minimum " + entry.info + ")";
         case "RAISED_LOAN_ALERT":
-            return urgencyPrefix(entry) + item + " lent to " + borrower;
         case "CLEARED_LOAN_ALERT":
             return item + " lent to " + borrower;
         case "IT_STAFF_ADDED":

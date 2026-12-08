@@ -14,14 +14,8 @@ public class LogEntryViewMap {
                 result.getObject("entry_time", OffsetDateTime.class),
                 result.getString("staff_username"),
                 result.getString("descriptor_name"),
-                result.getObject("quantity_delta", Integer.class),
                 result.getObject("unit_number", Integer.class),
-                result.getString("loanable_barcode"),
-                result.getObject("agreed_return_date", OffsetDateTime.class),
-                result.getObject("actual_return_date", OffsetDateTime.class),
-                result.getString("lender_username"),
-                result.getObject("stock_alert_min_quantity", Integer.class),
-                result.getString("alert_urgency"),
+                result.getObject("quantity_delta", Integer.class),
                 result.getString("borrower"),
                 result.getString("info"));
     }

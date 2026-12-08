@@ -348,7 +348,8 @@ BEGIN
                 demo_loan_id, borrower_name,
                 to_char((past_lent_at + INTERVAL '7 days') AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')),
                ('LOAN_RETURNED', past_lent_at + INTERVAL '6 days', aalborg_id, peter_id, laptop_id,
-                available_laptop_id, demo_loan_id, borrower_name, NULL);
+                available_laptop_id, demo_loan_id, borrower_name,
+                to_char((past_lent_at + INTERVAL '7 days') AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'));
     END LOOP;
 
     -- Add two raised and two unraised WARNING examples at each office.
@@ -406,19 +407,20 @@ BEGIN
             VALUES ('CONSUMABLE_DESCRIPTOR_CREATED', loan_started_at - INTERVAL '30 days',
                     demo_office.office_id, demo_office.it_staff_id, consumable_id);
 
-            INSERT INTO log_entries (entry_type, entry_time, office_id, descriptor_id, quantity_delta, stock_alert_id)
+            INSERT INTO log_entries
+                (entry_type, entry_time, office_id, descriptor_id, quantity_delta, stock_alert_id, info)
             VALUES ('RESTOCK', inventory_changed_at - INTERVAL '2 days', demo_office.office_id,
-                    consumable_id, scenario.min_quantity + 2, NULL),
-                   ('WRITEOFF', inventory_changed_at, demo_office.office_id, consumable_id, -3, NULL),
+                    consumable_id, scenario.min_quantity + 2, NULL, NULL),
+                   ('WRITEOFF', inventory_changed_at, demo_office.office_id, consumable_id, -3, NULL, NULL),
                    ('RAISED_STOCK_ALERT', inventory_changed_at, demo_office.office_id,
-                    consumable_id, NULL, consumable_alert_id);
+                    consumable_id, NULL, consumable_alert_id, scenario.min_quantity::TEXT);
 
             IF NOT scenario.stock_is_low THEN
                 INSERT INTO log_entries
-                    (entry_type, entry_time, office_id, descriptor_id, quantity_delta, stock_alert_id)
-                VALUES ('RESTOCK', restocked_at, demo_office.office_id, consumable_id, scenario.variant, NULL),
+                    (entry_type, entry_time, office_id, descriptor_id, quantity_delta, stock_alert_id, info)
+                VALUES ('RESTOCK', restocked_at, demo_office.office_id, consumable_id, scenario.variant, NULL, NULL),
                        ('CLEARED_STOCK_ALERT', restocked_at, demo_office.office_id,
-                        consumable_id, NULL, consumable_alert_id);
+                        consumable_id, NULL, consumable_alert_id, scenario.min_quantity::TEXT);
             END IF;
 
             -- One unit is on loan, so two total units leave stock below the minimum of two.
@@ -472,23 +474,27 @@ BEGIN
                     FALSE, demo_loan_id, previous_returned_at)
             RETURNING loan_alert_id INTO demo_loan_alert_id;
 
-            INSERT INTO log_entries (entry_type, entry_time, office_id, it_staff_id, loanable_id, loan_id, borrower, info)
+            INSERT INTO log_entries
+                (entry_type, entry_time, office_id, it_staff_id, descriptor_id, loanable_id, loan_id, borrower, info)
             VALUES ('LOAN_CREATED', previous_returned_at - INTERVAL '7 days', demo_office.office_id,
-                    demo_office.it_staff_id, borrowed_unit_id, demo_loan_id, borrower_name,
+                    demo_office.it_staff_id, equipment_id, borrowed_unit_id, demo_loan_id, borrower_name,
                     to_char(previous_due_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')),
                    ('LOAN_RETURNED', previous_returned_at, demo_office.office_id,
-                    demo_office.it_staff_id, borrowed_unit_id, demo_loan_id, borrower_name, NULL);
+                    demo_office.it_staff_id, equipment_id, borrowed_unit_id, demo_loan_id, borrower_name,
+                    to_char(previous_due_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'));
 
             IF previous_due_at < previous_returned_at THEN
-                INSERT INTO log_entries (entry_type, entry_time, office_id, loan_id, loan_alert_id)
-                VALUES ('RAISED_LOAN_ALERT', previous_due_at, demo_office.office_id, demo_loan_id, demo_loan_alert_id);
+                INSERT INTO log_entries
+                    (entry_type, entry_time, office_id, descriptor_id, loanable_id, loan_id, borrower, loan_alert_id)
+                VALUES ('RAISED_LOAN_ALERT', previous_due_at, demo_office.office_id,
+                        equipment_id, borrowed_unit_id, demo_loan_id, borrower_name, demo_loan_alert_id);
             END IF;
 
-            INSERT INTO log_entries (entry_type, entry_time, office_id, descriptor_id, stock_alert_id)
+            INSERT INTO log_entries (entry_type, entry_time, office_id, descriptor_id, stock_alert_id, info)
             VALUES ('RAISED_STOCK_ALERT', previous_returned_at - INTERVAL '7 days',
-                    demo_office.office_id, equipment_id, equipment_alert_id),
+                    demo_office.office_id, equipment_id, equipment_alert_id, '2'),
                    ('CLEARED_STOCK_ALERT', previous_returned_at,
-                    demo_office.office_id, equipment_id, equipment_alert_id);
+                    demo_office.office_id, equipment_id, equipment_alert_id, '2');
 
             -- Vary loan status independently of stock so a low-stock item can have a current or overdue loan.
             loan_is_overdue := scenario.stock_is_low = (scenario.variant = 1);
@@ -506,26 +512,37 @@ BEGIN
             VALUES ('WARNING', CASE WHEN loan_is_overdue THEN loan_due_at END, FALSE, demo_loan_id)
             RETURNING loan_alert_id INTO demo_loan_alert_id;
 
-            INSERT INTO log_entries (entry_type, entry_time, office_id, it_staff_id, loanable_id, loan_id, borrower, info)
+            INSERT INTO log_entries
+                (entry_type, entry_time, office_id, it_staff_id, descriptor_id, loanable_id, loan_id, borrower, info)
             VALUES ('LOAN_CREATED', loan_started_at, demo_office.office_id,
-                    demo_office.it_staff_id, borrowed_unit_id, demo_loan_id, borrower_name,
-                    to_char(loan_due_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'));
+                    demo_office.it_staff_id, equipment_id, borrowed_unit_id, demo_loan_id, borrower_name,
+                    -- an extended loan was first due when its alert was raised, see below
+                    to_char(CASE WHEN loan_is_overdue THEN loan_due_at ELSE loan_started_at + INTERVAL '9 days' END
+                            AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'));
 
             IF scenario.stock_is_low THEN
-                INSERT INTO log_entries (entry_type, entry_time, office_id, descriptor_id, stock_alert_id)
-                VALUES ('RAISED_STOCK_ALERT', loan_started_at, demo_office.office_id, equipment_id, equipment_alert_id);
+                INSERT INTO log_entries (entry_type, entry_time, office_id, descriptor_id, stock_alert_id, info)
+                VALUES ('RAISED_STOCK_ALERT', loan_started_at, demo_office.office_id,
+                        equipment_id, equipment_alert_id, '2');
             END IF;
 
             IF loan_is_overdue THEN
-                INSERT INTO log_entries (entry_type, entry_time, office_id, loan_id, loan_alert_id)
-                VALUES ('RAISED_LOAN_ALERT', loan_due_at, demo_office.office_id, demo_loan_id, demo_loan_alert_id);
+                INSERT INTO log_entries
+                    (entry_type, entry_time, office_id, descriptor_id, loanable_id, loan_id, borrower, loan_alert_id)
+                VALUES ('RAISED_LOAN_ALERT', loan_due_at, demo_office.office_id,
+                        equipment_id, borrowed_unit_id, demo_loan_id, borrower_name, demo_loan_alert_id);
             ELSE
-                -- The return deadline was extended after this loan had already triggered an alert.
-                INSERT INTO log_entries (entry_type, entry_time, office_id, loan_id, loan_alert_id)
-                VALUES ('RAISED_LOAN_ALERT', loan_started_at + INTERVAL '9 days',
-                        demo_office.office_id, demo_loan_id, demo_loan_alert_id),
-                       ('CLEARED_LOAN_ALERT', loan_started_at + INTERVAL '10 days',
-                        demo_office.office_id, demo_loan_id, demo_loan_alert_id);
+                -- The loan went overdue, then was extended to loan_due_at, which cleared its alert.
+                INSERT INTO log_entries
+                    (entry_type, entry_time, office_id, it_staff_id, descriptor_id, loanable_id, loan_id,
+                     borrower, loan_alert_id, info)
+                VALUES ('RAISED_LOAN_ALERT', loan_started_at + INTERVAL '9 days', demo_office.office_id,
+                        NULL, equipment_id, borrowed_unit_id, demo_loan_id, borrower_name, demo_loan_alert_id, NULL),
+                       ('LOAN_EXTENDED', loan_started_at + INTERVAL '10 days', demo_office.office_id,
+                        demo_office.it_staff_id, equipment_id, borrowed_unit_id, demo_loan_id, borrower_name, NULL,
+                        to_char(loan_due_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')),
+                       ('CLEARED_LOAN_ALERT', loan_started_at + INTERVAL '10 days', demo_office.office_id,
+                        NULL, equipment_id, borrowed_unit_id, demo_loan_id, borrower_name, demo_loan_alert_id, NULL);
             END IF;
         END LOOP;
 

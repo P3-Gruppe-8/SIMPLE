@@ -4,7 +4,6 @@ import static simple.presentation.RequestHeaders.requireOfficeId;
 
 import io.javalin.http.BadRequestResponse;
 import io.javalin.http.Context;
-import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import simple.domain.logging.LogEntryFilter;
@@ -47,15 +46,9 @@ public class LogController {
                     entry.time().toString(),
                     entry.staffUsername(),
                     entry.descriptorName(),
-                    entry.quantityDelta(),
                     entry.unitNumber(),
-                    entry.loanableBarcode(),
+                    entry.quantityDelta(),
                     entry.borrower(),
-                    entry.lenderUsername(),
-                    toText(entry.agreedReturnDate()),
-                    toText(entry.actualReturnDate()),
-                    entry.stockAlertMinQuantity(),
-                    entry.alertUrgency(),
                     entry.info()));
         }
         context.json(new LogEntryPageDetails(entries, logPage.hasMore()));
@@ -71,9 +64,5 @@ public class LogController {
         } catch (IllegalArgumentException e) {
             throw new BadRequestResponse("Unknown log entry type: " + type);
         }
-    }
-
-    private static String toText(OffsetDateTime time) {
-        return time == null ? null : time.toString();
     }
 }

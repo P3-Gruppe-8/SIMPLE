@@ -136,8 +136,7 @@ export async function getAllLoans() {
 // one page (from 1) of the office's log, newest first, as { entries, hasMore }.
 // type is a log entry type or "" for all, itStaffId is "" for all staff.
 // each entry is { id, type, time, staffUsername, descriptorName, quantityDelta, unitNumber,
-//   loanableBarcode, borrower, lenderUsername, agreedReturnDate, actualReturnDate,
-//   stockAlertMinQuantity, alertUrgency, info },
+//   borrower, info },
 // where everything but id, type and time can be null
 export async function getLogPage(officeId, page, type, itStaffId) {
     const query = new URLSearchParams({
