@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Optional;
 import simple.dataaccess.config.DatabaseConnection;
 import simple.dataaccess.jdbc.rowMapping.DescriptorMap;
+import simple.dataaccess.repository.DescriptorRepository;
 import simple.domain.exception.ActiveLoanException;
 import simple.domain.exception.AffectedRowsException;
 import simple.domain.exception.AlreadyExistsException;
@@ -16,7 +17,6 @@ import simple.domain.exception.QuantityException;
 import simple.domain.itemmanagement.ConsumableRegistration;
 import simple.domain.itemmanagement.Descriptor;
 import simple.domain.itemmanagement.LoanableDescriptorRegistration;
-import simple.domain.repository.DescriptorRepository;
 
 public class JdbcDescriptorRepository implements DescriptorRepository {
 

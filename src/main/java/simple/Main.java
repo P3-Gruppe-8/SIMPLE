@@ -14,6 +14,7 @@ import simple.presentation.DescriptorController;
 import simple.presentation.ITStaffController;
 import simple.presentation.LoanController;
 import simple.presentation.LoanableController;
+import simple.presentation.LogController;
 import simple.presentation.OfficeController;
 import simple.presentation.Server;
 import simple.service.AlertService;
@@ -22,6 +23,7 @@ import simple.service.ITStaffService;
 import simple.service.InventoryService;
 import simple.service.LoanService;
 import simple.service.LoanableService;
+import simple.service.LogService;
 import simple.service.OfficeService;
 
 public class Main {
@@ -103,6 +105,7 @@ public class Main {
                 new JdbcLoanAgreementRepository(), loanableService, alertService, itStaffService, logEntryDAO);
 
         OfficeService officeService = new OfficeService(new JdbcOfficeDAO());
+        LogService logService = new LogService(logEntryDAO);
 
         Server.start(
                 port,
@@ -110,6 +113,7 @@ public class Main {
                 new LoanableController(inventoryService),
                 new LoanController(loanService),
                 new ITStaffController(itStaffService),
-                new OfficeController(officeService));
+                new OfficeController(officeService),
+                new LogController(logService));
     }
 }

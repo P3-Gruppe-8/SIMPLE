@@ -2,10 +2,11 @@ package simple.dataaccess.fake;
 
 import java.util.ArrayList;
 import java.util.Optional;
-import simple.domain.dao.ITStaffDAO;
+import simple.dataaccess.dao.ITStaffDAO;
 import simple.domain.employee.ITStaff;
 import simple.domain.employee.ITStaffRegistration;
 import simple.domain.employee.Usernames;
+import simple.domain.exception.AffectedRowsException;
 
 public class FakeITStaffDAO implements ITStaffDAO {
     private final ArrayList<ITStaff> staff = new ArrayList<>();
@@ -37,13 +38,13 @@ public class FakeITStaffDAO implements ITStaffDAO {
     }
 
     @Override
-    public void softDelete(int id, int officeId) {
+    public ITStaff softDelete(int id, int officeId) {
         for (int i = 0; i < staff.size(); i++) {
             if (staff.get(i).id() == id && staff.get(i).officeId() == officeId) {
-                staff.remove(i);
-                return;
+                return staff.remove(i);
             }
         }
+        throw new AffectedRowsException("Expected 1 row affected, but was 0");
     }
 
     @Override

@@ -2,13 +2,18 @@ package simple.dataaccess.jdbc;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import simple.dataaccess.config.DatabaseConnection;
-import simple.domain.dao.LogEntryDAO;
+import simple.dataaccess.dao.LogEntryDAO;
+import simple.dataaccess.jdbc.rowMapping.LogEntryViewMap;
 import simple.domain.exception.DataAccessException;
 import simple.domain.logging.LogEntry;
+import simple.domain.logging.LogEntryFilter;
+import simple.domain.logging.LogEntryView;
 
 public class JdbcLogEntryDAO implements LogEntryDAO {
 
@@ -42,5 +47,49 @@ public class JdbcLogEntryDAO implements LogEntryDAO {
         } catch (SQLException e) {
             throw new DataAccessException("Failed to write log entry", e);
         }
+    }
+
+    @Override
+    public ArrayList<LogEntryView> find(LogEntryFilter filter, int limit, int offset) {
+        final String SQL = """
+                SELECT log_entries.*,
+                       it_staffs.username AS staff_username,
+                       descriptors.descriptor_name,
+                       loanables.unit_number
+                FROM log_entries
+                LEFT JOIN it_staffs ON it_staffs.it_staff_id = log_entries.it_staff_id
+                LEFT JOIN descriptors ON descriptors.descriptor_id = log_entries.descriptor_id
+                LEFT JOIN loanables ON loanables.loanable_id = log_entries.loanable_id
+                WHERE log_entries.office_id = ?
+                  AND (? IS NULL OR log_entries.entry_type = ?)
+                  AND (? IS NULL OR log_entries.it_staff_id = ?)
+                ORDER BY log_entries.entry_time DESC, log_entries.entry_id DESC
+                LIMIT ? OFFSET ?
+                """;
+
+        String type = filter.type() == null ? null : filter.type().name();
+        ArrayList<LogEntryView> entries = new ArrayList<>();
+
+        DatabaseConnection db = new DatabaseConnection();
+        try (Connection connection = db.getDbConnection();
+                PreparedStatement statement = connection.prepareStatement(SQL)) {
+            statement.setInt(1, filter.officeId());
+            statement.setString(2, type);
+            statement.setString(3, type);
+            statement.setObject(4, filter.itStaffId(), Types.INTEGER);
+            statement.setObject(5, filter.itStaffId(), Types.INTEGER);
+            statement.setInt(6, limit);
+            statement.setInt(7, offset);
+
+            try (ResultSet result = statement.executeQuery()) {
+                while (result.next()) {
+                    entries.add(LogEntryViewMap.mapRow(result));
+                }
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("Failed to load log entries for office " + filter.officeId(), e);
+        }
+
+        return entries;
     }
 }

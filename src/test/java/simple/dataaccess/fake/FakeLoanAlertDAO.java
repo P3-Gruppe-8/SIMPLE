@@ -3,10 +3,10 @@ package simple.dataaccess.fake;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Optional;
+import simple.dataaccess.dao.LoanAlertDAO;
 import simple.domain.alert.LoanAlert;
 import simple.domain.alert.LoanAlertLogEntry;
 import simple.domain.alert.Urgency;
-import simple.domain.dao.LoanAlertDAO;
 import simple.domain.transactionmanagement.LoanAgreement;
 
 public class FakeLoanAlertDAO implements LoanAlertDAO {

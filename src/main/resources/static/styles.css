@@ -1230,3 +1230,44 @@ main.login {
 .staff-id {
     text-transform: uppercase;
 }
+
+.log-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.log-filter {
+    flex: 1 1 14rem;
+    max-width: 20rem;
+}
+
+/* only Details wraps, so one long entry can't widen every row */
+.log-table th:not(:last-child),
+.log-table td:not(:last-child) {
+    white-space: nowrap;
+}
+
+.log-table th:last-child {
+    width: 100%;
+}
+
+.log-pager {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    margin-top: 1rem;
+}
+
+.log-pager button {
+    padding: 0.5rem 1.5rem;
+    border-radius: 12px;
+    font-size: 1.1rem;
+}
+
+.log-pager button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}

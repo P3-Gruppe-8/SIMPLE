@@ -2,14 +2,14 @@ package simple.service;
 
 import java.util.List;
 import java.util.Optional;
-import simple.domain.dao.LogEntryDAO;
+import simple.dataaccess.dao.LogEntryDAO;
+import simple.dataaccess.repository.DescriptorRepository;
 import simple.domain.itemmanagement.Barcodes;
 import simple.domain.itemmanagement.ConsumableRegistration;
 import simple.domain.itemmanagement.Descriptor;
 import simple.domain.itemmanagement.LoanableDescriptorRegistration;
 import simple.domain.logging.LogEntry;
 import simple.domain.logging.LogEntryType;
-import simple.domain.repository.DescriptorRepository;
 
 public class DescriptorService {
     private final DescriptorRepository descriptorRepository;
