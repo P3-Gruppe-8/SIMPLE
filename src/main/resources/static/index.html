@@ -62,6 +62,24 @@
                     </select>
                 </section>
             </div>
+
+            <!-- Alert view -->
+            <div class="view alert-view" id="alertView">
+                <!-- New Alerts -->
+                <div id="newAlertsHeader" class="new-alerts-header">
+                    <p id="newAlertsHeaderLabel" class="new-alerts-label">
+                        NEW
+                    </p>
+                </div>
+                <div id="newAlertsRow" class="alert-row-new"></div>
+
+                <!-- Old Alerts -->
+                <div id="oldAlertsHeader" class="old-alerts-header">
+                    <p class="new-alerts-label">OLD</p>
+                </div>
+                <div id="oldAlertsRow" class="alert-row-old"></div>
+            </div>
+
             <div class="mode" id="supplyMode">
                 <!-- The default supply mode view -->
                 <div class="view button-col" id="defaultView">
@@ -275,23 +293,6 @@
                             </span>
                         </button>
                     </div>
-                </div>
-
-                <!-- Alert view -->
-                <div class="view alert-view" id="alertView">
-                    <!-- New Alerts -->
-                    <div id="newAlertsHeader" class="new-alerts-header">
-                        <p id="newAlertsHeaderLabel" class="new-alerts-label">
-                            NEW
-                        </p>
-                    </div>
-                    <div id="newAlertsRow" class="alert-row-new"></div>
-
-                    <!-- Old Alerts -->
-                    <div id="oldAlertsHeader" class="old-alerts-header">
-                        <p class="new-alerts-label">OLD</p>
-                    </div>
-                    <div id="oldAlertsRow" class="alert-row-old"></div>
                 </div>
 
                 <!-- After pressing "more options" in supply mode -->
