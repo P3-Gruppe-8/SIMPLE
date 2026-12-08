@@ -441,7 +441,7 @@ function addIsNewAlertAttribute(alertArray) {
             newAlertActivationTime > currentAlertActivationTime;
 
         const alertIsOldAndNotReactivated = !(
-            isNewAlert && AlertHasBeenReactivated
+            isNewAlert || AlertHasBeenReactivated
         );
 
         if (alertIsOldAndNotReactivated) {
