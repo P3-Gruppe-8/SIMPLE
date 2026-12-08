@@ -36,9 +36,10 @@ document.getElementById("logoutButton").addEventListener("click", logOut);
 document
     .getElementById("alertButton")
     .addEventListener("click", () => showAlertView("alertView", false));
-document
-    .getElementById("refreshAlertsButton")
-    .addEventListener("click", () => showAlertView("alertView", true));
+document.getElementById("refreshAlertsButton").addEventListener("click", () => {
+    showAlertView("alertView", true);
+    showToast("Alerts have been refreshed", false);
+});
 document.getElementById("debugButton").addEventListener("click", showDebugView);
 
 // tapping the logo reveals the hidden debug button for 2 seconds
