@@ -142,6 +142,11 @@ function ageAlerts() {
 
 export async function updateAlerts() {
     let rawAlertArray = await getActiveAlerts();
+
+    if (rawAlertArray === undefined) {
+        return; // the request failed, keep showing the last known alerts
+    }
+
     const isEmptyArray = rawAlertArray.length === 0 ? true : false;
 
     if (isEmptyArray) {
