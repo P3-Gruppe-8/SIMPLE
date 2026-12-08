@@ -103,7 +103,9 @@ export function setUpReceipt(receipt) {
                 (answer === "attach" || answer === "register") &&
                 (isLoggedIn() ||
                     (await askForStaffId(
-                        "Scan or type your staff ID to " + answer + " the barcode.",
+                        "Scan or type your staff ID to " +
+                            answer +
+                            " the barcode.",
                     )))
             ) {
                 let name;

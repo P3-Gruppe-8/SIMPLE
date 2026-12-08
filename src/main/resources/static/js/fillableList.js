@@ -3,14 +3,14 @@ export function setUpFillableList(element) {
     const list = element.querySelector(".search-result");
     if (!list) return;
 
-    const source = list.querySelector("li a")
+    const source = list.querySelector("li a");
     if (!source) return;
 
     // Split list by semi-colon and trim
     const fields = source.textContent
         .split(";")
-        .map(field => field.trim().replace(/\s+/g, " "))
-        .filter(Boolean)
+        .map((field) => field.trim().replace(/\s+/g, " "))
+        .filter(Boolean);
 
     // Create html div element to later be filled
     const container = document.createElement("div");
@@ -37,7 +37,6 @@ export function setUpFillableList(element) {
 
         wrapper.append(label, input);
         container.append(wrapper);
-
     });
 
     // Insert div element

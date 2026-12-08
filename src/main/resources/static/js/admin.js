@@ -586,8 +586,7 @@ function showLog(entries, hasMore) {
         tableRow.classList.toggle("overdue", lateReturn);
         logList.append(tableRow);
     }
-    const filtered =
-        logEventFilter.value !== "" || logStaffFilter.value !== "";
+    const filtered = logEventFilter.value !== "" || logStaffFilter.value !== "";
     logListEmpty.textContent = filtered
         ? "Nothing matches the filters"
         : "Nothing has been logged yet";
@@ -668,9 +667,7 @@ function describeLogEntry(entry) {
     switch (entry.type) {
         case "LOAN_CREATED":
             // info holds the due date the loan was made with
-            return (
-                item + " to " + borrower + ", due " + formatDate(entry.info)
-            );
+            return item + " to " + borrower + ", due " + formatDate(entry.info);
         case "LOAN_RETURNED":
             // info holds the due date
             return item + " from " + borrower + ", " + describeReturn(entry);
