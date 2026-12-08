@@ -95,7 +95,8 @@ public class Main {
         int port = (portValue == null || portValue.isBlank()) ? 7070 : Integer.parseInt(portValue);
 
         JdbcLogEntryDAO logEntryDAO = new JdbcLogEntryDAO();
-        AlertService alertService = new AlertService(new JdbcStockAlertDAO(), new JdbcLoanAlertDAO(), logEntryDAO);
+        AlertService alertService =
+                new AlertService(new JdbcStockAlertDAO(), new JdbcLoanAlertDAO(), logEntryDAO, new JdbcLoanableDAO());
         ITStaffService itStaffService = new ITStaffService(new JdbcITStaffDAO(), logEntryDAO);
         DescriptorService descriptorService =
                 new DescriptorService(new JdbcDescriptorRepository(), alertService, itStaffService, logEntryDAO);

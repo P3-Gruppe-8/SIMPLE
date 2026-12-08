@@ -99,12 +99,17 @@ public class FakeLoanableDAO implements LoanableDAO {
     @Override
     public int findQuantity(int loanableId, int officeId) {
         Optional<Loanable> unit = findById(loanableId);
-        if (unit.isEmpty() || unit.get().descriptor().officeId() != officeId) {
+        if (unit.isEmpty()) {
             return 0;
         }
+        return findQuantityByDescriptor(unit.get().descriptor().id(), officeId);
+    }
+
+    @Override
+    public int findQuantityByDescriptor(int descriptorId, int officeId) {
         int quantity = 0;
-        for (Loanable loanable : findAllByDescriptor(unit.get().descriptor().id())) {
-            if (!loanTable.hasActiveLoan(loanable.id())) {
+        for (Loanable loanable : findAllByDescriptor(descriptorId)) {
+            if (loanable.descriptor().officeId() == officeId && !loanTable.hasActiveLoan(loanable.id())) {
                 quantity++;
             }
         }

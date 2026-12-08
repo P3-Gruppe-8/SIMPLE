@@ -48,8 +48,8 @@ class AlertServiceTest {
         loans = new FakeLoanAgreementRepository(loanTable, loanables, itStaff);
         loanAlerts = new FakeLoanAlertDAO(loans);
 
-        alertService =
-                new AlertService(new FakeStockAlertDAO(descriptors, loanables), loanAlerts, new FakeLogEntryDAO());
+        alertService = new AlertService(
+                new FakeStockAlertDAO(descriptors, loanables), loanAlerts, new FakeLogEntryDAO(), loanables);
     }
 
     // Raising loan alerts for overdue loans when the alerts are fetched

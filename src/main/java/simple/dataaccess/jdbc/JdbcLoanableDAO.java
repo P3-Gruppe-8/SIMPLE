@@ -146,16 +146,37 @@ public class JdbcLoanableDAO implements LoanableDAO {
     }
 
     public int findQuantity(int loanableId, int officeId) {
+        final String SQL = """
+                SELECT descriptor_id
+                FROM loanables
+                WHERE loanable_id = ?
+                """;
 
+        int descriptorId;
+        DatabaseConnection db = new DatabaseConnection();
+        try (Connection connection = db.getDbConnection();
+                PreparedStatement statement = connection.prepareStatement(SQL)) {
+            statement.setInt(1, loanableId);
+
+            try (ResultSet result = statement.executeQuery()) {
+                if (!result.next()) {
+                    return 0;
+                }
+                descriptorId = result.getInt("descriptor_id");
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException("Database error: Failed to count qunatity for loanable " + loanableId, e);
+        }
+
+        return findQuantityByDescriptor(descriptorId, officeId);
+    }
+
+    public int findQuantityByDescriptor(int descriptorId, int officeId) {
         final String SQL = """
                 SELECT COUNT(*)
                 FROM loanables
                 JOIN descriptors ON loanables.descriptor_id = descriptors.descriptor_id
-                WHERE loanables.descriptor_id = (
-                    SELECT descriptor_id
-                    FROM loanables
-                    WHERE loanable_id = ?
-                )
+                WHERE loanables.descriptor_id = ?
                     AND loanables.loanable_deleted IS NULL
                     AND descriptors.office_id = ?
                     AND NOT EXISTS (
@@ -169,7 +190,7 @@ public class JdbcLoanableDAO implements LoanableDAO {
         DatabaseConnection db = new DatabaseConnection();
         try (Connection connection = db.getDbConnection();
                 PreparedStatement statement = connection.prepareStatement(SQL)) {
-            statement.setInt(1, loanableId);
+            statement.setInt(1, descriptorId);
             statement.setInt(2, officeId);
 
             try (ResultSet result = statement.executeQuery()) {
@@ -177,7 +198,7 @@ public class JdbcLoanableDAO implements LoanableDAO {
                 return result.getInt(1);
             }
         } catch (SQLException e) {
-            throw new DataAccessException("Database error: Failed to count qunatity for loanable " + loanableId, e);
+            throw new DataAccessException("Database error: Failed to count quantity for descriptor " + descriptorId, e);
         }
     }
 }

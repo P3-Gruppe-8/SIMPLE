@@ -53,7 +53,7 @@ class LoanServiceTest {
         stockAlerts = new FakeStockAlertDAO(descriptors, loanables);
         FakeLogEntryDAO log = new FakeLogEntryDAO();
 
-        AlertService alertService = new AlertService(stockAlerts, new FakeLoanAlertDAO(loans), log);
+        AlertService alertService = new AlertService(stockAlerts, new FakeLoanAlertDAO(loans), log, loanables);
         ITStaffService itStaffService = new ITStaffService(itStaff, log);
         LoanableService loanableService = new LoanableService(loanables, alertService, itStaffService, log);
         loanService = new LoanService(loans, loanableService, alertService, itStaffService, log);

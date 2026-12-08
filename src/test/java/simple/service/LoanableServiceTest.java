@@ -51,7 +51,7 @@ class LoanableServiceTest {
         stockAlerts = new FakeStockAlertDAO(descriptors, loanables);
         FakeLogEntryDAO log = new FakeLogEntryDAO();
 
-        AlertService alertService = new AlertService(stockAlerts, new FakeLoanAlertDAO(loans), log);
+        AlertService alertService = new AlertService(stockAlerts, new FakeLoanAlertDAO(loans), log, loanables);
         loanableService = new LoanableService(loanables, alertService, new ITStaffService(itStaff, log), log);
 
         itStaff.seedITStaff(STAFF_USERNAME, OFFICE_ID);
