@@ -2,16 +2,17 @@ package simple.service;
 
 import java.util.ArrayList;
 import java.util.Optional;
+import simple.dataaccess.dao.LoanAlertDAO;
+import simple.dataaccess.dao.LogEntryDAO;
+import simple.dataaccess.dao.StockAlertDAO;
 import simple.domain.alert.AlertOverview;
 import simple.domain.alert.LoanAlert;
 import simple.domain.alert.LoanAlertLogEntry;
 import simple.domain.alert.StockAlert;
-import simple.domain.dao.LoanAlertDAO;
-import simple.domain.dao.LogEntryDAO;
-import simple.domain.dao.StockAlertDAO;
 import simple.domain.itemmanagement.Descriptor;
 import simple.domain.logging.LogEntry;
 import simple.domain.logging.LogEntryType;
+import simple.domain.transactionmanagement.LoanAgreement;
 
 public class AlertService {
     private final StockAlertDAO stockAlertDAO;
@@ -32,19 +33,25 @@ public class AlertService {
         for (LoanAlert l : loanAlerts) {
             logEntryDAO.insert(new LogEntry(LogEntryType.RAISED_LOAN_ALERT, officeId)
                     .loan(l.loanAgreement().id())
+                    .descriptor(l.loanAgreement().loanable().descriptor().id())
+                    .loanable(l.loanAgreement().loanable().id())
+                    .borrower(l.loanAgreement().borrower())
                     .loanAlert(l.id()));
         }
     }
 
-    public void clearLoanAlertIfNeeded(int loanAgreementId, int officeId) {
-        Optional<LoanAlertLogEntry> loanAlert = loanAlertDAO.clearAlertIfNeeded(loanAgreementId);
+    public void clearLoanAlertIfNeeded(LoanAgreement loanAgreement, int officeId) {
+        Optional<LoanAlertLogEntry> loanAlert = loanAlertDAO.clearAlertIfNeeded(loanAgreement.id());
 
         if (loanAlert.isEmpty()) {
             return;
         }
 
         logEntryDAO.insert(new LogEntry(LogEntryType.CLEARED_LOAN_ALERT, officeId)
-                .loan(loanAlert.get().loanAgreementId())
+                .loan(loanAgreement.id())
+                .descriptor(loanAgreement.loanable().descriptor().id())
+                .loanable(loanAgreement.loanable().id())
+                .borrower(loanAgreement.borrower())
                 .loanAlert(loanAlert.get().id()));
     }
 
@@ -59,7 +66,8 @@ public class AlertService {
         // Create log entry for raised comsoumeable stock alert
         logEntryDAO.insert(new LogEntry(LogEntryType.RAISED_STOCK_ALERT, descriptor.officeId())
                 .descriptor(stockAlert.get().descriptor().id())
-                .stockAlert(stockAlert.get().id()));
+                .stockAlert(stockAlert.get().id())
+                .info(String.valueOf(stockAlert.get().minQuantity())));
     }
 
     public void clearStockAlertIfNeeded(Descriptor descriptor) {
@@ -73,7 +81,8 @@ public class AlertService {
         // Create log entry for cleared comsoumeable stock alert
         logEntryDAO.insert(new LogEntry(LogEntryType.CLEARED_STOCK_ALERT, descriptor.officeId())
                 .descriptor(stockAlert.get().descriptor().id())
-                .stockAlert(stockAlert.get().id()));
+                .stockAlert(stockAlert.get().id())
+                .info(String.valueOf(stockAlert.get().minQuantity())));
     }
 
     public void raiseStockAlertIfNeeded(int loanableId, int quantityOnShelf, int officeId) {
@@ -86,7 +95,8 @@ public class AlertService {
         // Create log entry for raised loanable stock alert
         logEntryDAO.insert(new LogEntry(LogEntryType.RAISED_STOCK_ALERT, officeId)
                 .descriptor(stockAlert.get().descriptor().id())
-                .stockAlert(stockAlert.get().id()));
+                .stockAlert(stockAlert.get().id())
+                .info(String.valueOf(stockAlert.get().minQuantity())));
     }
 
     public void clearStockAlertIfNeeded(int loanableId, int quantityOnShelf, int officeId) {
@@ -99,7 +109,8 @@ public class AlertService {
         // Create log entry for cleared loanable stock alert
         logEntryDAO.insert(new LogEntry(LogEntryType.CLEARED_STOCK_ALERT, officeId)
                 .descriptor(stockAlert.get().descriptor().id())
-                .stockAlert(stockAlert.get().id()));
+                .stockAlert(stockAlert.get().id())
+                .info(String.valueOf(stockAlert.get().minQuantity())));
     }
 
     public AlertOverview getActiveByOfficeId(int officeId) {

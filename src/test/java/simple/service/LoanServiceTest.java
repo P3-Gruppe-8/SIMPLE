@@ -90,7 +90,7 @@ class LoanServiceTest {
 
         // ARRANGE: The only unit is on the shelf, and the minimum is one.
         int minQuantity = 1;
-        stockAlerts.seedStockAlert(laptop, minQuantity, false);
+        stockAlerts.seedStockAlert(laptop, minQuantity, null);
         LoanAgreementRegistration registration = registration(LAPTOP_BARCODE);
 
         // ACT: Lend the unit.
@@ -108,7 +108,7 @@ class LoanServiceTest {
 
         // ARRANGE: The only unit is lent out, so the stock alert with minimum one is raised.
         int minQuantity = 1;
-        stockAlerts.seedStockAlert(laptop, minQuantity, false);
+        stockAlerts.seedStockAlert(laptop, minQuantity, null);
         loanService.lend(registration(LAPTOP_BARCODE), lender.id(), OFFICE_ID, STAFF_USERNAME);
 
         // ACT: Receive the unit back.

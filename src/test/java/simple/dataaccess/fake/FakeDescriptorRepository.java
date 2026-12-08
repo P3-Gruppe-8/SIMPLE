@@ -3,11 +3,11 @@ package simple.dataaccess.fake;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import simple.dataaccess.repository.DescriptorRepository;
 import simple.domain.itemmanagement.Barcodes;
 import simple.domain.itemmanagement.ConsumableRegistration;
 import simple.domain.itemmanagement.Descriptor;
 import simple.domain.itemmanagement.LoanableDescriptorRegistration;
-import simple.domain.repository.DescriptorRepository;
 
 public class FakeDescriptorRepository implements DescriptorRepository {
     private record Barcode(String barcode, int descriptorId) {}

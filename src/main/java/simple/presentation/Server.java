@@ -28,7 +28,8 @@ public class Server {
             LoanController loanController,
             ITStaffController itStaffController,
             AlertController alertController,
-            OfficeController officeController) {
+            OfficeController officeController,
+            LogController logController) {
 
         Javalin app = Javalin.create(config -> {
             config.requestLogger.http((context, ms) ->
@@ -97,6 +98,9 @@ public class Server {
                 });
                 path("/alerts", () -> {
                     get(alertController::getAllActiveAlerts);
+                });
+                path("/log-entries", () -> {
+                    get(logController::getPage);
                 });
             });
         });

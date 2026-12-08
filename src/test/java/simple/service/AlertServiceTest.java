@@ -66,7 +66,7 @@ class AlertServiceTest {
         LoanAgreementRegistration registration =
                 new LoanAgreementRegistration(loanTime, returnDate, BORROWER_USERNAME, null, LAPTOP_BARCODE);
         LoanAgreement loan = loans.seedLoanAgreement(registration, unit.id(), lender.id());
-        loanAlerts.seedLoanAlert(loan, false);
+        loanAlerts.seedLoanAlert(loan, null);
 
         // ACT: Fetch the active alerts for the office.
         AlertOverview overview = alertService.getActiveByOfficeId(OFFICE_ID);

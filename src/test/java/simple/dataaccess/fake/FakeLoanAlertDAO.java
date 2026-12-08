@@ -3,10 +3,10 @@ package simple.dataaccess.fake;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Optional;
+import simple.dataaccess.dao.LoanAlertDAO;
 import simple.domain.alert.LoanAlert;
 import simple.domain.alert.LoanAlertLogEntry;
 import simple.domain.alert.Urgency;
-import simple.domain.dao.LoanAlertDAO;
 import simple.domain.transactionmanagement.LoanAgreement;
 
 public class FakeLoanAlertDAO implements LoanAlertDAO {
@@ -46,8 +46,9 @@ public class FakeLoanAlertDAO implements LoanAlertDAO {
             Row row = rows.get(i);
             LoanAgreement loan = findLoan(row);
             if ((row.raised() == null) && isInOffice(loan, officeId) && isOverdue(loan)) {
-                rows.set(i, new Row(row.id(), row.loanAgreementId(), row.raised()));
-                raised.add(new LoanAlert(row.id(), Urgency.WARNING, row.raised(), false, loan));
+                Row raisedRow = new Row(row.id(), row.loanAgreementId(), OffsetDateTime.now());
+                rows.set(i, raisedRow);
+                raised.add(new LoanAlert(row.id(), Urgency.WARNING, raisedRow.raised(), false, loan));
             }
         }
         return raised;
@@ -57,8 +58,8 @@ public class FakeLoanAlertDAO implements LoanAlertDAO {
     public Optional<LoanAlertLogEntry> clearAlertIfNeeded(int loanAgreementId) {
         for (int i = 0; i < rows.size(); i++) {
             Row row = rows.get(i);
-            if (row.loanAgreementId() == loanAgreementId && (row.raised() == null) && !isOverdue(findLoan(row))) {
-                rows.set(i, new Row(row.id(), row.loanAgreementId(), row.raised()));
+            if (row.loanAgreementId() == loanAgreementId && (row.raised() != null) && !isOverdue(findLoan(row))) {
+                rows.set(i, new Row(row.id(), row.loanAgreementId(), null));
                 return Optional.of(new LoanAlertLogEntry(row.id(), Urgency.WARNING, false, false, loanAgreementId));
             }
         }

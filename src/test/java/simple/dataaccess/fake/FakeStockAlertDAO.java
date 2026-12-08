@@ -1,17 +1,18 @@
 package simple.dataaccess.fake;
 
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Optional;
+import simple.dataaccess.dao.StockAlertDAO;
 import simple.domain.alert.StockAlert;
 import simple.domain.alert.Urgency;
-import simple.domain.dao.StockAlertDAO;
 import simple.domain.itemmanagement.Descriptor;
 import simple.domain.itemmanagement.Loanable;
 
 public class FakeStockAlertDAO implements StockAlertDAO {
     // A row holds the descriptor's ID, like the table, so the alert always sees the
     // current quantity
-    private record Row(int id, int descriptorId, int minQuantity, boolean raised) {}
+    private record Row(int id, int descriptorId, int minQuantity, OffsetDateTime raised) {}
 
     private final FakeDescriptorRepository descriptors;
     private final FakeLoanableDAO loanables;
@@ -24,7 +25,7 @@ public class FakeStockAlertDAO implements StockAlertDAO {
     }
 
     // these are just used when setting up the tests
-    public void seedStockAlert(Descriptor descriptor, int minQuantity, boolean raised) {
+    public void seedStockAlert(Descriptor descriptor, int minQuantity, OffsetDateTime raised) {
         rows.add(new Row(nextId++, descriptor.id(), minQuantity, raised));
     }
 
@@ -33,7 +34,9 @@ public class FakeStockAlertDAO implements StockAlertDAO {
         ArrayList<StockAlert> result = new ArrayList<>();
         for (Row row : rows) {
             Optional<Descriptor> descriptor = descriptors.findById(row.descriptorId());
-            if (row.raised() && descriptor.isPresent() && descriptor.get().officeId() == officeId) {
+            if (row.raised() != null
+                    && descriptor.isPresent()
+                    && descriptor.get().officeId() == officeId) {
                 result.add(toStockAlert(row, descriptor.get()));
             }
         }
@@ -82,8 +85,8 @@ public class FakeStockAlertDAO implements StockAlertDAO {
     private Optional<StockAlert> raiseIfBelow(Descriptor descriptor, int quantity) {
         for (int i = 0; i < rows.size(); i++) {
             Row row = rows.get(i);
-            if (row.descriptorId() == descriptor.id() && !row.raised() && quantity < row.minQuantity()) {
-                Row raised = new Row(row.id(), row.descriptorId(), row.minQuantity(), true);
+            if (row.descriptorId() == descriptor.id() && row.raised() == null && quantity < row.minQuantity()) {
+                Row raised = new Row(row.id(), row.descriptorId(), row.minQuantity(), OffsetDateTime.now());
                 rows.set(i, raised);
                 return Optional.of(toStockAlert(raised, descriptor));
             }
@@ -94,8 +97,8 @@ public class FakeStockAlertDAO implements StockAlertDAO {
     private Optional<StockAlert> clearIfAtLeast(Descriptor descriptor, int quantity) {
         for (int i = 0; i < rows.size(); i++) {
             Row row = rows.get(i);
-            if (row.descriptorId() == descriptor.id() && row.raised() && quantity >= row.minQuantity()) {
-                Row cleared = new Row(row.id(), row.descriptorId(), row.minQuantity(), false);
+            if (row.descriptorId() == descriptor.id() && row.raised() != null && quantity >= row.minQuantity()) {
+                Row cleared = new Row(row.id(), row.descriptorId(), row.minQuantity(), null);
                 rows.set(i, cleared);
                 return Optional.of(toStockAlert(cleared, descriptor));
             }
