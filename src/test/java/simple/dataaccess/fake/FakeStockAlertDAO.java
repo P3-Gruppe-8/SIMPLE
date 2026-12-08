@@ -11,8 +11,7 @@ import simple.domain.itemmanagement.Loanable;
 public class FakeStockAlertDAO implements StockAlertDAO {
     // A row holds the descriptor's ID, like the table, so the alert always sees the
     // current quantity
-    private record Row(int id, int descriptorId, int minQuantity, boolean raised) {
-    }
+    private record Row(int id, int descriptorId, int minQuantity, boolean raised) {}
 
     private final FakeDescriptorRepository descriptors;
     private final FakeLoanableDAO loanables;

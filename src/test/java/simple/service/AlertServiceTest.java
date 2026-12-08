@@ -48,8 +48,8 @@ class AlertServiceTest {
         loans = new FakeLoanAgreementRepository(loanTable, loanables, itStaff);
         loanAlerts = new FakeLoanAlertDAO(loans);
 
-        alertService = new AlertService(new FakeStockAlertDAO(descriptors, loanables), loanAlerts,
-                new FakeLogEntryDAO());
+        alertService =
+                new AlertService(new FakeStockAlertDAO(descriptors, loanables), loanAlerts, new FakeLogEntryDAO());
     }
 
     // Raising loan alerts for overdue loans when the alerts are fetched
@@ -63,8 +63,8 @@ class AlertServiceTest {
         Loanable unit = loanables.seedLoanable(LAPTOP_BARCODE, 1, laptop);
         OffsetDateTime loanTime = OffsetDateTime.now().minusDays(10);
         OffsetDateTime returnDate = OffsetDateTime.now().minusDays(1);
-        LoanAgreementRegistration registration = new LoanAgreementRegistration(loanTime, returnDate, BORROWER_USERNAME,
-                null, LAPTOP_BARCODE);
+        LoanAgreementRegistration registration =
+                new LoanAgreementRegistration(loanTime, returnDate, BORROWER_USERNAME, null, LAPTOP_BARCODE);
         LoanAgreement loan = loans.seedLoanAgreement(registration, unit.id(), lender.id());
         loanAlerts.seedLoanAlert(loan, false);
 
