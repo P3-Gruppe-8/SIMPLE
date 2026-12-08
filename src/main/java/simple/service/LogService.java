@@ -7,7 +7,7 @@ import simple.domain.logging.LogEntryPage;
 import simple.domain.logging.LogEntryView;
 
 public class LogService {
-    public static final int PAGE_SIZE = 50;
+    public static final int PAGE_SIZE = 100;
 
     private final LogEntryDAO logEntryDAO;
 
