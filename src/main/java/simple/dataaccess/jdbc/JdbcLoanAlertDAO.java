@@ -8,10 +8,10 @@ import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Optional;
 import simple.dataaccess.config.DatabaseConnection;
+import simple.dataaccess.dao.LoanAlertDAO;
 import simple.dataaccess.jdbc.rowMapping.LoanAlertMap;
 import simple.domain.alert.LoanAlert;
 import simple.domain.alert.LoanAlertLogEntry;
-import simple.domain.dao.LoanAlertDAO;
 import simple.domain.exception.AffectedRowsException;
 import simple.domain.exception.DataAccessException;
 

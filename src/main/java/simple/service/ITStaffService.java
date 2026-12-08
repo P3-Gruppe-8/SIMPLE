@@ -2,8 +2,8 @@ package simple.service;
 
 import java.util.ArrayList;
 import java.util.Optional;
-import simple.domain.dao.ITStaffDAO;
-import simple.domain.dao.LogEntryDAO;
+import simple.dataaccess.dao.ITStaffDAO;
+import simple.dataaccess.dao.LogEntryDAO;
 import simple.domain.employee.ITStaff;
 import simple.domain.employee.ITStaffRegistration;
 import simple.domain.employee.Usernames;

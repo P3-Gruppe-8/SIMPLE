@@ -4,7 +4,7 @@ import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Optional;
-import simple.domain.dao.LoanableDAO;
+import simple.dataaccess.dao.LoanableDAO;
 import simple.domain.exception.AffectedRowsException;
 import simple.domain.itemmanagement.Barcodes;
 import simple.domain.itemmanagement.Descriptor;

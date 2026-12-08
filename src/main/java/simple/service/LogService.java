@@ -1,7 +1,7 @@
 package simple.service;
 
 import java.util.ArrayList;
-import simple.domain.dao.LogEntryDAO;
+import simple.dataaccess.dao.LogEntryDAO;
 import simple.domain.logging.LogEntryFilter;
 import simple.domain.logging.LogEntryPage;
 import simple.domain.logging.LogEntryView;
