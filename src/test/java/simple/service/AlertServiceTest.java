@@ -3,6 +3,7 @@ package simple.service;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import simple.dataaccess.fake.FakeDescriptorRepository;
@@ -13,6 +14,8 @@ import simple.dataaccess.fake.FakeLoanTable;
 import simple.dataaccess.fake.FakeLoanableDAO;
 import simple.dataaccess.fake.FakeLogEntryDAO;
 import simple.dataaccess.fake.FakeStockAlertDAO;
+import simple.domain.alert.AlertOverview;
+import simple.domain.alert.LoanAlert;
 import simple.domain.employee.ITStaff;
 import simple.domain.itemmanagement.Descriptor;
 import simple.domain.itemmanagement.Loanable;
@@ -20,7 +23,14 @@ import simple.domain.transactionmanagement.LoanAgreement;
 import simple.domain.transactionmanagement.LoanAgreementRegistration;
 
 class AlertServiceTest {
-    private static final int OFFICE = 1;
+
+    // Each test starts with empty fakes, wired together in setUp()
+
+    private static final int OFFICE_ID = 1;
+    private static final String STAFF_USERNAME = "peha";
+    private static final String BORROWER_USERNAME = "maan";
+    private static final String LAPTOP_NAME = "ThinkPad T14";
+    private static final String LAPTOP_BARCODE = "04a1b2c3d4e580";
 
     private FakeDescriptorRepository descriptors;
     private FakeITStaffDAO itStaff;
@@ -42,16 +52,26 @@ class AlertServiceTest {
                 new AlertService(new FakeStockAlertDAO(descriptors, loanables), loanAlerts, new FakeLogEntryDAO());
     }
 
+    // Raising loan alerts for overdue loans when the alerts are fetched
     @Test
     void getActiveRaisesAlertsForOverdueLoans() {
-        ITStaff lender = itStaff.seedITStaff("peha", OFFICE);
-        Descriptor laptop = descriptors.seedLoanableDescriptor("ThinkPad T14", OFFICE);
-        Loanable unit = loanables.seedLoanable("lap-1", 1, laptop);
-        LoanAgreementRegistration overdue = new LoanAgreementRegistration(
-                OffsetDateTime.now().minusDays(10), OffsetDateTime.now().minusDays(1), "maan", null, "lap-1");
-        LoanAgreement loan = loans.seedLoanAgreement(overdue, unit.id(), lender.id());
+
+        // ARRANGE: A laptop was due back yesterday, and its loan alert is not raised yet.
+        ITStaff lender = itStaff.seedITStaff(STAFF_USERNAME, OFFICE_ID);
+        Descriptor laptop = descriptors.seedLoanableDescriptor(LAPTOP_NAME, OFFICE_ID);
+        Loanable unit = loanables.seedLoanable(LAPTOP_BARCODE, 1, laptop);
+        OffsetDateTime loanTime = OffsetDateTime.now().minusDays(10);
+        OffsetDateTime returnDate = OffsetDateTime.now().minusDays(1);
+        LoanAgreementRegistration registration =
+                new LoanAgreementRegistration(loanTime, returnDate, BORROWER_USERNAME, null, LAPTOP_BARCODE);
+        LoanAgreement loan = loans.seedLoanAgreement(registration, unit.id(), lender.id());
         loanAlerts.seedLoanAlert(loan, false);
 
-        assertEquals(1, alertService.getActiveByOfficeId(OFFICE).loanAlerts().size());
+        // ACT: Fetch the active alerts for the office.
+        AlertOverview overview = alertService.getActiveByOfficeId(OFFICE_ID);
+
+        // ASSERT: The overdue loan's alert should now be active.
+        ArrayList<LoanAlert> activeLoanAlerts = overview.loanAlerts();
+        assertEquals(1, activeLoanAlerts.size());
     }
 }

@@ -24,6 +24,7 @@ public abstract class DatabaseTest {
         Flyway flyway = Flyway.configure()
                 .dataSource(url, username, password)
                 .cleanDisabled(false)
+                .locations("classpath:db/migration", "classpath:db/test-seed")
                 .load();
 
         flyway.clean();
