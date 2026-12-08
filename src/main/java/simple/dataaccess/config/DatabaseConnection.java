@@ -33,6 +33,7 @@ public class DatabaseConnection {
         Flyway flyway = Flyway.configure()
                 .dataSource(url, username, password)
                 .cleanDisabled(false)
+                .locations("classpath:db/migration", "classpath:db/main-seed")
                 .load();
 
         flyway.clean();

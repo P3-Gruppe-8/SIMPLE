@@ -3,7 +3,7 @@ package simple.service;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Optional;
-import simple.dataaccess.jdbc.JdbcLogEntryDAO;
+import simple.domain.dao.LogEntryDAO;
 import simple.domain.itemmanagement.Barcodes;
 import simple.domain.itemmanagement.Loanable;
 import simple.domain.logging.LogEntry;
@@ -19,16 +19,19 @@ public class LoanService {
     LoanableService loanableService;
     AlertService alertService;
     ITStaffService itStaffService;
+    LogEntryDAO logEntryDAO;
 
     public LoanService(
             LoanAgreementRepository loanAgreementRepository,
             LoanableService loanableService,
             AlertService alertService,
-            ITStaffService itStaffService) {
+            ITStaffService itStaffService,
+            LogEntryDAO logEntryDAO) {
         this.loanAgreementRepository = loanAgreementRepository;
         this.loanableService = loanableService;
         this.alertService = alertService;
         this.itStaffService = itStaffService;
+        this.logEntryDAO = logEntryDAO;
     }
 
     public void receive(String barcode, int officeId, String itStaffUsername) {
@@ -43,7 +46,7 @@ public class LoanService {
                 .loanable(loanAgreement.loanableId())
                 .borrower(loanAgreement.borrower());
 
-        JdbcLogEntryDAO.insert(entry);
+        logEntryDAO.insert(entry);
 
         // Check quantity and clear stock alert if quantity is above threshold
         Optional<Loanable> optionalLoanable = loanableService.getLoanable(barcode);
@@ -76,7 +79,7 @@ public class LoanService {
                 .loanable(loanAgreement.loanableId())
                 .borrower(loanAgreement.borrower());
 
-        JdbcLogEntryDAO.insert(entry);
+        logEntryDAO.insert(entry);
 
         // Check quantity and clear stock alert if quantity is above threshold
         Optional<Loanable> optionalLoanable = loanableService.getLoanable(loanAgreementRegistration.loanableBarcode());
@@ -99,7 +102,7 @@ public class LoanService {
             loanAgreementRepository.changeReturnDate(newDate, loanAgreementId);
 
             // Create log entry for extending a loan agreement
-            JdbcLogEntryDAO.insert(new LogEntry(LogEntryType.LOAN_EXTENDED, officeId)
+            logEntryDAO.insert(new LogEntry(LogEntryType.LOAN_EXTENDED, officeId)
                     .loan(loanAgreementId)
                     .itStaff(itStaffId)
                     .info(newDate.toString()));

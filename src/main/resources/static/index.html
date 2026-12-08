@@ -390,13 +390,106 @@
                     </div>
 
                     <div class="button-row height-two-fifths">
-                        <button class="menu-button raised">
+                        <button
+                            command="show-modal"
+                            commandfor="count-dialog"
+                            class="menu-button raised"
+                        >
                             <img
                                 src="images/list-check-solid-full.svg"
                                 class="button-icon"
                             />
                             <span class="button-label">Count Inventory</span>
                         </button>
+                        <dialog id="count-dialog">
+                            <form id="count-dialog-form" method="dialog">
+                                <div class="dialog-body">
+                                    <h2>Inventory Count</h2>
+                                    <p>Scan every item in stock.</p>
+                                    <div class="form-field">
+                                        <label for="count-item-id"
+                                            >Barcode</label
+                                        >
+                                        <div
+                                            class="barcode-field"
+                                            data-keep-scanning
+                                        >
+                                            <div class="barcode-buttons">
+                                                <button
+                                                    type="button"
+                                                    class="barcode-scan raised"
+                                                >
+                                                    <span
+                                                        class="barcode-scan-label"
+                                                        >Scan barcode</span
+                                                    >
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    class="barcode-submit green raised invisible"
+                                                    title="Submit"
+                                                    aria-label="Submit"
+                                                >
+                                                    <img
+                                                        src="images/check-solid-full.svg"
+                                                        class="barcode-manual-icon"
+                                                    />
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    class="barcode-manual raised"
+                                                    title="Manual entry"
+                                                    aria-label="Manual entry"
+                                                >
+                                                    <img
+                                                        src="images/keyboard-solid-full.svg"
+                                                        class="barcode-manual-icon"
+                                                    />
+                                                </button>
+                                            </div>
+                                            <input
+                                                type="text"
+                                                autocomplete="off"
+                                                autocorrect="off"
+                                                autocapitalize="off"
+                                                spellcheck="false"
+                                                id="count-item-id"
+                                                class="invisible"
+                                            />
+                                        </div>
+                                    </div>
+                                    <!-- hidden: only keeps track of the scans for the list below -->
+                                    <div
+                                        id="count-receipt"
+                                        class="receipt invisible"
+                                        data-no-register
+                                    >
+                                        <table>
+                                            <tbody></tbody>
+                                        </table>
+                                    </div>
+                                    <!-- every item type, counted against stock, filled in by setUpCountDialog -->
+                                    <div id="count-overview" class="receipt">
+                                        <table>
+                                            <tbody></tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                                <div class="dialog-footer">
+                                    <button
+                                        type="button"
+                                        commandfor="count-dialog"
+                                        command="close"
+                                        class="red raised"
+                                    >
+                                        <span>Back</span>
+                                    </button>
+                                    <button type="submit" class="green raised">
+                                        <span>OK</span>
+                                    </button>
+                                </div>
+                            </form>
+                        </dialog>
                     </div>
 
                     <div class="button-row height-one-fifth">
@@ -1476,48 +1569,6 @@
                 </div>
             </form>
         </dialog>
-
-        <!-- shown when a receipt scan isn't a known item type, filled in by askAboutUnknown in receipt.js -->
-        <dialog id="unknown-barcode-dialog" class="msgbox">
-            <form method="dialog">
-                <div class="dialog-body">
-                    <h2>Unknown Barcode</h2>
-                    <p>
-                        No item type has the barcode
-                        <span class="unknown-barcode"></span>.
-                        <span class="unknown-barcode-question"
-                            >Do you want to register an item type for this
-                            barcode?</span
-                        >
-                    </p>
-                </div>
-                <div class="dialog-footer">
-                    <button type="submit" value="undo" class="red raised">
-                        <span>Undo</span>
-                    </button>
-                    <button type="submit" value="register" class="green raised">
-                        <span>Register</span>
-                    </button>
-                </div>
-            </form>
-        </dialog>
-        <!-- asks before deleting, see setUpDeregisterDialog in dialogs.js -->
-        <dialog id="deregister-confirm-dialog" class="msgbox">
-            <form method="dialog">
-                <div class="dialog-body">
-                    <h2>Are You Sure?</h2>
-                    <p class="deregister-confirm-message"></p>
-                </div>
-                <div class="dialog-footer">
-                    <button type="submit" value="cancel" class="red raised">
-                        <span>Cancel</span>
-                    </button>
-                    <button type="submit" value="delete" class="green raised">
-                        <span>Delete</span>
-                    </button>
-                </div>
-            </form>
-        </dialog>
         <!-- the log in prompt, see staffIdDialog.js -->
         <dialog id="staff-id-dialog" class="msgbox">
             <form method="dialog">
@@ -1602,6 +1653,52 @@
                 <div class="dialog-footer">
                     <button type="submit" class="green raised">
                         <span>Done</span>
+                    </button>
+                </div>
+            </form>
+        </dialog>
+        <!-- what an inventory count is off by, filled in by showCountDeltas -->
+        <dialog id="count-result-dialog">
+            <form id="count-result-dialog-form" method="dialog">
+                <div class="dialog-body">
+                    <h2>Stock Changes</h2>
+                    <p class="count-result-empty">
+                        Everything matches the stock.
+                    </p>
+                    <div class="receipt">
+                        <table>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="dialog-footer">
+                    <button
+                        type="button"
+                        commandfor="count-result-dialog"
+                        command="close"
+                        class="red raised"
+                    >
+                        <span>Ignore</span>
+                    </button>
+                    <button type="submit" class="green raised">
+                        <span>Apply Changes</span>
+                    </button>
+                </div>
+            </form>
+        </dialog>
+        <!-- asks before applying a count's stock changes, see setUpCountResultDialog in dialogs.js -->
+        <dialog id="count-confirm-dialog" class="msgbox">
+            <form method="dialog">
+                <div class="dialog-body">
+                    <h2>Are You Sure?</h2>
+                    <p class="count-confirm-message"></p>
+                </div>
+                <div class="dialog-footer">
+                    <button type="submit" value="cancel" class="red raised">
+                        <span>Cancel</span>
+                    </button>
+                    <button type="submit" value="apply" class="green raised">
+                        <span>Apply</span>
                     </button>
                 </div>
             </form>

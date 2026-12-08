@@ -88,8 +88,8 @@ body {
     position: relative;
     display: flex;
     align-items: center;
-    width: min(320px, 65vw);
-    height: 80%;
+    width: min(350px, 68vw);
+    height: 85%;
     padding: 2px;
     background-color: var(--navy-dark);
     border-radius: 14px;
@@ -124,7 +124,7 @@ body {
     border: none;
     background: transparent;
     color: var(--blue-gray);
-    font-size: clamp(0.7rem, 6.8cqw, 22px);
+    font-size: clamp(0.7rem, 6.8cqw, 24px);
     white-space: nowrap;
     cursor: pointer;
     transition: color 0.3s ease;
@@ -860,6 +860,10 @@ dialog form {
     color: var(--red);
 }
 
+.receipt tr.not-counted {
+    color: var(--text-muted);
+}
+
 .receipt tr.scanned {
     animation: receipt-flash 0.8s ease-out;
 }
@@ -894,6 +898,14 @@ dialog form {
     white-space: nowrap;
 }
 
+.receipt-amount.added {
+    color: var(--green-edge);
+}
+
+.receipt-amount.removed {
+    color: var(--red);
+}
+
 .receipt-amount input {
     width: 4ch;
     font: inherit;
@@ -910,6 +922,11 @@ dialog form {
     padding: 0;
     border-radius: 8px;
     vertical-align: middle;
+}
+
+/* the count list has text right after its minus button */
+#count-overview .receipt-step {
+    margin-right: 12px;
 }
 
 .receipt-step img {

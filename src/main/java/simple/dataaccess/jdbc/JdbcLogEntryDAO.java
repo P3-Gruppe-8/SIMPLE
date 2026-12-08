@@ -6,12 +6,14 @@ import java.sql.SQLException;
 import java.sql.Types;
 import java.time.OffsetDateTime;
 import simple.dataaccess.config.DatabaseConnection;
+import simple.domain.dao.LogEntryDAO;
 import simple.domain.exception.DataAccessException;
 import simple.domain.logging.LogEntry;
 
-public class JdbcLogEntryDAO {
+public class JdbcLogEntryDAO implements LogEntryDAO {
 
-    public static void insert(LogEntry entry) {
+    @Override
+    public void insert(LogEntry entry) {
         final String SQL = """
                 INSERT INTO log_entries (
                     entry_type, entry_time, office_id, it_staff_id,

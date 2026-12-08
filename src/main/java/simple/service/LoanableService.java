@@ -2,8 +2,8 @@ package simple.service;
 
 import java.util.ArrayList;
 import java.util.Optional;
-import simple.dataaccess.jdbc.JdbcLogEntryDAO;
 import simple.domain.dao.LoanableDAO;
+import simple.domain.dao.LogEntryDAO;
 import simple.domain.itemmanagement.Barcodes;
 import simple.domain.itemmanagement.Loanable;
 import simple.domain.itemmanagement.LoanableLogEntry;
@@ -16,11 +16,17 @@ public class LoanableService {
     LoanableDAO loanableDao;
     AlertService alertService;
     ITStaffService itStaffService;
+    LogEntryDAO logEntryDAO;
 
-    public LoanableService(LoanableDAO loanableDao, AlertService alertService, ITStaffService itStaffService) {
+    public LoanableService(
+            LoanableDAO loanableDao,
+            AlertService alertService,
+            ITStaffService itStaffService,
+            LogEntryDAO logEntryDAO) {
         this.loanableDao = loanableDao;
         this.alertService = alertService;
         this.itStaffService = itStaffService;
+        this.logEntryDAO = logEntryDAO;
     }
 
     public Optional<Loanable> getLoanable(String barcode) {
@@ -48,7 +54,7 @@ public class LoanableService {
                 .descriptor(loanable.descriptorId())
                 .loanable(loanable.id());
 
-        JdbcLogEntryDAO.insert(entry);
+        logEntryDAO.insert(entry);
 
         // Check quantity and clear stock alert if quantity is above threshold
         Optional<Loanable> optionalLoanable = getLoanable(loanableRegistration.barcode());
@@ -71,7 +77,7 @@ public class LoanableService {
                 .descriptor(loanable.descriptorId())
                 .loanable(loanable.id());
 
-        JdbcLogEntryDAO.insert(entry);
+        logEntryDAO.insert(entry);
 
         // Check quantity and raise stock alert if quantity is below threshold
         int quantity = getQuantity(loanableId, officeId);

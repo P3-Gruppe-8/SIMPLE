@@ -7,6 +7,7 @@ import simple.dataaccess.jdbc.JdbcInventory;
 import simple.dataaccess.jdbc.JdbcLoanAgreementRepository;
 import simple.dataaccess.jdbc.JdbcLoanAlertDAO;
 import simple.dataaccess.jdbc.JdbcLoanableDAO;
+import simple.dataaccess.jdbc.JdbcLogEntryDAO;
 import simple.dataaccess.jdbc.JdbcOfficeDAO;
 import simple.dataaccess.jdbc.JdbcStockAlertDAO;
 import simple.presentation.AlertController;
@@ -91,22 +92,22 @@ public class Main {
                 String portValue = System.getenv("PORT");
                 int port = (portValue == null || portValue.isBlank()) ? 7070 : Integer.parseInt(portValue);
 
-                AlertService alertService = new AlertService(new JdbcStockAlertDAO(), new JdbcLoanAlertDAO());
-                ITStaffService itStaffService = new ITStaffService(new JdbcITStaffDAO());
+                JdbcLogEntryDAO logEntryDAO = new JdbcLogEntryDAO();
+                AlertService alertService = new AlertService(new JdbcStockAlertDAO(), new JdbcLoanAlertDAO(),
+                                logEntryDAO);
+                ITStaffService itStaffService = new ITStaffService(new JdbcITStaffDAO(), logEntryDAO);
                 DescriptorService descriptorService = new DescriptorService(new JdbcDescriptorRepository(),
-                                alertService,
-                                itStaffService);
+                                alertService, itStaffService, logEntryDAO);
                 InventoryService inventoryService = new InventoryService(new JdbcInventory());
                 LoanableService loanableService = new LoanableService(new JdbcLoanableDAO(), alertService,
-                                itStaffService);
-                LoanService loanService = new LoanService(new JdbcLoanAgreementRepository(), loanableService,
-                                alertService,
-                                itStaffService);
+                                itStaffService, logEntryDAO);
+                LoanService loanService = new LoanService(
+                                new JdbcLoanAgreementRepository(), loanableService, alertService, itStaffService,
+                                logEntryDAO);
 
                 OfficeService officeService = new OfficeService(new JdbcOfficeDAO());
 
-                Server.start(
-                                port,
+                Server.start(port,
                                 new DescriptorController(descriptorService, inventoryService),
                                 new LoanableController(inventoryService),
                                 new LoanController(loanService),

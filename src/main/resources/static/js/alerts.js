@@ -126,9 +126,7 @@ function ageAlerts() {
 }
 
 export async function updateAlerts() {
-    console.log("updating alerts");
     let rawAlertArray = await getActiveAlerts();
-
     const isEmptyArray = rawAlertArray.length === 0 ? true : false;
 
     if (isEmptyArray) {
