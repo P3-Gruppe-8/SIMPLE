@@ -1,7 +1,7 @@
 package simple.service;
 
 import java.util.List;
-import simple.domain.dao.OfficeDAO;
+import simple.dataaccess.dao.OfficeDAO;
 import simple.domain.itemmanagement.Office;
 
 public class OfficeService {

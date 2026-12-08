@@ -2,13 +2,13 @@ package simple.service;
 
 import java.util.ArrayList;
 import java.util.Optional;
+import simple.dataaccess.dao.LoanAlertDAO;
+import simple.dataaccess.dao.LogEntryDAO;
+import simple.dataaccess.dao.StockAlertDAO;
 import simple.domain.alert.AlertOverview;
 import simple.domain.alert.LoanAlert;
 import simple.domain.alert.LoanAlertLogEntry;
 import simple.domain.alert.StockAlert;
-import simple.domain.dao.LoanAlertDAO;
-import simple.domain.dao.LogEntryDAO;
-import simple.domain.dao.StockAlertDAO;
 import simple.domain.itemmanagement.Descriptor;
 import simple.domain.logging.LogEntry;
 import simple.domain.logging.LogEntryType;
