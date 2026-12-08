@@ -101,9 +101,11 @@ export async function checkStaff(username) {
     return await send("GET", "staff/" + encodeURIComponent(username));
 }
 
-// the office's IT staff, as a list of { id, username, firstName, lastName }
-export async function getAllStaff() {
-    return JSON.parse(await send("GET", "staff"));
+// the office's IT staff, as a list of { id, username, firstName, lastName }.
+// officeId is optional and defaults to the tablet's office.
+export async function getAllStaff(officeId) {
+    const query = officeId === undefined ? "" : "?officeId=" + officeId;
+    return JSON.parse(await send("GET", "staff" + query));
 }
 
 // staff as { username, firstName, lastName }
@@ -132,18 +134,21 @@ export async function getAllLoans() {
 }
 
 // one page (from 1) of the office's log, newest first, as { entries, hasMore }.
-// type is a log entry type or "" for all, search is "" for no search.
+// type is a log entry type or "" for all, itStaffId is "" for all staff.
 // each entry is { id, type, time, staffUsername, descriptorName, quantityDelta, unitNumber,
 //   loanableBarcode, borrower, lenderUsername, agreedReturnDate, actualReturnDate,
 //   stockAlertMinQuantity, alertUrgency, info },
 // where everything but id, type and time can be null
-export async function getLogPage(officeId, page, type, search) {
+export async function getLogPage(officeId, page, type, itStaffId) {
     const query = new URLSearchParams({
         officeId: officeId,
         page: page,
         type: type,
-        search: search,
     });
+    // left out for all staff, so the server doesn't filter by staff
+    if (itStaffId !== "") {
+        query.set("itStaffId", itStaffId);
+    }
     return JSON.parse(await send("GET", "log-entries?" + query));
 }
 

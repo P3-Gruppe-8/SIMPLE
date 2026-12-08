@@ -87,22 +87,13 @@ public class JdbcLogEntryDAO implements LogEntryDAO {
                 LEFT JOIN loan_alerts
                   ON loan_alerts.loan_alert_id = log_entries.loan_alert_id
                 WHERE log_entries.office_id = ?
-                  AND (? = '' OR log_entries.entry_type = ?)
-                  -- the search text appears somewhere in the entry; strpos, unlike LIKE, has no wildcards
-                  AND strpos(
-                        lower(concat_ws(' ',
-                            descriptors.descriptor_name,
-                            loanables.loanable_barcode,
-                            COALESCE(log_entries.borrower, loan_agreements.borrower),
-                            log_entries.info,
-                            it_staffs.username,
-                            lenders.username)),
-                        lower(?)) > 0
+                  AND (? IS NULL OR log_entries.entry_type = ?)
+                  AND (? IS NULL OR log_entries.it_staff_id = ?)
                 ORDER BY log_entries.entry_time DESC, log_entries.entry_id DESC
                 LIMIT ? OFFSET ?
                 """;
 
-        String type = filter.type() == null ? "" : filter.type().name();
+        String type = filter.type() == null ? null : filter.type().name();
         ArrayList<LogEntryView> entries = new ArrayList<>();
 
         DatabaseConnection db = new DatabaseConnection();
@@ -111,9 +102,10 @@ public class JdbcLogEntryDAO implements LogEntryDAO {
             statement.setInt(1, filter.officeId());
             statement.setString(2, type);
             statement.setString(3, type);
-            statement.setString(4, filter.search());
-            statement.setInt(5, limit);
-            statement.setInt(6, offset);
+            statement.setObject(4, filter.itStaffId(), Types.INTEGER);
+            statement.setObject(5, filter.itStaffId(), Types.INTEGER);
+            statement.setInt(6, limit);
+            statement.setInt(7, offset);
 
             try (ResultSet result = statement.executeQuery()) {
                 while (result.next()) {

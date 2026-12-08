@@ -60,6 +60,7 @@ for (const tab of tabs) {
         tab.classList.add("active");
         document.getElementById(tab.dataset.tab).classList.remove("invisible");
         if (tab.dataset.tab === "logTab") {
+            loadLogStaff(); // staff may have been added or deleted
             loadLog();
         }
     });
@@ -455,7 +456,7 @@ const logList = document.getElementById("logList");
 const logListEmpty = document.getElementById("logListEmpty");
 const logOfficeFilter = document.getElementById("logOfficeFilter");
 const logEventFilter = document.getElementById("logEventFilter");
-const logSearch = document.getElementById("logSearch");
+const logStaffFilter = document.getElementById("logStaffFilter");
 const logPreviousPage = document.getElementById("logPreviousPage");
 const logNextPage = document.getElementById("logNextPage");
 const logPageNumber = document.getElementById("logPageNumber");
@@ -515,6 +516,38 @@ async function loadLogOffices() {
     }
 }
 
+// fills the staff dropdown with the chosen office's IT staff, keeping the choice if they're still there
+async function loadLogStaff() {
+    if (logOfficeFilter.value === "") {
+        return; // the offices haven't loaded yet
+    }
+    let staff;
+    try {
+        staff = await getAllStaff(logOfficeFilter.value);
+    } catch (error) {
+        showToast(error.message, true);
+        return;
+    }
+    const chosen = logStaffFilter.value;
+    logStaffFilter.replaceChildren(logStaffFilter.options[0]); // keeps "All staff"
+    for (const member of staff) {
+        const option = document.createElement("option");
+        option.value = member.id;
+        option.textContent =
+            member.firstName +
+            " " +
+            member.lastName +
+            " (" +
+            member.username.toUpperCase() +
+            ")";
+        logStaffFilter.append(option);
+    }
+    logStaffFilter.value = chosen;
+    if (logStaffFilter.selectedIndex === -1) {
+        logStaffFilter.value = ""; // they were deleted, or belong to another office
+    }
+}
+
 let logPage = 1;
 
 async function loadLog() {
@@ -528,7 +561,7 @@ async function loadLog() {
             officeId,
             logPage,
             logEventFilter.value,
-            logSearch.value.trim(),
+            logStaffFilter.value,
         );
     } catch (error) {
         showToast(error.message, true);
@@ -554,7 +587,7 @@ function showLog(entries, hasMore) {
         logList.append(tableRow);
     }
     const filtered =
-        logEventFilter.value !== "" || logSearch.value.trim() !== "";
+        logEventFilter.value !== "" || logStaffFilter.value !== "";
     logListEmpty.textContent = filtered
         ? "Nothing matches the filters"
         : "Nothing has been logged yet";
@@ -581,16 +614,13 @@ logNextPage.addEventListener("click", () => {
     loadLog();
 });
 
-logOfficeFilter.addEventListener("change", loadFirstLogPage);
-logEventFilter.addEventListener("change", loadFirstLogPage);
-
-// waits until typing pauses, so not every key press asks the server
-const LOG_SEARCH_DELAY_MS = 300;
-let logSearchTimer;
-logSearch.addEventListener("input", () => {
-    clearTimeout(logSearchTimer);
-    logSearchTimer = setTimeout(loadFirstLogPage, LOG_SEARCH_DELAY_MS);
+// another office has other staff, so refill that dropdown before loading
+logOfficeFilter.addEventListener("change", async () => {
+    await loadLogStaff();
+    loadFirstLogPage();
 });
+logEventFilter.addEventListener("change", loadFirstLogPage);
+logStaffFilter.addEventListener("change", loadFirstLogPage);
 
 // the tablets keep logging, so refetch while the log is on screen
 const LOG_REFRESH_MS = 30 * 1000;
@@ -711,5 +741,5 @@ if (loggedIn) {
     loadInventory();
     loadStaff();
     loadLoans();
-    loadLogOffices().then(loadLog);
+    loadLogOffices().then(loadLogStaff).then(loadLog);
 }

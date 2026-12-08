@@ -26,7 +26,11 @@ public class ITStaffController {
 
     public void getAll(Context context) {
         List<ITStaffDetails> staff = new ArrayList<>();
-        for (ITStaff member : itStaffService.getAll(requireOfficeId(context))) {
+        // the admin Log tab can ask for another office's staff
+        int officeId = context.queryParam("officeId") == null
+                ? requireOfficeId(context)
+                : context.queryParamAsClass("officeId", Integer.class).get();
+        for (ITStaff member : itStaffService.getAll(officeId)) {
             staff.add(new ITStaffDetails(member.id(), member.userName(), member.firstName(), member.lastName()));
         }
         context.json(staff);

@@ -23,7 +23,7 @@ public class LogController {
 
     // Query parameters, all optional:
     // officeId (default: the tablet's office), page (from 1), type (a LogEntryType),
-    // and search (text the entry must contain). Newest entries come first.
+    // and itStaffId (who did it). Newest entries come first.
     public void getPage(Context context) {
         int officeId = context.queryParam("officeId") == null
                 ? requireOfficeId(context)
@@ -35,7 +35,7 @@ public class LogController {
         LogEntryFilter filter = new LogEntryFilter(
                 officeId,
                 parseType(context.queryParam("type")),
-                context.queryParamAsClass("search", String.class).getOrDefault(""));
+                context.queryParamAsClass("itStaffId", Integer.class).getOrNull());
 
         LogEntryPage logPage = logService.getPage(filter, page);
 
