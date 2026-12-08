@@ -31,7 +31,6 @@ export async function showAlertView(alertView, isRefresh) {
      * refresh button is pressed.
      */
     await updateAlerts();
-    console.log(currentAlertsArray);
     showView(alertView);
 
     if (isRefresh) {
@@ -416,23 +415,35 @@ function addIsNewAlertAttribute(alertArray) {
                     continue;
                 }
             }
+
             // alert already exists
             alertIsNotDuplicate = false;
             break;
         }
 
         if (alertIsNotDuplicate) {
-            // no current alert with the same id
+            // check next new alert
             continue;
         }
 
         const isNewAlert = currentAlertsArray[alertIndex].isNewAlert;
+        const newAlertActivationTime = alertArray[alerts].active;
 
-        if (!isNewAlert) {
+        const currentAlertActivationTime =
+            currentAlertsArray[alertIndex].active;
+
+        const AlertHasBeenReactivated =
+            newAlertActivationTime > currentAlertActivationTime;
+
+        const alertIsOldAndNotReactivated = !(
+            isNewAlert && AlertHasBeenReactivated
+        );
+
+        if (alertIsOldAndNotReactivated) {
             alertArray[alerts].isNewAlert = false;
             continue;
         }
-        // alert is not made old if it is still new
+        // alert is not made old if it is still new or has been reactivated
     }
 }
 
