@@ -1226,6 +1226,16 @@ main.login {
     max-width: 20rem;
 }
 
+/* only Details wraps, so one long entry can't widen every row */
+.log-table th:not(:last-child),
+.log-table td:not(:last-child) {
+    white-space: nowrap;
+}
+
+.log-table th:last-child {
+    width: 100%;
+}
+
 .log-pager {
     display: flex;
     align-items: center;
