@@ -1,5 +1,5 @@
 // Mode switching and view history.
-import { checkStaff, writeOff, getOneLoan, getOneLoanable } from "./api.js";
+import { checkStaff, writeOff, getOneLoan, getOneLoanable, getItemDetails } from "./api.js";
 import { endSession, isLoggedIn, startSession } from "./session.js";
 import { showAlertView } from "./alerts.js";
 import { showErrorToast, showToast } from "./toast.js";
@@ -205,7 +205,13 @@ export async function quickLendOrReturn(barcode) {
             const dialog = document.getElementById("create-loan-dialog");
             dialog.showModal();
             dialog.querySelector(".barcode-field").dataset.prefill = barcode;
-        })
+        }).catch((error) => {
+                getItemDetails(barcode).then((text) => {
+                    showErrorToast("Consumable Item cannot be lend");
+                }).catch((error) => {
+                    showErrorToast("Item does not exist");
+                })
+            })
     })
 
 }

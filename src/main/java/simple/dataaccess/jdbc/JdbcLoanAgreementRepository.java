@@ -219,7 +219,7 @@ public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
             statement.setInt(2, officeId);
 
             try (ResultSet result = statement.executeQuery()) {
-                return (result.next()) ? Optional.of(LoanAgreementMap.mapRow(result)) : null;
+                return (result.next()) ? Optional.of(LoanAgreementMap.mapRow(result)) : Optional.empty();
             }
         } catch (SQLException e) {
             throw new DataAccessException(
