@@ -551,5 +551,26 @@ BEGIN
             END LOOP;
         END;
     END LOOP;
+
+    -- Weeks of everyday supply-mode use, so the log has several pages.
+    -- Each week restocks 5 and writes off 5, so quantities and alerts are unchanged.
+    INSERT INTO log_entries (entry_type, entry_time, office_id, descriptor_id, quantity_delta)
+    SELECT 'RESTOCK',
+           seed_time - (week * 7 + 3) * INTERVAL '1 day' + (descriptor_id % 5) * INTERVAL '1 hour',
+           office_id, descriptor_id, 5
+    FROM descriptors
+    CROSS JOIN generate_series(1, 5) AS weeks(week)
+    WHERE NOT is_loanable AND descriptor_deleted IS NULL;
+
+    INSERT INTO log_entries (entry_type, entry_time, office_id, descriptor_id, quantity_delta)
+    SELECT 'WRITEOFF',
+           seed_time - (week * 7 + 3 - day) * INTERVAL '1 day'
+               + ((descriptor_id * 7 + day * 3) % 9) * INTERVAL '1 hour'
+               + ((descriptor_id * 13 + day * 17) % 60) * INTERVAL '1 minute',
+           office_id, descriptor_id, -1
+    FROM descriptors
+    CROSS JOIN generate_series(1, 5) AS weeks(week)
+    CROSS JOIN generate_series(1, 5) AS days(day)
+    WHERE NOT is_loanable AND descriptor_deleted IS NULL;
 END;
 $$;
