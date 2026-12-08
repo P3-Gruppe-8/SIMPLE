@@ -91,11 +91,19 @@ public class LoanService {
         return true;
     }
 
-    public boolean changeDate(OffsetDateTime newDate, int loanAgreementId, int officeId) {
+    public boolean changeDate(OffsetDateTime newDate, int loanAgreementId, int officeId, String itStaffUsername) {
+        int itStaffId = itStaffService.requireId(itStaffUsername, officeId);
 
         if (newDate.isAfter(OffsetDateTime.now())) {
 
             loanAgreementRepository.changeReturnDate(newDate, loanAgreementId);
+
+            // Create log entry for extending a loan agreement
+            JdbcLogEntryDAO.insert(new LogEntry(LogEntryType.LOAN_EXTENDED, officeId)
+                    .loan(loanAgreementId)
+                    .itStaff(itStaffId)
+                    .info(newDate.toString()));
+
             alertService.clearLoanAlertIfNeeded(loanAgreementId, officeId);
         } else return false;
 

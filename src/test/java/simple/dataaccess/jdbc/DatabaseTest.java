@@ -7,7 +7,8 @@ import org.junit.jupiter.api.TestInfo;
 
 public abstract class DatabaseTest {
 
-    // Before each test, setup connection to test database, clean it, and migrate the seed.
+    // Before each test, setup connection to test database, clean it, and migrate
+    // the seed.
     // Also print test name before each test.
     @BeforeEach
     void resetDatabase(TestInfo testInfo) {
@@ -29,7 +30,5 @@ public abstract class DatabaseTest {
 
         flyway.clean();
         flyway.migrate();
-
-        System.out.println("\nTEST: " + testInfo.getTestMethod().orElseThrow().getName());
     }
 }
