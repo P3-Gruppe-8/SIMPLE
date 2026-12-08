@@ -40,7 +40,6 @@ export async function showAlertView(alertView, isRefresh) {
     hideById("oldAlertsRow");
 
     showById("refreshAlertsButton");
-
     const headerLabel = document.getElementById("newAlertsHeaderLabel");
 
     if (currentAlertsArray.length === 0) {
@@ -51,7 +50,6 @@ export async function showAlertView(alertView, isRefresh) {
 
     headerLabel.textContent = "NEW";
     const hasNewAlerts = hasNewerAlerts();
-
     const hasOldAlerts = hasOlderAlerts();
 
     if (hasOldAlerts) {
@@ -79,8 +77,8 @@ export async function showAlertView(alertView, isRefresh) {
         document.getElementById("newAlertsRow").style.paddingBottom = "0.8em";
         return;
     }
-    document.getElementById("newAlertsRow").style.paddingBottom = "0em";
 
+    document.getElementById("newAlertsRow").style.paddingBottom = "0em";
     showById("oldAlertsHeader");
 }
 
@@ -172,12 +170,10 @@ function updateNumberOfActiveAlertsLabel(preparedAlertArray) {
 
     const activeAlertsString = " " + numberOfActiveAlerts;
     const numberOfNewAlerts = getNewAlertsCount(preparedAlertArray);
-
     const onlyNewAlerts = numberOfActiveAlerts === numberOfNewAlerts;
 
     if (numberOfNewAlerts !== 0 && onlyNewAlerts) {
         const newAlertsString = " (" + numberOfNewAlerts + " new)";
-
         alertLabelString = alertLabelString.concat(newAlertsString);
 
         document
@@ -300,7 +296,6 @@ function setStockAlertUrgency(alertArray) {
      * in relation to the difference between current quantity
      * and minimum quantity of the descriptor.
      */
-
     // percentages from minQuantity
     const infoValue = 0;
     const warningValue = -100;
@@ -320,7 +315,7 @@ function setStockAlertUrgency(alertArray) {
         }
 
         const isBetweenInfoAndWarningValue =
-            changeFromMinQuantity < infoValue ||
+            changeFromMinQuantity < infoValue &&
             changeFromMinQuantity > warningValue;
 
         if (isBetweenInfoAndWarningValue) {
@@ -341,7 +336,6 @@ function addIsNewAlertAttribute(alertArray) {
         // return if no alerts to compare
         return;
     }
-
     /**
      * Makes sure old alerts do not show as new
      */
@@ -398,7 +392,6 @@ function addIsNewAlertAttribute(alertArray) {
                     continue;
                 }
             }
-
             // alert already exists
             alertIsNotDuplicate = false;
             break;
@@ -415,7 +408,6 @@ function addIsNewAlertAttribute(alertArray) {
             alertArray[alerts].isNewAlert = false;
             continue;
         }
-
         // alert is not made old if it is still new
     }
 }
@@ -429,10 +421,12 @@ function addAlertTextContent(alertArray) {
         switch (alertType) {
             case "stock":
                 const descriptorName = alert.descriptor.name;
+
                 const descriptorQuantity =
                     " (" + alert.descriptor.quantity + ")";
 
                 const stockUrgencyText = getStockAlertUrgencyText(urgency);
+
                 const stockAlertTextContent = descriptorName.concat(
                     "",
                     stockUrgencyText,
@@ -447,6 +441,7 @@ function addAlertTextContent(alertArray) {
                     alert.loanAgreement.loanable.descriptor.name +
                     " " +
                     alert.loanAgreement.loanable.unitNumber;
+
                 const borrowerNameString = alert.loanAgreement.borrower;
                 const borrowString = "loaned to";
 
@@ -531,6 +526,7 @@ function getLoanAlertTimeText(loanAlert) {
 
     if (returnDateIsAfterToday) {
         const startString = "in";
+
         const daysUntilReturnDate = Math.ceil(
             (agreedReturnTime - currentDayEndTime) / day,
         );
@@ -657,6 +653,7 @@ function createAlert(alert, alertNumber) {
 
     let classString = "alert-box";
     const stockString = "stock";
+
     const loanString = "loan";
     const inactivityString = "inactivity";
 
@@ -784,9 +781,7 @@ function createIcon(alertType, urgencyValue) {
                 "Could not determine urgency of alert when building",
             );
     }
-
     newIconElement.setAttribute("class", classString);
     newIconElement.appendChild(newImageElement);
-
     return newIconElement;
 }
