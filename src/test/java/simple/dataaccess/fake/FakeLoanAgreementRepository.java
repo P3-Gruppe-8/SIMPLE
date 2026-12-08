@@ -31,6 +31,7 @@ public class FakeLoanAgreementRepository implements LoanAgreementRepository {
     }
 
     // also used by FakeLoanAlertDAO. Includes returned loans.
+    @Override
     public Optional<LoanAgreement> findById(int loanAgreementId) {
         for (LoanAgreement loan : loanAgreements) {
             if (loan.id() == loanAgreementId) {

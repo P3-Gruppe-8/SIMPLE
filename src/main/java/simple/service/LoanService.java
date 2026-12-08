@@ -38,19 +38,23 @@ public class LoanService {
         int itStaffId = itStaffService.requireId(itStaffUsername, officeId);
 
         LoanAgreementLogEntry loanAgreement = loanAgreementRepository.softDelete(Barcodes.normalize(barcode));
+        Optional<Loanable> optionalLoanable = loanableService.getLoanable(barcode);
 
-        // Create log entry for deleting a loan agreement
+        // Create log entry for deleting a loan agreement.
+        // info keeps the due date, so the log can show whether it came back late.
         LogEntry entry = new LogEntry(LogEntryType.LOAN_RETURNED, officeId)
                 .itStaff(itStaffId)
                 .loan(loanAgreement.id())
                 .loanable(loanAgreement.loanableId())
-                .borrower(loanAgreement.borrower());
+                .borrower(loanAgreement.borrower())
+                .info(loanAgreement.agreedReturnDate().toString());
+        if (optionalLoanable.isPresent()) {
+            entry.descriptor(optionalLoanable.get().descriptor().id());
+        }
 
         logEntryDAO.insert(entry);
 
         // Check quantity and clear stock alert if quantity is above threshold
-        Optional<Loanable> optionalLoanable = loanableService.getLoanable(barcode);
-
         if (!optionalLoanable.isEmpty()) {
 
             int loanableId = optionalLoanable.get().id();
@@ -72,12 +76,15 @@ public class LoanService {
         LoanAgreementLogEntry loanAgreement = loanAgreementRepository.create(
                 loanAgreementRegistration, loanable.get().id(), lenderId);
 
-        // Create log entry for making a loan agreement
+        // Create log entry for making a loan agreement.
+        // info keeps the due date, since extending the loan changes it on the loan.
         LogEntry entry = new LogEntry(LogEntryType.LOAN_CREATED, officeId)
                 .itStaff(itStaffId)
                 .loan(loanAgreement.id())
+                .descriptor(loanable.get().descriptor().id())
                 .loanable(loanAgreement.loanableId())
-                .borrower(loanAgreement.borrower());
+                .borrower(loanAgreement.borrower())
+                .info(loanAgreement.agreedReturnDate().toString());
 
         logEntryDAO.insert(entry);
 
@@ -100,14 +107,20 @@ public class LoanService {
         if (newDate.isAfter(OffsetDateTime.now())) {
 
             loanAgreementRepository.changeReturnDate(newDate, loanAgreementId);
+            LoanAgreement loanAgreement =
+                    loanAgreementRepository.findById(loanAgreementId).orElseThrow();
+            Loanable loanable = loanAgreement.loanable();
 
             // Create log entry for extending a loan agreement
             logEntryDAO.insert(new LogEntry(LogEntryType.LOAN_EXTENDED, officeId)
                     .loan(loanAgreementId)
                     .itStaff(itStaffId)
+                    .descriptor(loanable.descriptor().id())
+                    .loanable(loanable.id())
+                    .borrower(loanAgreement.borrower())
                     .info(newDate.toString()));
 
-            alertService.clearLoanAlertIfNeeded(loanAgreementId, officeId);
+            alertService.clearLoanAlertIfNeeded(loanAgreement, officeId);
         } else return false;
 
         return true;

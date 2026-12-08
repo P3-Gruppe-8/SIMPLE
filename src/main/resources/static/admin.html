@@ -43,6 +43,9 @@
                 <button type="button" class="admin-tab" data-tab="staffTab">
                     Staff
                 </button>
+                <button type="button" class="admin-tab" data-tab="logTab">
+                    Log
+                </button>
             </aside>
             <section class="admin-content" id="inventoryTab">
                 <h2>Inventory overview</h2>
@@ -196,6 +199,48 @@
                         </div>
                     </form>
                 </dialog>
+            </section>
+            <section class="admin-content invisible" id="logTab">
+                <h2>Log</h2>
+                <div class="log-filters">
+                    <div class="form-field log-filter">
+                        <label for="logOfficeFilter">Office</label>
+                        <select id="logOfficeFilter"></select>
+                    </div>
+                    <div class="form-field log-filter">
+                        <label for="logEventFilter">Event</label>
+                        <select id="logEventFilter">
+                            <option value="">All events</option>
+                        </select>
+                    </div>
+                    <div class="form-field log-filter">
+                        <label for="logStaffFilter">Staff</label>
+                        <select id="logStaffFilter">
+                            <option value="">All staff</option>
+                        </select>
+                    </div>
+                </div>
+                <table class="admin-table log-table">
+                    <thead>
+                        <tr>
+                            <th>Time</th>
+                            <th>Event</th>
+                            <th>Staff</th>
+                            <th>Details</th>
+                        </tr>
+                    </thead>
+                    <tbody id="logList"></tbody>
+                </table>
+                <p id="logListEmpty" class="invisible"></p>
+                <div class="log-pager">
+                    <button type="button" class="raised" id="logPreviousPage">
+                        Previous
+                    </button>
+                    <span id="logPageNumber"></span>
+                    <button type="button" class="raised" id="logNextPage">
+                        Next
+                    </button>
+                </div>
             </section>
         </main>
         <!-- asks before deleting, see askToConfirm in admin.js -->
