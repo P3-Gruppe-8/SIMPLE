@@ -2,12 +2,12 @@ package simple.service;
 
 import java.util.ArrayList;
 import java.util.Optional;
-import simple.dataaccess.jdbc.JdbcLogEntryDAO;
 import simple.domain.alert.AlertOverview;
 import simple.domain.alert.LoanAlert;
 import simple.domain.alert.LoanAlertLogEntry;
 import simple.domain.alert.StockAlert;
 import simple.domain.dao.LoanAlertDAO;
+import simple.domain.dao.LogEntryDAO;
 import simple.domain.dao.StockAlertDAO;
 import simple.domain.itemmanagement.Descriptor;
 import simple.domain.logging.LogEntry;
@@ -16,10 +16,12 @@ import simple.domain.logging.LogEntryType;
 public class AlertService {
     private final StockAlertDAO stockAlertDAO;
     private final LoanAlertDAO loanAlertDAO;
+    private final LogEntryDAO logEntryDAO;
 
-    public AlertService(StockAlertDAO stockAlertDAO, LoanAlertDAO loanAlertDAO) {
+    public AlertService(StockAlertDAO stockAlertDAO, LoanAlertDAO loanAlertDAO, LogEntryDAO logEntryDAO) {
         this.stockAlertDAO = stockAlertDAO;
         this.loanAlertDAO = loanAlertDAO;
+        this.logEntryDAO = logEntryDAO;
     }
 
     public void raiseLoanAlertsIfNeeded(int officeId) {
@@ -28,7 +30,7 @@ public class AlertService {
 
         // Create log entries for raised loan alerts
         for (LoanAlert l : loanAlerts) {
-            JdbcLogEntryDAO.insert(new LogEntry(LogEntryType.RAISED_LOAN_ALERT, officeId)
+            logEntryDAO.insert(new LogEntry(LogEntryType.RAISED_LOAN_ALERT, officeId)
                     .loan(l.loanAgreement().id())
                     .loanAlert(l.id()));
         }
@@ -41,7 +43,7 @@ public class AlertService {
             return;
         }
 
-        JdbcLogEntryDAO.insert(new LogEntry(LogEntryType.CLEARED_LOAN_ALERT, officeId)
+        logEntryDAO.insert(new LogEntry(LogEntryType.CLEARED_LOAN_ALERT, officeId)
                 .loan(loanAlert.get().loanAgreementId())
                 .loanAlert(loanAlert.get().id()));
     }
@@ -55,7 +57,7 @@ public class AlertService {
         }
 
         // Create log entry for raised comsoumeable stock alert
-        JdbcLogEntryDAO.insert(new LogEntry(LogEntryType.RAISED_STOCK_ALERT, descriptor.officeId())
+        logEntryDAO.insert(new LogEntry(LogEntryType.RAISED_STOCK_ALERT, descriptor.officeId())
                 .descriptor(stockAlert.get().descriptor().id())
                 .stockAlert(stockAlert.get().id()));
     }
@@ -69,7 +71,7 @@ public class AlertService {
         }
 
         // Create log entry for cleared comsoumeable stock alert
-        JdbcLogEntryDAO.insert(new LogEntry(LogEntryType.CLEARED_STOCK_ALERT, descriptor.officeId())
+        logEntryDAO.insert(new LogEntry(LogEntryType.CLEARED_STOCK_ALERT, descriptor.officeId())
                 .descriptor(stockAlert.get().descriptor().id())
                 .stockAlert(stockAlert.get().id()));
     }
@@ -82,7 +84,7 @@ public class AlertService {
         }
 
         // Create log entry for raised loanable stock alert
-        JdbcLogEntryDAO.insert(new LogEntry(LogEntryType.RAISED_STOCK_ALERT, officeId)
+        logEntryDAO.insert(new LogEntry(LogEntryType.RAISED_STOCK_ALERT, officeId)
                 .descriptor(stockAlert.get().descriptor().id())
                 .stockAlert(stockAlert.get().id()));
     }
@@ -95,7 +97,7 @@ public class AlertService {
         }
 
         // Create log entry for cleared loanable stock alert
-        JdbcLogEntryDAO.insert(new LogEntry(LogEntryType.CLEARED_STOCK_ALERT, officeId)
+        logEntryDAO.insert(new LogEntry(LogEntryType.CLEARED_STOCK_ALERT, officeId)
                 .descriptor(stockAlert.get().descriptor().id())
                 .stockAlert(stockAlert.get().id()));
     }
