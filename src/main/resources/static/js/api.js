@@ -60,9 +60,9 @@ export async function deleteBarcode(descriptorId, barcode) {
     return await send(
         "DELETE",
         "descriptors/id/" +
-        descriptorId +
-        "/barcodes/" +
-        encodeURIComponent(barcode),
+            descriptorId +
+            "/barcodes/" +
+            encodeURIComponent(barcode),
     );
 }
 
