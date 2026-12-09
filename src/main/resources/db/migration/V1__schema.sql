@@ -30,16 +30,6 @@ CREATE UNIQUE INDEX unique_active_username
 ON it_staffs (username)
 WHERE it_staff_deleted IS NULL;
 
--- Stores administrator credentials.
-CREATE TABLE admins (
-  admin_id SERIAL PRIMARY KEY,
-  -- Argon2id hash generated and verified in Java.
-  password_hash TEXT NOT NULL,
-  -- Soft delete, null if not deleted
-  admin_deleted TIMESTAMPTZ,
-  it_staff_id INTEGER UNIQUE NOT NULL REFERENCES it_staffs (it_staff_id) ON DELETE CASCADE
-);
-
 CREATE TABLE descriptors (
   descriptor_id SERIAL PRIMARY KEY,
   descriptor_name VARCHAR(50) NOT NULL,
@@ -135,7 +125,7 @@ CREATE TABLE stock_alerts (
   min_quantity INTEGER NOT NULL CHECK (min_quantity >= 0),
   -- Soft delete, null if not deleted
   stock_alert_deleted TIMESTAMPTZ,
-  descriptor_id INTEGER NOT NULL REFERENCES descriptors (descriptor_id) ON DELETE CASCADE
+  descriptor_id INTEGER UNIQUE NOT NULL REFERENCES descriptors (descriptor_id) ON DELETE CASCADE
 );
 
 -- Represents alerts associated with loan agreements.
@@ -146,24 +136,7 @@ CREATE TABLE loan_alerts (
   muted BOOLEAN NOT NULL,
   -- Soft delete, null if not deleted
   loan_alert_deleted TIMESTAMPTZ,
-  loan_id INTEGER NOT NULL REFERENCES loan_agreements (loan_id) ON DELETE CASCADE
-);
-
--- Monitors inactivity for an office based on the number of matching log entry types
--- within a configured time interval.
-CREATE TABLE inactivity_alerts (
-  inactivity_alert_id SERIAL PRIMARY KEY,
-  alert_name VARCHAR(50) NOT NULL,
-  log_types VARCHAR(500) NOT NULL,
-  urgency VARCHAR(10) NOT NULL CONSTRAINT valid_urgency CHECK (urgency in ('INFO', 'WARNING', 'CRITICAL')),
-  raised TIMESTAMPTZ,
-  muted BOOLEAN NOT NULL,
-  -- Minimum number of matching log entries within the interval.
-  threshold_transactions INTEGER NOT NULL CHECK (threshold_transactions >= 0),
-  threshold_interval INTEGER NOT NULL CHECK (threshold_interval > 0),
-  -- Soft delete, null if not deleted
-  inactivity_alert_deleted TIMESTAMPTZ,
-  office_id INTEGER NOT NULL REFERENCES offices (office_id) ON DELETE CASCADE
+  loan_id INTEGER UNIQUE NOT NULL REFERENCES loan_agreements (loan_id) ON DELETE CASCADE
 );
 
 -- Records system events for auditing and activity tracking.
@@ -181,7 +154,6 @@ CREATE TABLE log_entries (
   loan_id INTEGER REFERENCES loan_agreements (loan_id) ON DELETE CASCADE,
   stock_alert_id INTEGER REFERENCES stock_alerts (stock_alert_id) ON DELETE CASCADE,
   loan_alert_id INTEGER REFERENCES loan_alerts (loan_alert_id) ON DELETE CASCADE,
-  inactivity_alert_id INTEGER REFERENCES inactivity_alerts (inactivity_alert_id) ON DELETE CASCADE,
   borrower VARCHAR(50) CONSTRAINT lowercase_log_borrower CHECK (borrower = lower(borrower)),
   info VARCHAR(500)
 );
