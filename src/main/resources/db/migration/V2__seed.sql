@@ -125,7 +125,7 @@ BEGIN
     VALUES
         ('Loan laptop', TRUE, NULL,
          '14-inch laptop with charger',
-         'Serial number:', aalborg_id)
+         'Serial number;Brand', aalborg_id)
     RETURNING descriptor_id INTO laptop_id;
 
     -- The same product is independently tracked
