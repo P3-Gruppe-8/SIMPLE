@@ -15,7 +15,7 @@ public class StockAlertMap {
         return new StockAlert(
                 result.getInt("stock_alert_id"),
                 Urgency.valueOf(result.getString("urgency")),
-                result.getObject("raised", OffsetDateTime.class) != null,
+                result.getObject("raised", OffsetDateTime.class),
                 result.getBoolean("muted"),
                 result.getInt("min_quantity"),
                 descriptor);

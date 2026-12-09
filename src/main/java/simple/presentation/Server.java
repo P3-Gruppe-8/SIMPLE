@@ -1,6 +1,9 @@
 package simple.presentation;
 
-import static io.javalin.apibuilder.ApiBuilder.*;
+import static io.javalin.apibuilder.ApiBuilder.delete;
+import static io.javalin.apibuilder.ApiBuilder.get;
+import static io.javalin.apibuilder.ApiBuilder.path;
+import static io.javalin.apibuilder.ApiBuilder.post;
 
 import io.javalin.Javalin;
 import io.javalin.http.HttpStatus;
@@ -24,6 +27,7 @@ public class Server {
             LoanableController loanableController,
             LoanController loanController,
             ITStaffController itStaffController,
+            AlertController alertController,
             OfficeController officeController,
             LogController logController) {
 
@@ -91,6 +95,9 @@ public class Server {
                 });
                 path("/offices", () -> {
                     get(officeController::getAll);
+                });
+                path("/alerts", () -> {
+                    get(alertController::getAllActiveAlerts);
                 });
                 path("/log-entries", () -> {
                     get(logController::getPage);

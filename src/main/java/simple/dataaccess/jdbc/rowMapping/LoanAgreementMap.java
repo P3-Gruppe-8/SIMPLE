@@ -12,7 +12,8 @@ public class LoanAgreementMap {
     public static LoanAgreement mapRow(ResultSet result) throws SQLException {
 
         Loanable loanable = LoanableMap.mapRow(result);
-        // lender.officeId() is the descriptor's office_id, since descriptors.* comes first in the joins
+        // lender.officeId() is the descriptor's office_id, since descriptors.* comes
+        // first in the joins
         ITStaff lender = ITStaffMap.mapRow(result);
 
         return new LoanAgreement(

@@ -35,7 +35,11 @@ document.getElementById("backButton").addEventListener("click", previousView);
 document.getElementById("logoutButton").addEventListener("click", logOut);
 document
     .getElementById("alertButton")
-    .addEventListener("click", () => showAlertView("alertView"));
+    .addEventListener("click", () => showAlertView("alertView", false));
+document.getElementById("refreshAlertsButton").addEventListener("click", () => {
+    showAlertView("alertView", true);
+    showToast("Alerts have been refreshed", false);
+});
 document.getElementById("debugButton").addEventListener("click", showDebugView);
 
 // tapping the logo reveals the hidden debug button for 2 seconds
@@ -125,9 +129,10 @@ export function showView(id) {
 
 export function previousView() {
     if (viewHistory.at(-1) === "alertView") {
+        hideById("alertHeader");
+        hideById("refreshAlertsButton");
         showById("alertButton");
         showById("modeSwitch");
-        hideById("alertHeader");
         showById("navbar");
     }
     if (viewHistory.at(-1) === "debugView") {
@@ -139,6 +144,10 @@ export function previousView() {
     viewHistory.pop(); // the view we are leaving
     let previousViewId = viewHistory.pop(); // showView pushes it back on
     showView(previousViewId);
+}
+
+export function popViewHistory() {
+    viewHistory.pop();
 }
 
 // the debug view lives outside the modes, so the current mode is hidden while it is open

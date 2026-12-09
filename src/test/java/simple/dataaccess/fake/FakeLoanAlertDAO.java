@@ -10,8 +10,9 @@ import simple.domain.alert.Urgency;
 import simple.domain.transactionmanagement.LoanAgreement;
 
 public class FakeLoanAlertDAO implements LoanAlertDAO {
-    // A row holds the loan's ID, like the table, so the alert always sees the current return date
-    private record Row(int id, int loanAgreementId, boolean raised) {}
+    // A row holds the loan's ID, like the table, so the alert always sees the
+    // current return date
+    private record Row(int id, int loanAgreementId, OffsetDateTime raised) {}
 
     private final FakeLoanAgreementRepository loanAgreements;
     private final ArrayList<Row> rows = new ArrayList<>();
@@ -22,7 +23,7 @@ public class FakeLoanAlertDAO implements LoanAlertDAO {
     }
 
     // these are just used when setting up the tests
-    public void seedLoanAlert(LoanAgreement loanAgreement, boolean raised) {
+    public void seedLoanAlert(LoanAgreement loanAgreement, OffsetDateTime raised) {
         rows.add(new Row(nextId++, loanAgreement.id(), raised));
     }
 
@@ -31,8 +32,8 @@ public class FakeLoanAlertDAO implements LoanAlertDAO {
         ArrayList<LoanAlert> result = new ArrayList<>();
         for (Row row : rows) {
             LoanAgreement loan = findLoan(row);
-            if (row.raised() && isInOffice(loan, officeId) && isOverdue(loan)) {
-                result.add(new LoanAlert(row.id(), Urgency.WARNING, true, false, loan));
+            if ((row.raised() != null) && isInOffice(loan, officeId) && isOverdue(loan)) {
+                result.add(new LoanAlert(row.id(), Urgency.WARNING, row.raised(), false, loan));
             }
         }
         return result;
@@ -44,9 +45,10 @@ public class FakeLoanAlertDAO implements LoanAlertDAO {
         for (int i = 0; i < rows.size(); i++) {
             Row row = rows.get(i);
             LoanAgreement loan = findLoan(row);
-            if (!row.raised() && isInOffice(loan, officeId) && isOverdue(loan)) {
-                rows.set(i, new Row(row.id(), row.loanAgreementId(), true));
-                raised.add(new LoanAlert(row.id(), Urgency.WARNING, true, false, loan));
+            if ((row.raised() == null) && isInOffice(loan, officeId) && isOverdue(loan)) {
+                Row raisedRow = new Row(row.id(), row.loanAgreementId(), OffsetDateTime.now());
+                rows.set(i, raisedRow);
+                raised.add(new LoanAlert(row.id(), Urgency.WARNING, raisedRow.raised(), false, loan));
             }
         }
         return raised;
@@ -56,8 +58,8 @@ public class FakeLoanAlertDAO implements LoanAlertDAO {
     public Optional<LoanAlertLogEntry> clearAlertIfNeeded(int loanAgreementId) {
         for (int i = 0; i < rows.size(); i++) {
             Row row = rows.get(i);
-            if (row.loanAgreementId() == loanAgreementId && row.raised() && !isOverdue(findLoan(row))) {
-                rows.set(i, new Row(row.id(), row.loanAgreementId(), false));
+            if (row.loanAgreementId() == loanAgreementId && (row.raised() != null) && !isOverdue(findLoan(row))) {
+                rows.set(i, new Row(row.id(), row.loanAgreementId(), null));
                 return Optional.of(new LoanAlertLogEntry(row.id(), Urgency.WARNING, false, false, loanAgreementId));
             }
         }

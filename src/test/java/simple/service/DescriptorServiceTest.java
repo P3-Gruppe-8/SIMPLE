@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -45,7 +46,7 @@ class DescriptorServiceTest {
         stockAlerts = new FakeStockAlertDAO(descriptors, loanables);
         FakeLogEntryDAO log = new FakeLogEntryDAO();
 
-        AlertService alertService = new AlertService(stockAlerts, new FakeLoanAlertDAO(loans), log);
+        AlertService alertService = new AlertService(stockAlerts, new FakeLoanAlertDAO(loans), log, loanables);
         descriptorService = new DescriptorService(descriptors, alertService, new ITStaffService(itStaff, log), log);
 
         itStaff.seedITStaff(STAFF_USERNAME, OFFICE_ID);
@@ -75,7 +76,7 @@ class DescriptorServiceTest {
         int startQuantity = 3;
         int minQuantity = 3;
         Descriptor ink = descriptors.seedConsumable(INK_NAME, startQuantity, INK_BARCODE, OFFICE_ID);
-        stockAlerts.seedStockAlert(ink, minQuantity, false);
+        stockAlerts.seedStockAlert(ink, minQuantity, null);
 
         // ACT: Write off one cartridge.
         descriptorService.writeOff(INK_BARCODE, OFFICE_ID, 1);
@@ -93,7 +94,7 @@ class DescriptorServiceTest {
         int startQuantity = 1;
         int minQuantity = 3;
         Descriptor ink = descriptors.seedConsumable(INK_NAME, startQuantity, INK_BARCODE, OFFICE_ID);
-        stockAlerts.seedStockAlert(ink, minQuantity, true);
+        stockAlerts.seedStockAlert(ink, minQuantity, OffsetDateTime.now());
 
         // ACT: Restock five cartridges.
         descriptorService.restock(INK_BARCODE, OFFICE_ID, 5);

@@ -3,6 +3,7 @@ package simple.service;
 import java.util.ArrayList;
 import java.util.Optional;
 import simple.dataaccess.dao.LoanAlertDAO;
+import simple.dataaccess.dao.LoanableDAO;
 import simple.dataaccess.dao.LogEntryDAO;
 import simple.dataaccess.dao.StockAlertDAO;
 import simple.domain.alert.AlertOverview;
@@ -18,11 +19,14 @@ public class AlertService {
     private final StockAlertDAO stockAlertDAO;
     private final LoanAlertDAO loanAlertDAO;
     private final LogEntryDAO logEntryDAO;
+    private final LoanableDAO loanableDAO;
 
-    public AlertService(StockAlertDAO stockAlertDAO, LoanAlertDAO loanAlertDAO, LogEntryDAO logEntryDAO) {
+    public AlertService(
+            StockAlertDAO stockAlertDAO, LoanAlertDAO loanAlertDAO, LogEntryDAO logEntryDAO, LoanableDAO loanableDAO) {
         this.stockAlertDAO = stockAlertDAO;
         this.loanAlertDAO = loanAlertDAO;
         this.logEntryDAO = logEntryDAO;
+        this.loanableDAO = loanableDAO;
     }
 
     public void raiseLoanAlertsIfNeeded(int officeId) {
@@ -114,10 +118,23 @@ public class AlertService {
     }
 
     public AlertOverview getActiveByOfficeId(int officeId) {
-        ArrayList<StockAlert> stockAlerts = stockAlertDAO.getAllActive(officeId);
+        ArrayList<StockAlert> stockAlerts = new ArrayList<>();
+        for (StockAlert stockAlert : stockAlertDAO.getAllActive(officeId)) {
+            stockAlerts.add(withQuantityOnShelf(stockAlert, officeId));
+        }
         raiseLoanAlertsIfNeeded(officeId);
         ArrayList<LoanAlert> loanAlerts = loanAlertDAO.getActiveAlerts(officeId);
         return new AlertOverview(stockAlerts, loanAlerts);
+    }
+
+    // Loanable descriptors have no saved quantity, so use the number of units on the shelf
+    private StockAlert withQuantityOnShelf(StockAlert stockAlert, int officeId) {
+        Descriptor descriptor = stockAlert.descriptor();
+        if (!descriptor.isLoanable()) {
+            return stockAlert;
+        }
+        int quantity = loanableDAO.findQuantityByDescriptor(descriptor.id(), officeId);
+        return stockAlert.withDescriptor(descriptor.withQuantity(quantity));
     }
 
     private void requireConsumable(Descriptor descriptor) {

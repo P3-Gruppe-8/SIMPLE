@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -50,7 +51,7 @@ class LoanableServiceTest {
         stockAlerts = new FakeStockAlertDAO(descriptors, loanables);
         FakeLogEntryDAO log = new FakeLogEntryDAO();
 
-        AlertService alertService = new AlertService(stockAlerts, new FakeLoanAlertDAO(loans), log);
+        AlertService alertService = new AlertService(stockAlerts, new FakeLoanAlertDAO(loans), log, loanables);
         loanableService = new LoanableService(loanables, alertService, new ITStaffService(itStaff, log), log);
 
         itStaff.seedITStaff(STAFF_USERNAME, OFFICE_ID);
@@ -99,7 +100,7 @@ class LoanableServiceTest {
 
         // ARRANGE: No units exist, the minimum is one, so the alert is raised.
         int minQuantity = 1;
-        stockAlerts.seedStockAlert(laptop, minQuantity, true);
+        stockAlerts.seedStockAlert(laptop, minQuantity, OffsetDateTime.now());
         LoanableRegistration registration = new LoanableRegistration(NEW_UNIT_BARCODE, null, laptop.id());
 
         // ACT: Register a new unit.
@@ -117,7 +118,7 @@ class LoanableServiceTest {
         // ARRANGE: One unit exists, and the minimum is one.
         int minQuantity = 1;
         Loanable unit = loanables.seedLoanable(FIRST_UNIT_BARCODE, 1, laptop);
-        stockAlerts.seedStockAlert(laptop, minQuantity, false);
+        stockAlerts.seedStockAlert(laptop, minQuantity, null);
 
         // ACT: Delete the unit.
         loanableService.softDelete(unit.id(), OFFICE_ID, STAFF_USERNAME);

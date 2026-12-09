@@ -48,15 +48,16 @@ class AlertServiceTest {
         loans = new FakeLoanAgreementRepository(loanTable, loanables, itStaff);
         loanAlerts = new FakeLoanAlertDAO(loans);
 
-        alertService =
-                new AlertService(new FakeStockAlertDAO(descriptors, loanables), loanAlerts, new FakeLogEntryDAO());
+        alertService = new AlertService(
+                new FakeStockAlertDAO(descriptors, loanables), loanAlerts, new FakeLogEntryDAO(), loanables);
     }
 
     // Raising loan alerts for overdue loans when the alerts are fetched
     @Test
     void getActiveRaisesAlertsForOverdueLoans() {
 
-        // ARRANGE: A laptop was due back yesterday, and its loan alert is not raised yet.
+        // ARRANGE: A laptop was due back yesterday, and its loan alert is not raised
+        // yet.
         ITStaff lender = itStaff.seedITStaff(STAFF_USERNAME, OFFICE_ID);
         Descriptor laptop = descriptors.seedLoanableDescriptor(LAPTOP_NAME, OFFICE_ID);
         Loanable unit = loanables.seedLoanable(LAPTOP_BARCODE, 1, laptop);
@@ -65,7 +66,7 @@ class AlertServiceTest {
         LoanAgreementRegistration registration =
                 new LoanAgreementRegistration(loanTime, returnDate, BORROWER_USERNAME, null, LAPTOP_BARCODE);
         LoanAgreement loan = loans.seedLoanAgreement(registration, unit.id(), lender.id());
-        loanAlerts.seedLoanAlert(loan, false);
+        loanAlerts.seedLoanAlert(loan, null);
 
         // ACT: Fetch the active alerts for the office.
         AlertOverview overview = alertService.getActiveByOfficeId(OFFICE_ID);
