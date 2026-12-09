@@ -340,6 +340,10 @@ button.back {
     height: 100cqh;
 }
 
+.back span {
+    font-size: clamp(0.7rem, min(45cqh, 20cqw), 2rem);
+}
+
 button.alerts {
     --face: var(--yellow);
     --edge: var(--yellow-edge);
@@ -353,7 +357,7 @@ button.alerts {
 }
 
 .alerts .button-label {
-    font-size: clamp(1rem, 80cqh, 3rem);
+    font-size: clamp(0.7rem, min(80cqh, 8cqw), 3rem);
 }
 
 .alerts .button-icon {
@@ -390,7 +394,7 @@ button.refresh {
 }
 
 .refresh .button-label {
-    font-size: clamp(1rem, 80cqh, 3rem);
+    font-size: clamp(0.7rem, min(80cqh, 8cqw), 3rem);
 }
 
 .refresh .button-icon {
