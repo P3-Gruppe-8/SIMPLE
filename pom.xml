@@ -163,4 +163,13 @@
       </plugin>
     </plugins>
   </build>
+  <profiles>
+    <!-- ./mvnw -Ptests runs unit and integration tests without building the jar -->
+    <profile>
+      <id>tests</id>
+      <build>
+        <defaultGoal>test failsafe:integration-test failsafe:verify</defaultGoal>
+      </build>
+    </profile>
+  </profiles>
 </project>

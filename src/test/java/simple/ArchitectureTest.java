@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Test;
 
 class ArchitectureTest {
 
-    // Only production classes; test fakes and Main are not part of the layers
     private final JavaClasses classes = new ClassFileImporter()
             .withImportOption(new ImportOption.DoNotIncludeTests())
             .importPackages("simple");
