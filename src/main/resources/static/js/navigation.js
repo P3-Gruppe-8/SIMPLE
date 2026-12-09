@@ -22,7 +22,6 @@ modeOptions.forEach((button) => {
             modeSwitch.classList.remove("loan");
         }
 
-        console.log(button.dataset.mode);
         setMode(button.dataset.mode);
     });
 });

@@ -28,7 +28,6 @@ document.querySelectorAll(".filled-list").forEach(setUpFilledList);
 document.querySelectorAll(".date-picker").forEach(setUpDatePicker);
 
 addBarcodeListener((barcode) => {
-    console.log(`Got barcode ${barcode}`);
     // an open dialog has the user's attention; don't log in or write off behind it
     if (document.querySelector("dialog[open]")) {
         return;
