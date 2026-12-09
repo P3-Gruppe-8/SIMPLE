@@ -1,7 +1,11 @@
 // Mode switching and view history.
 import { checkStaff, writeOff } from "./api.js";
 import { endSession, isLoggedIn, startSession } from "./session.js";
-import { showAlertView } from "./alerts.js";
+import {
+    currentAlertsArray,
+    showAlertView,
+    updateNumberOfActiveAlertsLabel,
+} from "./alerts.js";
 import { showErrorToast, showToast } from "./toast.js";
 import { loadOffices } from "./debug.js";
 
@@ -134,6 +138,7 @@ export function previousView() {
         showById("alertButton");
         showById("modeSwitch");
         showById("navbar");
+        updateNumberOfActiveAlertsLabel(currentAlertsArray);
     }
     if (viewHistory.at(-1) === "debugView") {
         showById(currentMode);
