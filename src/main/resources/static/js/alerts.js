@@ -265,7 +265,6 @@ async function getActiveAlerts() {
     try {
         let JSONResponse = await getAlerts();
         rawAlertArray = JSON.parse(JSONResponse);
-        console.log(rawAlertArray);
     } catch (error) {
         console.log(error);
         return;
