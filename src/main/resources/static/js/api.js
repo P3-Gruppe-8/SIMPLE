@@ -117,6 +117,11 @@ export async function deleteStaff(id) {
     return await send("DELETE", "staff/id/" + id);
 }
 
+// office as { name, address }
+export async function createOffice(office) {
+    return await send("POST", "offices", office);
+}
+
 // the office's descriptors, as a list of { id, loanable, name, quantity }
 export async function getAllDescriptors() {
     return JSON.parse(await send("GET", "descriptors"));

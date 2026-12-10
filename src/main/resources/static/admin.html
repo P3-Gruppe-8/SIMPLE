@@ -43,6 +43,9 @@
                 <button type="button" class="admin-tab" data-tab="staffTab">
                     Staff
                 </button>
+                <button type="button" class="admin-tab" data-tab="officesTab">
+                    Offices
+                </button>
                 <button type="button" class="admin-tab" data-tab="logTab">
                     Log
                 </button>
@@ -195,6 +198,63 @@
                             </button>
                             <button type="submit" class="green raised">
                                 <span>Add</span>
+                            </button>
+                        </div>
+                    </form>
+                </dialog>
+            </section>
+            <section class="admin-content invisible" id="officesTab">
+                <h2>Offices</h2>
+                <button
+                    type="button"
+                    class="raised green admin-add"
+                    id="createOfficeButton"
+                >
+                    Create office
+                </button>
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                        </tr>
+                    </thead>
+                    <tbody id="officeList"></tbody>
+                </table>
+                <dialog id="officeDialog" class="msgbox">
+                    <form id="officeForm" method="dialog">
+                        <div class="dialog-body">
+                            <h2>Create office</h2>
+                            <div class="form-field">
+                                <label for="officeName">Name</label>
+                                <input
+                                    id="officeName"
+                                    name="name"
+                                    maxlength="50"
+                                    required
+                                />
+                            </div>
+                            <div class="form-field">
+                                <label for="officeAddress">Address</label>
+                                <textarea
+                                    id="officeAddress"
+                                    name="address"
+                                    maxlength="500"
+                                    rows="3"
+                                    required
+                                ></textarea>
+                            </div>
+                        </div>
+                        <div class="dialog-footer">
+                            <button
+                                type="button"
+                                commandfor="officeDialog"
+                                command="close"
+                                class="red raised"
+                            >
+                                <span>Cancel</span>
+                            </button>
+                            <button type="submit" class="green raised">
+                                <span>Create</span>
                             </button>
                         </div>
                     </form>

@@ -13,6 +13,11 @@ export function staffUsername(barcode) {
     return match[1];
 }
 
+// the default IT staff is only for setting up the system in the admin panel
+export function isDefaultStaff(username) {
+    return username.trim().toLowerCase() === "default";
+}
+
 export function isLoggedIn() {
     return loggedInAs !== null;
 }

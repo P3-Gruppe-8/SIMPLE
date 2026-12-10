@@ -1569,6 +1569,31 @@
                 </div>
             </form>
         </dialog>
+        <!-- asks for the tablet's office when none is set, see officeDialog.js -->
+        <dialog id="office-dialog" class="msgbox">
+            <form method="dialog">
+                <div class="dialog-body">
+                    <h2>Choose office</h2>
+                    <p>
+                        Which office is this tablet in? You can change it later
+                        in the debug menu.
+                    </p>
+                    <div class="form-field">
+                        <label for="office-choice">Office</label>
+                        <select id="office-choice" required>
+                            <option value="" disabled selected>
+                                Loading offices...
+                            </option>
+                        </select>
+                    </div>
+                </div>
+                <div class="dialog-footer">
+                    <button type="submit" class="green raised">
+                        <span>Choose</span>
+                    </button>
+                </div>
+            </form>
+        </dialog>
         <!-- the log in prompt, see staffIdDialog.js -->
         <dialog id="staff-id-dialog" class="msgbox">
             <form method="dialog">

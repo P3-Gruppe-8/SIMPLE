@@ -71,9 +71,10 @@ BEGIN
     -- Offices
     -- =========================================
 
-    INSERT INTO offices (office_address, office_name)
-    VALUES ('Test address 1, Aalborg', 'Aalborg')
-    RETURNING office_id INTO aalborg_id;
+    -- Aalborg is the default office from V1.
+    SELECT office_id INTO aalborg_id
+    FROM offices
+    WHERE office_name = 'Aalborg';
 
     INSERT INTO offices (office_address, office_name)
     VALUES ('Test address 2, Aarhus', 'Aarhus')

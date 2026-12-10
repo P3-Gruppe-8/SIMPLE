@@ -11,6 +11,6 @@ public class ITStaffMap {
                 result.getString("username"),
                 result.getString("first_name"),
                 result.getString("last_name"),
-                result.getInt("office_id"));
+                result.getObject("office_id", Integer.class));
     }
 }

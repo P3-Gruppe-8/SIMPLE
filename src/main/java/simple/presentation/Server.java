@@ -95,6 +95,7 @@ public class Server {
                 });
                 path("/offices", () -> {
                     get(officeController::getAll);
+                    post(officeController::create);
                 });
                 path("/alerts", () -> {
                     get(alertController::getAllActiveAlerts);
