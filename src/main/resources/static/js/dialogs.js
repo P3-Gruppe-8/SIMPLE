@@ -1,19 +1,24 @@
 // Submit handlers and behaviour for the menu dialogs.
 import {
     deregisterItemType,
+    getAllDescriptors,
+    getBarcodes,
     getItemDetails,
     registerItemType,
     restock,
     writeOff,
     newLoan,
     endLoan,
-    getAllDescriptors,
     getAllLoanables,
     getAllLoans,
 } from "./api.js";
 import { hide, show } from "./navigation.js";
 import { showErrorToast, showToast } from "./toast.js";
-import { getReceiptItems, showReceiptResults } from "./receipt.js";
+import {
+    getReceiptItems,
+    showReceiptResults,
+    showStockChange,
+} from "./receipt.js";
 import { setUpSearchableList } from "./searchableList.js";
 import { setUpFillableList } from "./fillableList.js";
 
@@ -29,6 +34,8 @@ export function setUpDialogs() {
     setUpRegisterNewLoanable();
     setUpExtendLoan();
     setUpDeleteLoanable();
+    setUpCountDialog();
+    setUpCountResultDialog();
 }
 
 function resetFormsOnClose() {
@@ -65,8 +72,11 @@ function setUpWriteOffDialog() {
         .getElementById("write-off-dialog-form")
         .addEventListener("submit", () => {
             const receipt = document.getElementById("write-off-receipt");
-            showReceiptResults("Write Off", getReceiptItems(receipt), (item) =>
-                writeOff(item.barcode, item.amount),
+            showReceiptResults(
+                "Write Off",
+                getReceiptItems(receipt),
+                (item) => writeOff(item.barcode, item.amount),
+                -1,
             );
         });
 }
@@ -76,8 +86,11 @@ function setUpRestockDialog() {
         .getElementById("restock-dialog-form")
         .addEventListener("submit", () => {
             const receipt = document.getElementById("restock-receipt");
-            showReceiptResults("Restock", getReceiptItems(receipt), (item) =>
-                restock(item.barcode, item.amount),
+            showReceiptResults(
+                "Restock",
+                getReceiptItems(receipt),
+                (item) => restock(item.barcode, item.amount),
+                1,
             );
         });
 }
@@ -205,10 +218,13 @@ function setUpNewLoanDialog() {
 
     form.addEventListener("submit", (e) => {
         const loanDetails = {
-            loanableBarcode: document.getElementById("create-loan-item-id").value,
+            loanableBarcode: document.getElementById("create-loan-item-id")
+                .value,
             borrower: document.getElementById("create-loan-end-user").value,
             note: document.getAnimations("create-loan-note").value,
-            agreedReturnDate: new Date(document.getElementById("create-loan-date").value).setUTCHours(25, 59, 59),
+            agreedReturnDate: new Date(
+                document.getElementById("create-loan-date").value,
+            ).setUTCHours(25, 59, 59),
         };
         newLoan(loanDetails)
             .then((text) => showToast(text))
@@ -217,14 +233,15 @@ function setUpNewLoanDialog() {
                 showErrorToast(error.message);
             });
     });
-
 }
 
 function setUpReturnLoanDialog() {
     const form = document.getElementById("return-loanable-dialog");
 
     form.addEventListener("submit", (e) => {
-        const barcode = document.getElementById("return-loanable-item-id").value;
+        const barcode = document.getElementById(
+            "return-loanable-item-id",
+        ).value;
         endLoan(barcode)
             .then((text) => showToast(text))
             .catch((error) => {
@@ -232,97 +249,137 @@ function setUpReturnLoanDialog() {
                 showErrorToast(error.message);
             });
     });
-
 }
 
 function setUpRegisterNewLoanable() {
     const form = document.getElementById("register-loanable-dialog");
 
     form.addEventListener("command", (event) => {
-    if (event.command === "show-modal") {
-        getAllDescriptors().then((descriptors) => {
-            const loanableDescriptors = descriptors.filter((descriptor) => descriptor.loanable);
-            setUpSearchableList(form.querySelector(".searchable-list"), loanableDescriptors);
+        if (event.command === "show-modal") {
+            getAllDescriptors().then((descriptors) => {
+                const loanableDescriptors = descriptors.filter(
+                    (descriptor) => descriptor.loanable,
+                );
+                setUpSearchableList(
+                    form.querySelector(".searchable-list"),
+                    loanableDescriptors,
+                );
 
-            form.querySelector(".next-button").addEventListener("click", () => {
-                const input = form.querySelector(".searchable-list li.selected");
-                const inputName = input.textContent;
+                form.querySelector(".next-button").addEventListener(
+                    "click",
+                    () => {
+                        const input = form.querySelector(
+                            ".searchable-list li.selected",
+                        );
+                        const inputName = input.textContent;
 
-                const selectedDescriptor = loanableDescriptors.filter((descriptor) => descriptor.name == inputName);
+                        const selectedDescriptor = loanableDescriptors.filter(
+                            (descriptor) => descriptor.name == inputName,
+                        );
 
-                setUpFillableList(form.querySelector(".fillable-list"), selectedDescriptor[0].infoTemplate);
+                        setUpFillableList(
+                            form.querySelector(".fillable-list"),
+                            selectedDescriptor[0].infoTemplate,
+                        );
 
-                form.addEventListener("submit", (e) => {
-                    const inputs = form.querySelectorAll(".fillable-fields input");
+                        form.addEventListener("submit", (e) => {
+                            const inputs = form.querySelectorAll(
+                                ".fillable-fields input",
+                            );
 
-                    const newLoanable = {
-                        barcode: document.getElementById("register-loanable-item-id").value,
-                        descriptor: selectedDescriptor,
-                        // Changing from seperate inputs to one string seperated by semicolon, semicolons in inputs replaced with colon
-                        infoTemplate: [...inputs].map((input) => input.value.replaceAll(";", ":").trim()).join(";"),
-                    }
-
-                })
-                
+                            const newLoanable = {
+                                barcode: document.getElementById(
+                                    "register-loanable-item-id",
+                                ).value,
+                                descriptor: selectedDescriptor,
+                                // Changing from seperate inputs to one string seperated by semicolon, semicolons in inputs replaced with colon
+                                infoTemplate: [...inputs]
+                                    .map((input) =>
+                                        input.value.replaceAll(";", ":").trim(),
+                                    )
+                                    .join(";"),
+                            };
+                        });
+                    },
+                );
             });
-        });
-        
-    }
+        }
     });
-
 }
 
 function setUpExtendLoan() {
     const form = document.getElementById("extend-loan-dialog");
 
     form.addEventListener("command", (event) => {
-    if (event.command === "show-modal") {
-        getAllLoanables().then((loanables) => {
-            getAllLoans().then((loans) => {
-                
-                // Filter for Loanables with active Loans
-                const activeLoanables = loanables.filter((loanable) =>
-                    loans.some((loan) => loan.barcode === loanable.barcode)
-                );
+        if (event.command === "show-modal") {
+            getAllLoanables().then((loanables) => {
+                getAllLoans().then((loans) => {
+                    // Filter for Loanables with active Loans
+                    const activeLoanables = loanables.filter((loanable) =>
+                        loans.some((loan) => loan.barcode === loanable.barcode),
+                    );
 
-                // If no active loans return
-                if (activeLoanables.length < 1) { return; };
-                
-                getAllDescriptors().then((descriptors) => {
-                    
-                    // Give names to loanables for display purposes 
-                    const nameById = Object.fromEntries(descriptors.map((d) => [d.id, d.name]));
-                    const loanablesWithNames = activeLoanables.map((loanable) => ({
-                        ...loanable,
-                        name: nameById[loanable.descriptorId] + " " + loanable.unitNumber,
-                    }));
+                    // If no active loans return
+                    if (activeLoanables.length < 1) {
+                        return;
+                    }
 
-                    setUpSearchableList(form.querySelector(".searchable-list"), loanablesWithNames);
+                    getAllDescriptors().then((descriptors) => {
+                        // Give names to loanables for display purposes
+                        const nameById = Object.fromEntries(
+                            descriptors.map((d) => [d.id, d.name]),
+                        );
+                        const loanablesWithNames = activeLoanables.map(
+                            (loanable) => ({
+                                ...loanable,
+                                name:
+                                    nameById[loanable.descriptorId] +
+                                    " " +
+                                    loanable.unitNumber,
+                            }),
+                        );
 
-                    form.querySelector(".next-button").addEventListener("click", () => {
-                        
-                        // Find selected Loan
-                        const inputId = form.querySelector(".searchable-list li.selected");
-                        const inputName = inputId.textContent;
-                        const selectedLoanable = loanablesWithNames.find((loanable) => loanable.name == inputName);
-                        const selectedLoan = loans.find((loans) => loans.barcode === selectedLoanable?.barcode);
+                        setUpSearchableList(
+                            form.querySelector(".searchable-list"),
+                            loanablesWithNames,
+                        );
 
-                        // Select input for date
-                        const dateInput = form.querySelector(".date-input");
+                        form.querySelector(".next-button").addEventListener(
+                            "click",
+                            () => {
+                                // Find selected Loan
+                                const inputId = form.querySelector(
+                                    ".searchable-list li.selected",
+                                );
+                                const inputName = inputId.textContent;
+                                const selectedLoanable =
+                                    loanablesWithNames.find(
+                                        (loanable) =>
+                                            loanable.name == inputName,
+                                    );
+                                const selectedLoan = loans.find(
+                                    (loans) =>
+                                        loans.barcode ===
+                                        selectedLoanable?.barcode,
+                                );
 
-                        // Set date picker date to agreed return date of selected loan, slice to fit date format
-                        dateInput.value = selectedLoan.agreedReturnDate.slice(0, 10);
-            
-                        form.addEventListener("submit", (e) => {
-                            console.log(selectedLoan);
-    
-                        });
+                                // Select input for date
+                                const dateInput =
+                                    form.querySelector(".date-input");
+
+                                // Set date picker date to agreed return date of selected loan, slice to fit date format
+                                dateInput.value =
+                                    selectedLoan.agreedReturnDate.slice(0, 10);
+
+                                form.addEventListener("submit", (e) => {
+                                    console.log(selectedLoan);
+                                });
+                            },
+                        );
                     });
                 });
-            })
-        });
-        
-    }
+            });
+        }
     });
 }
 
@@ -330,47 +387,243 @@ function setUpDeleteLoanable() {
     const form = document.getElementById("delete-loanable-dialog");
 
     form.addEventListener("command", (event) => {
-    if (event.command === "show-modal") {
+        if (event.command === "show-modal") {
+            getAllLoanables().then((loanables) => {
+                getAllLoans().then((loans) => {
+                    // Filter for Loanables without active Loans
+                    const nonActiveLoanables = loanables.filter(
+                        (loanable) =>
+                            !loans.some(
+                                (loan) => loan.barcode === loanable.barcode,
+                            ),
+                    );
 
-        
-        
-        getAllLoanables().then((loanables) => {
-            getAllLoans().then((loans) => {
-                
-                // Filter for Loanables without active Loans
-                const nonActiveLoanables = loanables.filter((loanable) =>
-                    !loans.some((loan) => loan.barcode === loanable.barcode)
-                );
+                    // If no non-active loans return
+                    if (nonActiveLoanables.length < 1) {
+                        return;
+                    }
 
-                // If no non-active loans return
-                if (nonActiveLoanables.length < 1) { return; };
-                
-                getAllDescriptors().then((descriptors) => {
-                    
-                    // Give names to loanables for display purposes 
-                    const nameById = Object.fromEntries(descriptors.map((d) => [d.id, d.name]));
-                    const loanablesWithNames = nonActiveLoanables.map((loanable) => ({
-                        ...loanable,
-                        name: nameById[loanable.descriptorId] + " " + loanable.unitNumber,
-                    }));
+                    getAllDescriptors().then((descriptors) => {
+                        // Give names to loanables for display purposes
+                        const nameById = Object.fromEntries(
+                            descriptors.map((d) => [d.id, d.name]),
+                        );
+                        const loanablesWithNames = nonActiveLoanables.map(
+                            (loanable) => ({
+                                ...loanable,
+                                name:
+                                    nameById[loanable.descriptorId] +
+                                    " " +
+                                    loanable.unitNumber,
+                            }),
+                        );
 
-                    setUpSearchableList(form.querySelector(".searchable-list"), loanablesWithNames);
+                        setUpSearchableList(
+                            form.querySelector(".searchable-list"),
+                            loanablesWithNames,
+                        );
 
-                    const inputSearch = form.querySelector("input-list-search li.selected");
-                    const inputScan = document.getElementById("delete-loanable-item-id");
+                        const inputSearch = form.querySelector(
+                            "input-list-search li.selected",
+                        );
+                        const inputScan = document.getElementById(
+                            "delete-loanable-item-id",
+                        );
 
-                    if (inputScan.value === "") {return;};
+                        if (inputScan.value === "") {
+                            return;
+                        }
 
-                    console.log("searchinout", inputSearch, "scannput", inputScan);
+                        console.log(
+                            "searchinout",
+                            inputSearch,
+                            "scannput",
+                            inputScan,
+                        );
 
-                    form.addEventListener("submit", (e) => {
-                        console.log("searchinout", inputSearch, "scannput", inputScan.value);
+                        form.addEventListener("submit", (e) => {
+                            console.log(
+                                "searchinout",
+                                inputSearch,
+                                "scannput",
+                                inputScan.value,
+                            );
+                        });
                     });
-                   
                 });
-            })
-        });
-        
-    }
+            });
+        }
     });
+}
+// lists every consumable item type with how many were scanned of how many are in stock
+function setUpCountDialog() {
+    const dialog = document.getElementById("count-dialog");
+    const receipt = document.getElementById("count-receipt");
+    const rows = document.querySelector("#count-overview tbody");
+    let consumables = [];
+
+    // fresh stock numbers every time a count starts
+    dialog.addEventListener("toggle", async (event) => {
+        if (event.newState !== "open") return;
+        consumables = [];
+        render();
+        try {
+            for (const descriptor of await getAllDescriptors()) {
+                if (!descriptor.loanable) {
+                    consumables.push(descriptor);
+                }
+            }
+        } catch (error) {
+            console.error(error);
+            showErrorToast(error.message);
+        }
+        render();
+    });
+
+    receipt.addEventListener("receipt-change", render);
+
+    // read before the dialog closes, since closing clears the receipt
+    document
+        .getElementById("count-dialog-form")
+        .addEventListener("submit", () =>
+            showCountDeltas(consumables, countScans()),
+        );
+
+    // how many of each item type were scanned, by name
+    function countScans() {
+        // item type names are unique within an office, so a scan is matched by name
+        const counted = new Map();
+        for (const item of getReceiptItems(receipt)) {
+            counted.set(item.name, (counted.get(item.name) ?? 0) + item.amount);
+        }
+        return counted;
+    }
+
+    function createMinusButton(name) {
+        const button = document.createElement("button");
+        button.type = "button"; // the default type would submit the form
+        button.className = "receipt-step raised";
+        const image = document.createElement("img");
+        image.src = "images/minus-solid-full.svg";
+        image.alt = "Remove one";
+        button.append(image);
+        button.addEventListener("click", () => removeOne(name));
+        return button;
+    }
+
+    // presses the hidden receipt line's own minus button, so the receipt removes the line at 0
+    function removeOne(name) {
+        for (const row of receipt.querySelector("tbody").children) {
+            if (row.querySelector(".receipt-name").textContent === name) {
+                row.querySelector(".receipt-step").click();
+                return;
+            }
+        }
+    }
+
+    function render() {
+        const counted = countScans();
+        rows.replaceChildren();
+        for (const descriptor of consumables) {
+            const amount = counted.get(descriptor.name) ?? 0;
+            const row = rows.insertRow();
+            row.insertCell().textContent = descriptor.name;
+            const amountCell = row.insertCell();
+            amountCell.className = "receipt-amount";
+            // only scans add to the count, but a wrong scan can be taken back
+            if (amount > 0) {
+                amountCell.append(createMinusButton(descriptor.name));
+            }
+            amountCell.append(amount + " of " + descriptor.quantity);
+            const statusCell = row.insertCell();
+            statusCell.className = "receipt-status";
+            if (amount === descriptor.quantity) {
+                statusCell.textContent = "✓";
+                statusCell.classList.add("succeeded");
+            } else if (amount === 0) {
+                statusCell.textContent = "✗";
+                row.classList.add("not-counted");
+            } else if (amount > descriptor.quantity) {
+                statusCell.textContent = "!";
+                statusCell.classList.add("failed");
+            } else {
+                statusCell.textContent = "…";
+            }
+        }
+    }
+}
+
+// the latest count's differences from stock, as [{ id, name, amount }] where amount is +n or -n
+let countDeltas = [];
+
+// shows how much each item type would be written off or restocked to match the count
+function showCountDeltas(consumables, counted) {
+    const dialog = document.getElementById("count-result-dialog");
+    const rows = dialog.querySelector("tbody");
+    rows.replaceChildren();
+    countDeltas = [];
+    for (const descriptor of consumables) {
+        const delta = (counted.get(descriptor.name) ?? 0) - descriptor.quantity;
+        if (delta === 0) {
+            continue;
+        }
+        countDeltas.push({
+            id: descriptor.id,
+            name: descriptor.name,
+            amount: delta,
+        });
+        const row = rows.insertRow();
+        row.insertCell().textContent = descriptor.name;
+        const deltaCell = row.insertCell();
+        deltaCell.className = "receipt-amount";
+        showStockChange(deltaCell, delta);
+    }
+    const empty = countDeltas.length === 0;
+    dialog
+        .querySelector(".count-result-empty")
+        .classList.toggle("invisible", !empty);
+    dialog.querySelector(".receipt").classList.toggle("invisible", empty);
+    dialog.querySelector('button[type="submit"]').disabled = empty;
+    dialog.showModal();
+}
+
+function setUpCountResultDialog() {
+    document
+        .getElementById("count-result-dialog-form")
+        .addEventListener("submit", (event) => {
+            event.preventDefault(); // only close once the changes are confirmed
+            const prompt = document.getElementById("count-confirm-dialog");
+            const noun = countDeltas.length === 1 ? "item type" : "item types";
+            prompt.querySelector(".count-confirm-message").textContent =
+                "This changes the stock of " +
+                countDeltas.length +
+                " " +
+                noun +
+                " to match the count. Are you sure?";
+            prompt.returnValue = "";
+            prompt.addEventListener(
+                "close",
+                () => {
+                    if (prompt.returnValue !== "apply") return;
+                    document.getElementById("count-result-dialog").close();
+                    showReceiptResults(
+                        "Stock Changes",
+                        countDeltas,
+                        applyCountDelta,
+                        1,
+                    );
+                },
+                { once: true },
+            );
+            prompt.showModal();
+        });
+}
+
+async function applyCountDelta(item) {
+    // restock and write off go by barcode, and any of the item type's barcodes will do
+    const barcodes = await getBarcodes(item.id);
+    if (item.amount > 0) {
+        return await restock(barcodes[0], item.amount);
+    }
+    return await writeOff(barcodes[0], -item.amount);
 }

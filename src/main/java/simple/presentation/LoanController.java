@@ -10,7 +10,6 @@ import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-
 import simple.domain.exception.AffectedRowsException;
 import simple.domain.exception.AlreadyExistsException;
 import simple.domain.exception.NotFoundException;
@@ -60,8 +59,8 @@ public class LoanController {
     public void getOne(Context context) {
         OffsetDateTime now = OffsetDateTime.now();
         try {
-            Optional<LoanAgreement> optionalLoan = loanService.getOneLoan(context.pathParam("barcode"),
-                    requireOfficeId(context));
+            Optional<LoanAgreement> optionalLoan =
+                    loanService.getOneLoan(context.pathParam("barcode"), requireOfficeId(context));
 
             if (optionalLoan.isEmpty()) {
                 context.status(HttpStatus.NOT_FOUND);
@@ -87,14 +86,13 @@ public class LoanController {
         } catch (NotFoundException e) {
             context.status(HttpStatus.NOT_FOUND);
         }
-
     }
 
     public void create(Context context) {
         LoanAgreementRegistration loanAgreementRegistration = context.bodyAsClass(LoanAgreementRegistration.class);
         try {
-            Loanable loanable = loanService.lend(loanAgreementRegistration, requireOfficeId(context),
-                    requireStaffId(context));
+            Loanable loanable =
+                    loanService.lend(loanAgreementRegistration, requireOfficeId(context), requireStaffId(context));
             context.result("Lended " + loanable.descriptor().name() + " #" + loanable.unitNumber());
         } catch (AlreadyExistsException e) {
             context.status(HttpStatus.CONFLICT).result(e.getMessage());

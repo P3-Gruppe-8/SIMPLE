@@ -8,6 +8,8 @@ import {
     getAllLoans,
     getAllStaff,
     getBarcodes,
+    getLogPage,
+    getOffices,
     registerLoanableDescriptor,
     registerStaff,
 } from "./api.js";
@@ -51,10 +53,16 @@ for (const tab of tabs) {
     tab.addEventListener("click", () => {
         for (const other of tabs) {
             other.classList.remove("active");
-            document.getElementById(other.dataset.tab).classList.add("invisible");
+            document
+                .getElementById(other.dataset.tab)
+                .classList.add("invisible");
         }
         tab.classList.add("active");
         document.getElementById(tab.dataset.tab).classList.remove("invisible");
+        if (tab.dataset.tab === "logTab") {
+            loadLogStaff(); // staff may have been added or deleted
+            loadLog();
+        }
     });
 }
 
@@ -118,8 +126,7 @@ function createLoanableDescriptor(loanableDescriptor, units) {
 
     const count = document.createElement("span");
     count.className = "descriptor-accordion-count";
-    count.textContent =
-        units.length === 1 ? "1 unit" : units.length + " units";
+    count.textContent = units.length === 1 ? "1 unit" : units.length + " units";
 
     const deleteButton = document.createElement("button");
     deleteButton.type = "button";
@@ -349,7 +356,8 @@ staffForm.addEventListener("submit", async () => {
 });
 
 async function removeStaff(member) {
-    const message = "Delete " + member.username.toUpperCase() + " from IT staff?";
+    const message =
+        "Delete " + member.username.toUpperCase() + " from IT staff?";
     if (!(await askToConfirm(message))) {
         return;
     }
@@ -444,8 +452,270 @@ function formatDate(isoText) {
     });
 }
 
+const logList = document.getElementById("logList");
+const logListEmpty = document.getElementById("logListEmpty");
+const logOfficeFilter = document.getElementById("logOfficeFilter");
+const logEventFilter = document.getElementById("logEventFilter");
+const logStaffFilter = document.getElementById("logStaffFilter");
+const logPreviousPage = document.getElementById("logPreviousPage");
+const logNextPage = document.getElementById("logNextPage");
+const logPageNumber = document.getElementById("logPageNumber");
+
+const logEventNames = {
+    LOAN_CREATED: "Lent out",
+    LOAN_RETURNED: "Returned",
+    LOAN_EXTENDED: "Loan extended",
+    LOANABLE_CREATED: "Unit added",
+    LOANABLE_DELETED: "Unit deleted",
+    WRITEOFF: "Written off",
+    RESTOCK: "Restocked",
+    CONSUMABLE_DESCRIPTOR_CREATED: "Consumable registered",
+    CONSUMABLE_DESCRIPTOR_DELETED: "Consumable deleted",
+    BARCODE_ADDED: "Barcode added",
+    BARCODE_DELETED: "Barcode deleted",
+    LOANABLE_DESCRIPTOR_CREATED: "Loanable type registered",
+    LOANABLE_DESCRIPTOR_DELETED: "Loanable type deleted",
+    IT_STAFF_ADDED: "Staff added",
+    IT_STAFF_DELETED: "Staff deleted",
+    RAISED_STOCK_ALERT: "Low stock alert",
+    RAISED_LOAN_ALERT: "Overdue loan alert",
+    CLEARED_STOCK_ALERT: "Low stock alert cleared",
+    CLEARED_LOAN_ALERT: "Overdue loan alert cleared",
+};
+
+// one option per event, sorted by name, after the "All events" option
+const sortedEventTypes = Object.keys(logEventNames).sort((a, b) =>
+    logEventNames[a].localeCompare(logEventNames[b]),
+);
+for (const type of sortedEventTypes) {
+    const option = document.createElement("option");
+    option.value = type;
+    option.textContent = logEventNames[type];
+    logEventFilter.append(option);
+}
+
+// fills the office dropdown, starting on the office this browser is set to
+async function loadLogOffices() {
+    let offices;
+    try {
+        offices = await getOffices();
+    } catch (error) {
+        showToast(error.message, true);
+        return;
+    }
+    logOfficeFilter.replaceChildren();
+    for (const office of offices) {
+        const option = document.createElement("option");
+        option.value = office.id;
+        option.textContent = office.name;
+        logOfficeFilter.append(option);
+    }
+    logOfficeFilter.value = getOfficeId();
+    if (logOfficeFilter.value === "" && offices.length > 0) {
+        logOfficeFilter.value = offices[0].id; // this browser's office is gone
+    }
+}
+
+// fills the staff dropdown with the chosen office's IT staff, keeping the choice if they're still there
+async function loadLogStaff() {
+    if (logOfficeFilter.value === "") {
+        return; // the offices haven't loaded yet
+    }
+    let staff;
+    try {
+        staff = await getAllStaff(logOfficeFilter.value);
+    } catch (error) {
+        showToast(error.message, true);
+        return;
+    }
+    const chosen = logStaffFilter.value;
+    logStaffFilter.replaceChildren(logStaffFilter.options[0]); // keeps "All staff"
+    for (const member of staff) {
+        const option = document.createElement("option");
+        option.value = member.id;
+        option.textContent =
+            member.firstName +
+            " " +
+            member.lastName +
+            " (" +
+            member.username.toUpperCase() +
+            ")";
+        logStaffFilter.append(option);
+    }
+    logStaffFilter.value = chosen;
+    if (logStaffFilter.selectedIndex === -1) {
+        logStaffFilter.value = ""; // they were deleted, or belong to another office
+    }
+}
+
+let logPage = 1;
+
+async function loadLog() {
+    const officeId = logOfficeFilter.value;
+    if (officeId === "") {
+        return; // the offices haven't loaded yet
+    }
+    let result;
+    try {
+        result = await getLogPage(
+            officeId,
+            logPage,
+            logEventFilter.value,
+            logStaffFilter.value,
+        );
+    } catch (error) {
+        showToast(error.message, true);
+        return;
+    }
+    showLog(result.entries, result.hasMore);
+}
+
+function showLog(entries, hasMore) {
+    logList.replaceChildren();
+    for (const entry of entries) {
+        const tableRow = createRow(
+            formatDateTime(entry.time),
+            logEventNames[entry.type] ?? entry.type,
+            entry.staffUsername ?? "",
+            describeLogEntry(entry),
+        );
+        tableRow.cells[2].className = "staff-id";
+        // red like overdue loans on the Loans tab
+        const lateReturn =
+            entry.type === "LOAN_RETURNED" && daysLate(entry) > 0;
+        tableRow.classList.toggle("overdue", lateReturn);
+        logList.append(tableRow);
+    }
+    const filtered = logEventFilter.value !== "" || logStaffFilter.value !== "";
+    logListEmpty.textContent = filtered
+        ? "Nothing matches the filters"
+        : "Nothing has been logged yet";
+    logListEmpty.classList.toggle("invisible", entries.length > 0);
+
+    logPageNumber.textContent = "Page " + logPage;
+    logPreviousPage.disabled = logPage === 1;
+    logNextPage.disabled = !hasMore;
+}
+
+// new filters start again from the first page
+function loadFirstLogPage() {
+    logPage = 1;
+    loadLog();
+}
+
+logPreviousPage.addEventListener("click", () => {
+    logPage--;
+    loadLog();
+});
+
+logNextPage.addEventListener("click", () => {
+    logPage++;
+    loadLog();
+});
+
+// another office has other staff, so refill that dropdown before loading
+logOfficeFilter.addEventListener("change", async () => {
+    await loadLogStaff();
+    loadFirstLogPage();
+});
+logEventFilter.addEventListener("change", loadFirstLogPage);
+logStaffFilter.addEventListener("change", loadFirstLogPage);
+
+// the tablets keep logging, so refetch while the log is on screen
+const LOG_REFRESH_MS = 30 * 1000;
+const logTab = document.getElementById("logTab");
+
+function logIsOnScreen() {
+    return (
+        !logTab.classList.contains("invisible") &&
+        document.visibilityState === "visible"
+    );
+}
+
+setInterval(() => {
+    if (loggedIn && logIsOnScreen()) {
+        loadLog();
+    }
+}, LOG_REFRESH_MS);
+
+// whole days between the due date (in info) and the return, rounded up,
+// so returning an hour late counts as a day late. 0 or less means on time.
+function daysLate(entry) {
+    const lateBy = Date.parse(entry.time) - Date.parse(entry.info);
+    return Math.ceil(lateBy / (24 * 60 * 60 * 1000));
+}
+
+// e.g. "on time (due 9 Dec 2026)" or "3 days late (due 1 Dec 2026)"
+function describeReturn(entry) {
+    const due = "(due " + formatDate(entry.info) + ")";
+    const late = daysLate(entry);
+    if (!(late > 0)) {
+        return "on time " + due;
+    }
+    return (late === 1 ? "1 day" : late + " days") + " late " + due;
+}
+
+// e.g. "Laptop #3 to JOHN.DOE, due 9 Dec 2026"
+function describeLogEntry(entry) {
+    let item = entry.descriptorName ?? "";
+    if (entry.unitNumber !== null) {
+        item += " #" + entry.unitNumber;
+    }
+    const borrower =
+        entry.borrower === null ? "" : entry.borrower.toUpperCase();
+
+    switch (entry.type) {
+        case "LOAN_CREATED":
+            // info holds the due date the loan was made with
+            return item + " to " + borrower + ", due " + formatDate(entry.info);
+        case "LOAN_RETURNED":
+            // info holds the due date
+            return item + " from " + borrower + ", " + describeReturn(entry);
+        case "LOAN_EXTENDED":
+            // info holds the new due date
+            return (
+                item +
+                " for " +
+                borrower +
+                ", now due " +
+                formatDate(entry.info)
+            );
+        case "WRITEOFF":
+        case "RESTOCK":
+            return Math.abs(entry.quantityDelta) + " × " + item;
+        case "BARCODE_ADDED":
+        case "BARCODE_DELETED":
+            return entry.info + " on " + item;
+        case "RAISED_STOCK_ALERT":
+        case "CLEARED_STOCK_ALERT":
+            // info holds the alert's minimum
+            return item + " (minimum " + entry.info + ")";
+        case "RAISED_LOAN_ALERT":
+        case "CLEARED_LOAN_ALERT":
+            return item + " lent to " + borrower;
+        case "IT_STAFF_ADDED":
+        case "IT_STAFF_DELETED":
+            // info holds who was added or deleted; the Staff column is who did it
+            return (entry.info ?? "").toUpperCase();
+        default:
+            return [item, entry.info].filter((part) => part).join(", ");
+    }
+}
+
+// e.g. "27 Nov 2026, 14:05"
+function formatDateTime(isoText) {
+    return new Date(isoText).toLocaleString("en-GB", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+    });
+}
+
 if (loggedIn) {
     loadInventory();
     loadStaff();
     loadLoans();
+    loadLogOffices().then(loadLogStaff).then(loadLog);
 }

@@ -3,13 +3,13 @@ package simple.service;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Optional;
-import simple.dataaccess.jdbc.JdbcLogEntryDAO;
+import simple.dataaccess.dao.LogEntryDAO;
+import simple.dataaccess.repository.LoanAgreementRepository;
 import simple.domain.exception.NotFoundException;
 import simple.domain.itemmanagement.Barcodes;
 import simple.domain.itemmanagement.Loanable;
 import simple.domain.logging.LogEntry;
 import simple.domain.logging.LogEntryType;
-import simple.domain.repository.LoanAgreementRepository;
 import simple.domain.transactionmanagement.LoanAgreement;
 import simple.domain.transactionmanagement.LoanAgreementLogEntry;
 import simple.domain.transactionmanagement.LoanAgreementRegistration;
@@ -20,35 +20,42 @@ public class LoanService {
     LoanableService loanableService;
     AlertService alertService;
     ITStaffService itStaffService;
+    LogEntryDAO logEntryDAO;
 
     public LoanService(
             LoanAgreementRepository loanAgreementRepository,
             LoanableService loanableService,
             AlertService alertService,
-            ITStaffService itStaffService) {
+            ITStaffService itStaffService,
+            LogEntryDAO logEntryDAO) {
         this.loanAgreementRepository = loanAgreementRepository;
         this.loanableService = loanableService;
         this.alertService = alertService;
         this.itStaffService = itStaffService;
+        this.logEntryDAO = logEntryDAO;
     }
 
     public void receive(String barcode, int officeId, String itStaffUsername) {
         int itStaffId = itStaffService.requireId(itStaffUsername, officeId);
 
         LoanAgreementLogEntry loanAgreement = loanAgreementRepository.softDelete(Barcodes.normalize(barcode));
+        Optional<Loanable> optionalLoanable = loanableService.getLoanable(barcode);
 
-        // Create log entry for deleting a loan agreement
+        // Create log entry for deleting a loan agreement.
+        // info keeps the due date, so the log can show whether it came back late.
         LogEntry entry = new LogEntry(LogEntryType.LOAN_RETURNED, officeId)
                 .itStaff(itStaffId)
                 .loan(loanAgreement.id())
                 .loanable(loanAgreement.loanableId())
-                .borrower(loanAgreement.borrower());
+                .borrower(loanAgreement.borrower())
+                .info(loanAgreement.agreedReturnDate().toString());
+        if (optionalLoanable.isPresent()) {
+            entry.descriptor(optionalLoanable.get().descriptor().id());
+        }
 
-        JdbcLogEntryDAO.insert(entry);
+        logEntryDAO.insert(entry);
 
         // Check quantity and clear stock alert if quantity is above threshold
-        Optional<Loanable> optionalLoanable = loanableService.getLoanable(barcode);
-
         if (!optionalLoanable.isEmpty()) {
 
             int loanableId = optionalLoanable.get().id();
@@ -62,23 +69,24 @@ public class LoanService {
         int itStaffId = itStaffService.requireId(itStaffUsername, officeId);
         Optional<Loanable> loanable = loanableService.getLoanable(loanAgreementRegistration.loanableBarcode());
 
-        if (loanable.isEmpty())
-            throw new NotFoundException("Loanable not found");
+        if (loanable.isEmpty()) throw new NotFoundException("Loanable not found");
 
-        if (loanable.get().deleted() != null)
-            throw new NotFoundException("Loanable has been deleted");
+        if (loanable.get().deleted() != null) throw new NotFoundException("Loanable has been deleted");
 
         LoanAgreementLogEntry loanAgreement = loanAgreementRepository.create(
                 loanAgreementRegistration, loanable.get().id(), itStaffId);
 
-        // Create log entry for making a loan agreement
+        // Create log entry for making a loan agreement.
+        // info keeps the due date, since extending the loan changes it on the loan.
         LogEntry entry = new LogEntry(LogEntryType.LOAN_CREATED, officeId)
                 .itStaff(itStaffId)
                 .loan(loanAgreement.id())
+                .descriptor(loanable.get().descriptor().id())
                 .loanable(loanAgreement.loanableId())
-                .borrower(loanAgreement.borrower());
+                .borrower(loanAgreement.borrower())
+                .info(loanAgreement.agreedReturnDate().toString());
 
-        JdbcLogEntryDAO.insert(entry);
+        logEntryDAO.insert(entry);
 
         // Check quantity and clear stock alert if quantity is above threshold
         int loanableId = loanable.get().id();
@@ -94,16 +102,21 @@ public class LoanService {
         if (newDate.isAfter(OffsetDateTime.now())) {
 
             loanAgreementRepository.changeReturnDate(newDate, loanAgreementId);
+            LoanAgreement loanAgreement =
+                    loanAgreementRepository.findById(loanAgreementId).orElseThrow();
+            Loanable loanable = loanAgreement.loanable();
 
             // Create log entry for extending a loan agreement
-            JdbcLogEntryDAO.insert(new LogEntry(LogEntryType.LOAN_EXTENDED, officeId)
+            logEntryDAO.insert(new LogEntry(LogEntryType.LOAN_EXTENDED, officeId)
                     .loan(loanAgreementId)
                     .itStaff(itStaffId)
+                    .descriptor(loanable.descriptor().id())
+                    .loanable(loanable.id())
+                    .borrower(loanAgreement.borrower())
                     .info(newDate.toString()));
 
-            alertService.clearLoanAlertIfNeeded(loanAgreementId, officeId);
-        } else
-            return false;
+            alertService.clearLoanAlertIfNeeded(loanAgreement, officeId);
+        } else return false;
 
         return true;
     }

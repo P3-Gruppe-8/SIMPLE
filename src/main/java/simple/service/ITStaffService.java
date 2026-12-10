@@ -2,8 +2,8 @@ package simple.service;
 
 import java.util.ArrayList;
 import java.util.Optional;
-import simple.dataaccess.jdbc.JdbcLogEntryDAO;
-import simple.domain.dao.ITStaffDAO;
+import simple.dataaccess.dao.ITStaffDAO;
+import simple.dataaccess.dao.LogEntryDAO;
 import simple.domain.employee.ITStaff;
 import simple.domain.employee.ITStaffRegistration;
 import simple.domain.employee.Usernames;
@@ -13,9 +13,11 @@ import simple.domain.logging.LogEntryType;
 
 public class ITStaffService {
     private final ITStaffDAO itStaffDAO;
+    private final LogEntryDAO logEntryDAO;
 
-    public ITStaffService(ITStaffDAO itStaffDAO) {
+    public ITStaffService(ITStaffDAO itStaffDAO, LogEntryDAO logEntryDAO) {
         this.itStaffDAO = itStaffDAO;
+        this.logEntryDAO = logEntryDAO;
     }
 
     public boolean existsByUsername(String username, int officeId) {
@@ -25,24 +27,23 @@ public class ITStaffService {
     }
 
     public void create(ITStaffRegistration itStaffRegistration, int officeId, String itStaffUsername) {
-
-        requireId(itStaffUsername, officeId);
+        int itStaffId = requireId(itStaffUsername, officeId);
         ITStaff itStaff = itStaffDAO.create(itStaffRegistration, officeId);
 
-        // Log entry for create it staff
-        LogEntry entry = new LogEntry(LogEntryType.IT_STAFF_ADDED, officeId).itStaff(itStaff.id());
-
-        JdbcLogEntryDAO.insert(entry);
+        // the log names who added them, and keeps the new username in info
+        logEntryDAO.insert(new LogEntry(LogEntryType.IT_STAFF_ADDED, officeId)
+                .itStaff(itStaffId)
+                .info(itStaff.userName()));
     }
 
     public void delete(int id, int officeId, String itStaffUsername) {
-        requireId(itStaffUsername, officeId);
-        itStaffDAO.softDelete(id, officeId);
+        int itStaffId = requireId(itStaffUsername, officeId);
+        ITStaff deleted = itStaffDAO.softDelete(id, officeId);
 
-        // Log entry for delete it staff
-        LogEntry entry = new LogEntry(LogEntryType.IT_STAFF_DELETED, officeId).itStaff(id);
-
-        JdbcLogEntryDAO.insert(entry);
+        // the log names who deleted them, and keeps the deleted username in info
+        logEntryDAO.insert(new LogEntry(LogEntryType.IT_STAFF_DELETED, officeId)
+                .itStaff(itStaffId)
+                .info(deleted.userName()));
     }
 
     public ArrayList<ITStaff> getAll(int officeId) {

@@ -1,4 +1,9 @@
-import { logIn, quickWriteOff, quickLendOrReturn, getCurrentMode } from "./navigation.js";
+import {
+    logIn,
+    quickWriteOff,
+    quickLendOrReturn,
+    getCurrentMode,
+} from "./navigation.js";
 import { staffUsername } from "./session.js";
 import { showErrorToast } from "./toast.js";
 import { addBarcodeListener, disableEnterToSubmit } from "./scanning.js";
@@ -16,7 +21,10 @@ document.querySelectorAll(".barcode-field").forEach(setUpBarcodeField);
 // not every .receipt: the results dialog has one too, but nothing to scan into it
 setUpReceipt(document.getElementById("write-off-receipt"));
 setUpReceipt(document.getElementById("restock-receipt"));
-document.querySelectorAll("dialog:has(.form-step)").forEach(setUpMultiStepDialog);
+setUpReceipt(document.getElementById("count-receipt"));
+document
+    .querySelectorAll("dialog:has(.form-step)")
+    .forEach(setUpMultiStepDialog);
 document.querySelectorAll(".filled-list").forEach(setUpFilledList);
 document.querySelectorAll(".date-picker").forEach(setUpDatePicker);
 

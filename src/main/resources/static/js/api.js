@@ -64,9 +64,9 @@ export async function deleteBarcode(descriptorId, barcode) {
     return await send(
         "DELETE",
         "descriptors/id/" +
-        descriptorId +
-        "/barcodes/" +
-        encodeURIComponent(barcode),
+            descriptorId +
+            "/barcodes/" +
+            encodeURIComponent(barcode),
     );
 }
 
@@ -105,9 +105,11 @@ export async function checkStaff(username) {
     return await send("GET", "staff/" + encodeURIComponent(username));
 }
 
-// the office's IT staff, as a list of { id, username, firstName, lastName }
-export async function getAllStaff() {
-    return JSON.parse(await send("GET", "staff"));
+// the office's IT staff, as a list of { id, username, firstName, lastName }.
+// officeId is optional and defaults to the tablet's office.
+export async function getAllStaff(officeId) {
+    const query = officeId === undefined ? "" : "?officeId=" + officeId;
+    return JSON.parse(await send("GET", "staff" + query));
 }
 
 // staff as { username, firstName, lastName }
@@ -143,6 +145,24 @@ export async function getOneLoan(barcode) {
     return JSON.parse(await send("GET", "loan-agreements/" + barcode));
 }
 
+// one page (from 1) of the office's log, newest first, as { entries, hasMore }.
+// type is a log entry type or "" for all, itStaffId is "" for all staff.
+// each entry is { id, type, time, staffUsername, descriptorName, quantityDelta, unitNumber,
+//   borrower, info },
+// where everything but id, type and time can be null
+export async function getLogPage(officeId, page, type, itStaffId) {
+    const query = new URLSearchParams({
+        officeId: officeId,
+        page: page,
+        type: type,
+    });
+    // left out for all staff, so the server doesn't filter by staff
+    if (itStaffId !== "") {
+        query.set("itStaffId", itStaffId);
+    }
+    return JSON.parse(await send("GET", "log-entries?" + query));
+}
+
 export async function endLoan(barcode) {
     return await send(
         "DELETE",
@@ -152,4 +172,8 @@ export async function endLoan(barcode) {
 
 export async function newLoan(loanDetails) {
     return await send("POST", "loan-agreements", loanDetails);
+}
+
+export async function getAlerts() {
+    return await send("GET", "alerts/");
 }

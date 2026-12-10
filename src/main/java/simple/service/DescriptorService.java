@@ -2,25 +2,30 @@ package simple.service;
 
 import java.util.List;
 import java.util.Optional;
-import simple.dataaccess.jdbc.JdbcLogEntryDAO;
+import simple.dataaccess.dao.LogEntryDAO;
+import simple.dataaccess.repository.DescriptorRepository;
 import simple.domain.itemmanagement.Barcodes;
 import simple.domain.itemmanagement.ConsumableRegistration;
 import simple.domain.itemmanagement.Descriptor;
 import simple.domain.itemmanagement.LoanableDescriptorRegistration;
 import simple.domain.logging.LogEntry;
 import simple.domain.logging.LogEntryType;
-import simple.domain.repository.DescriptorRepository;
 
 public class DescriptorService {
     private final DescriptorRepository descriptorRepository;
     private final AlertService alertService;
     private final ITStaffService itStaffService;
+    private final LogEntryDAO logEntryDAO;
 
     public DescriptorService(
-            DescriptorRepository descriptorRepository, AlertService alertService, ITStaffService itStaffService) {
+            DescriptorRepository descriptorRepository,
+            AlertService alertService,
+            ITStaffService itStaffService,
+            LogEntryDAO logEntryDAO) {
         this.descriptorRepository = descriptorRepository;
         this.alertService = alertService;
         this.itStaffService = itStaffService;
+        this.logEntryDAO = logEntryDAO;
     }
 
     public Optional<Descriptor> findByBarcode(String barcode, int officeId) {
@@ -40,7 +45,7 @@ public class DescriptorService {
             Descriptor changedDescriptor = optionalChangedDescriptor.get();
 
             // Create log entry for write-off
-            JdbcLogEntryDAO.insert(new LogEntry(LogEntryType.WRITEOFF, officeId)
+            logEntryDAO.insert(new LogEntry(LogEntryType.WRITEOFF, officeId)
                     .descriptor(changedDescriptor.id())
                     .quantity(-amount));
 
@@ -59,7 +64,7 @@ public class DescriptorService {
             Descriptor changedDescriptor = optionalChangedDescriptor.get();
 
             // Create log entry for restock
-            JdbcLogEntryDAO.insert(new LogEntry(LogEntryType.RESTOCK, officeId)
+            logEntryDAO.insert(new LogEntry(LogEntryType.RESTOCK, officeId)
                     .descriptor(changedDescriptor.id())
                     .quantity(amount));
 
@@ -80,7 +85,7 @@ public class DescriptorService {
                     .descriptor(descriptor.get().id())
                     .itStaff(itStaffId);
 
-            JdbcLogEntryDAO.insert(entry);
+            logEntryDAO.insert(entry);
         }
         return descriptor;
     }
@@ -90,12 +95,12 @@ public class DescriptorService {
         List<Integer> loanableIds = descriptorRepository.softDeleteLoanableDescriptor(descriptorId, officeId);
 
         for (int loanableId : loanableIds) {
-            JdbcLogEntryDAO.insert(new LogEntry(LogEntryType.LOANABLE_DELETED, officeId)
+            logEntryDAO.insert(new LogEntry(LogEntryType.LOANABLE_DELETED, officeId)
                     .descriptor(descriptorId)
                     .loanable(loanableId)
                     .itStaff(itStaffId));
         }
-        JdbcLogEntryDAO.insert(new LogEntry(LogEntryType.LOANABLE_DESCRIPTOR_DELETED, officeId)
+        logEntryDAO.insert(new LogEntry(LogEntryType.LOANABLE_DESCRIPTOR_DELETED, officeId)
                 .descriptor(descriptorId)
                 .itStaff(itStaffId));
     }
@@ -109,7 +114,7 @@ public class DescriptorService {
                 .descriptor(descriptor.id())
                 .itStaff(itStaffId);
 
-        JdbcLogEntryDAO.insert(entry);
+        logEntryDAO.insert(entry);
     }
 
     public void registerLoanableDescriptor(
@@ -123,7 +128,7 @@ public class DescriptorService {
                 .descriptor(descriptor.id())
                 .itStaff(itStaffId);
 
-        JdbcLogEntryDAO.insert(entry);
+        logEntryDAO.insert(entry);
     }
 
     public Optional<Descriptor> addBarcode(int descriptorId, String barcode, int officeId, String itStaffUsername) {
@@ -131,7 +136,7 @@ public class DescriptorService {
         String normalizedBarcode = Barcodes.normalize(barcode);
         Optional<Descriptor> descriptor = descriptorRepository.addBarcode(descriptorId, normalizedBarcode, officeId);
         if (descriptor.isPresent()) {
-            JdbcLogEntryDAO.insert(new LogEntry(LogEntryType.BARCODE_ADDED, officeId)
+            logEntryDAO.insert(new LogEntry(LogEntryType.BARCODE_ADDED, officeId)
                     .descriptor(descriptorId)
                     .itStaff(itStaffId)
                     .info(normalizedBarcode));
@@ -144,7 +149,7 @@ public class DescriptorService {
         String normalizedBarcode = Barcodes.normalize(barcode);
         boolean deleted = descriptorRepository.deleteBarcode(descriptorId, normalizedBarcode, officeId);
         if (deleted) {
-            JdbcLogEntryDAO.insert(new LogEntry(LogEntryType.BARCODE_DELETED, officeId)
+            logEntryDAO.insert(new LogEntry(LogEntryType.BARCODE_DELETED, officeId)
                     .descriptor(descriptorId)
                     .itStaff(itStaffId)
                     .info(normalizedBarcode));

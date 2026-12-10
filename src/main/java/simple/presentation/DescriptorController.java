@@ -111,13 +111,12 @@ public class DescriptorController {
         Inventory inventory = inventoryService.getOverviewByOffice(requireOfficeId(context));
         List<DescriptorSummary> summaries = new ArrayList<>();
         for (Descriptor consumable : inventory.consumables()) {
-            summaries
-                    .add(new DescriptorSummary(consumable.id(), false, consumable.name(), consumable.quantity(), null));
+            summaries.add(
+                    new DescriptorSummary(consumable.id(), false, consumable.name(), consumable.quantity(), null));
         }
         for (Descriptor descriptor : inventory.loanableDescriptors()) {
-            summaries
-                    .add(new DescriptorSummary(descriptor.id(), true, descriptor.name(), null,
-                            descriptor.infoTemplate()));
+            summaries.add(
+                    new DescriptorSummary(descriptor.id(), true, descriptor.name(), null, descriptor.infoTemplate()));
         }
         context.json(summaries);
     }
@@ -125,8 +124,8 @@ public class DescriptorController {
     public void getOne(Context context) {
         String barcode = context.pathParam("barcode");
         int officeId = requireOfficeId(context);
-        Descriptor descriptor = descriptorService.findByBarcode(barcode, officeId)
-                .orElseThrow(() -> noSuchItemType(barcode));
+        Descriptor descriptor =
+                descriptorService.findByBarcode(barcode, officeId).orElseThrow(() -> noSuchItemType(barcode));
         List<String> barcodes = descriptorService.findBarcodes(descriptor.id(), officeId);
         context.json(new DescriptorDetails(barcode, descriptor.name(), descriptor.quantity(), barcodes));
     }
@@ -174,8 +173,8 @@ public class DescriptorController {
         int amount = requirePositiveAmount(context);
         int officeId = requireOfficeId(context);
         try {
-            Descriptor descriptor = descriptorService.writeOff(barcode, officeId, amount)
-                    .orElseThrow(() -> noSuchItemType(barcode));
+            Descriptor descriptor =
+                    descriptorService.writeOff(barcode, officeId, amount).orElseThrow(() -> noSuchItemType(barcode));
             context.result("Wrote off " + descriptor.name());
         } catch (QuantityException e) {
             String name = barcode;

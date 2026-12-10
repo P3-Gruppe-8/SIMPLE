@@ -23,15 +23,13 @@ export function setUpSearchableList(element, list) {
     if (element.dataset.searchableReady) return;
     element.dataset.searchableReady = "true";
 
-
-
     // On change of input in searchfield filter list items
     element.addEventListener("input", (e) => {
         const filter = input.value.toLowerCase();
 
         // Loop through all list items, and hide those who don't match the search query
         for (const li of ul.querySelectorAll("li")) {
-            const matches = li.textContent.toLowerCase().includes(filter)
+            const matches = li.textContent.toLowerCase().includes(filter);
             li.style.display = matches ? "" : "none";
         }
     });
@@ -51,25 +49,24 @@ export function setUpSearchableList(element, list) {
         li.setAttribute("aria-selected", "true");
 
         // Show choice in input field MAYBE REMOVE
-        const value = li.textContent.trim()
+        const value = li.textContent.trim();
         input.value = value;
 
         // Create event of selection
-        element.dispatchEvent(new CustomEvent("itemsselected", {
-            detail: { id: Number(li.dataset.id), value },
-            bubbles: true
-        }));
+        element.dispatchEvent(
+            new CustomEvent("itemsselected", {
+                detail: { id: Number(li.dataset.id), value },
+                bubbles: true,
+            }),
+        );
+    });
 
-    })
-
-   
     // Reset selected item on dialog close
     input.closest("dialog")?.addEventListener("toggle", () => {
         clearSelection(ul);
         input.value = "";
         for (const li of ul.querySelectorAll("li")) li.style.display = "";
     });
-
 }
 
 // Clear selection

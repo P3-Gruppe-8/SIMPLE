@@ -1,8 +1,7 @@
 export function setUpFillableList(element, list) {
-    
     if (!list) {
         //if no descriptor
-        console.log("no list")
+        console.log("no list");
         return;
     }
 
@@ -14,8 +13,8 @@ export function setUpFillableList(element, list) {
     // Split list by semi-colon and trim
     const fields = list
         .split(";")
-        .map(field => field.trim().replace(/\s+/g, " "))
-        .filter(Boolean)
+        .map((field) => field.trim().replace(/\s+/g, " "))
+        .filter(Boolean);
 
     // Create html div element to later be filled
     const container = document.createElement("div");
@@ -30,7 +29,7 @@ export function setUpFillableList(element, list) {
 
         const label = document.createElement("label");
         label.htmlFor = id;
-        label.textContent = (fieldName + ":");
+        label.textContent = fieldName + ":";
 
         const input = document.createElement("input");
         input.type = "text";
@@ -42,7 +41,6 @@ export function setUpFillableList(element, list) {
 
         wrapper.append(label, input);
         container.append(wrapper);
-
     });
 
     // Replace the previous fields, if they dont exits replace the placeholder <ul>

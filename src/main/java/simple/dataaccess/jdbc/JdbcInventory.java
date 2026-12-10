@@ -5,11 +5,11 @@ import java.util.ArrayList;
 import simple.dataaccess.config.DatabaseConnection;
 import simple.dataaccess.jdbc.rowMapping.DescriptorMap;
 import simple.dataaccess.jdbc.rowMapping.LoanableMap;
+import simple.dataaccess.repository.InventoryRepository;
 import simple.domain.exception.DataAccessException;
 import simple.domain.itemmanagement.Descriptor;
 import simple.domain.itemmanagement.Inventory;
 import simple.domain.itemmanagement.Loanable;
-import simple.domain.repository.InventoryRepository;
 
 public class JdbcInventory implements InventoryRepository {
 

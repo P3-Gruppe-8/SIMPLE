@@ -1,5 +1,11 @@
 // Mode switching and view history.
-import { checkStaff, writeOff, getOneLoan, getOneLoanable, getItemDetails } from "./api.js";
+import {
+    checkStaff,
+    writeOff,
+    getOneLoan,
+    getOneLoanable,
+    getItemDetails,
+} from "./api.js";
 import { endSession, isLoggedIn, startSession } from "./session.js";
 import { showAlertView } from "./alerts.js";
 import { showErrorToast, showToast } from "./toast.js";
@@ -35,7 +41,11 @@ document.getElementById("backButton").addEventListener("click", previousView);
 document.getElementById("logoutButton").addEventListener("click", logOut);
 document
     .getElementById("alertButton")
-    .addEventListener("click", () => showAlertView("alertView"));
+    .addEventListener("click", () => showAlertView("alertView", false));
+document.getElementById("refreshAlertsButton").addEventListener("click", () => {
+    showAlertView("alertView", true);
+    showToast("Alerts have been refreshed", false);
+});
 document.getElementById("debugButton").addEventListener("click", showDebugView);
 
 // tapping the logo reveals the hidden debug button for 2 seconds
@@ -129,9 +139,10 @@ export function showView(id) {
 
 export function previousView() {
     if (viewHistory.at(-1) === "alertView") {
+        hideById("alertHeader");
+        hideById("refreshAlertsButton");
         showById("alertButton");
         showById("modeSwitch");
-        hideById("alertHeader");
         showById("navbar");
     }
     if (viewHistory.at(-1) === "debugView") {
@@ -143,6 +154,10 @@ export function previousView() {
     viewHistory.pop(); // the view we are leaving
     let previousViewId = viewHistory.pop(); // showView pushes it back on
     showView(previousViewId);
+}
+
+export function popViewHistory() {
+    viewHistory.pop();
 }
 
 // the debug view lives outside the modes, so the current mode is hidden while it is open
@@ -196,22 +211,29 @@ export function quickWriteOff(barcode) {
 
 export async function quickLendOrReturn(barcode) {
     if (viewHistory.at(-1) !== "loanModeHomeScreen") return;
-    getOneLoan(barcode).then((text) => {
-        const dialog = document.getElementById("return-loanable-dialog");
-        dialog.showModal();
-        dialog.querySelector(".barcode-field").dataset.prefill = barcode;
-    }).catch((error) => {
-        getOneLoanable(barcode).then((text) => {
-            const dialog = document.getElementById("create-loan-dialog");
+    getOneLoan(barcode)
+        .then((text) => {
+            const dialog = document.getElementById("return-loanable-dialog");
             dialog.showModal();
             dialog.querySelector(".barcode-field").dataset.prefill = barcode;
-        }).catch((error) => {
-                getItemDetails(barcode).then((text) => {
-                    showErrorToast("Consumable Item cannot be lend");
-                }).catch((error) => {
-                    showErrorToast("Item does not exist");
+        })
+        .catch((error) => {
+            getOneLoanable(barcode)
+                .then((text) => {
+                    const dialog =
+                        document.getElementById("create-loan-dialog");
+                    dialog.showModal();
+                    dialog.querySelector(".barcode-field").dataset.prefill =
+                        barcode;
                 })
-            })
-    })
-
+                .catch((error) => {
+                    getItemDetails(barcode)
+                        .then((text) => {
+                            showErrorToast("Consumable Item cannot be lend");
+                        })
+                        .catch((error) => {
+                            showErrorToast("Item does not exist");
+                        });
+                });
+        });
 }

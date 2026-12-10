@@ -88,8 +88,8 @@ body {
     position: relative;
     display: flex;
     align-items: center;
-    width: min(320px, 65vw);
-    height: 80%;
+    width: min(350px, 68vw);
+    height: 85%;
     padding: 2px;
     background-color: var(--navy-dark);
     border-radius: 14px;
@@ -124,7 +124,7 @@ body {
     border: none;
     background: transparent;
     color: var(--blue-gray);
-    font-size: clamp(0.7rem, 6.8cqw, 22px);
+    font-size: clamp(0.7rem, 6.8cqw, 24px);
     white-space: nowrap;
     cursor: pointer;
     transition: color 0.3s ease;
@@ -340,6 +340,10 @@ button.back {
     height: 100cqh;
 }
 
+.back span {
+    font-size: clamp(0.7rem, min(45cqh, 20cqw), 2rem);
+}
+
 button.alerts {
     --face: var(--yellow);
     --edge: var(--yellow-edge);
@@ -353,7 +357,7 @@ button.alerts {
 }
 
 .alerts .button-label {
-    font-size: clamp(1rem, 80cqh, 3rem);
+    font-size: clamp(0.7rem, min(80cqh, 8cqw), 3rem);
 }
 
 .alerts .button-icon {
@@ -375,6 +379,26 @@ button.alerts {
 
     --alertColorCritical: rgb(255, 0, 0);
     --alertsColorBorderCritical: rgb(145, 0, 0);
+}
+
+button.refresh {
+    --face: darkgrey;
+    --edge: grey;
+    flex-direction: row;
+    flex-grow: 1;
+    container-type: size;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+}
+
+.refresh .button-label {
+    font-size: clamp(0.7rem, min(80cqh, 8cqw), 3rem);
+}
+
+.refresh .button-icon {
+    height: 70cqh;
 }
 
 .alert-header {
@@ -650,7 +674,6 @@ dialog[open] {
     margin-bottom: 1rem;
 }
 
-
 .fillable-field label {
     display: block;
     font-weight: 600;
@@ -841,6 +864,10 @@ dialog form {
     color: var(--red);
 }
 
+.receipt tr.not-counted {
+    color: var(--text-muted);
+}
+
 .receipt tr.scanned {
     animation: receipt-flash 0.8s ease-out;
 }
@@ -875,6 +902,14 @@ dialog form {
     white-space: nowrap;
 }
 
+.receipt-amount.added {
+    color: var(--green-edge);
+}
+
+.receipt-amount.removed {
+    color: var(--red);
+}
+
 .receipt-amount input {
     width: 4ch;
     font: inherit;
@@ -891,6 +926,11 @@ dialog form {
     padding: 0;
     border-radius: 8px;
     vertical-align: middle;
+}
+
+/* the count list has text right after its minus button */
+#count-overview .receipt-step {
+    margin-right: 12px;
 }
 
 .receipt-step img {
@@ -1213,4 +1253,45 @@ main.login {
 
 .staff-id {
     text-transform: uppercase;
+}
+
+.log-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.log-filter {
+    flex: 1 1 14rem;
+    max-width: 20rem;
+}
+
+/* only Details wraps, so one long entry can't widen every row */
+.log-table th:not(:last-child),
+.log-table td:not(:last-child) {
+    white-space: nowrap;
+}
+
+.log-table th:last-child {
+    width: 100%;
+}
+
+.log-pager {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    margin-top: 1rem;
+}
+
+.log-pager button {
+    padding: 0.5rem 1.5rem;
+    border-radius: 12px;
+    font-size: 1.1rem;
+}
+
+.log-pager button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
 }
