@@ -1,9 +1,29 @@
-export function setUpSearchableList(element) {
+export function setUpSearchableList(element, list) {
     // Declare variables
     const input = element.querySelector(".input-list-search");
     const ul = element.querySelector(".search-result");
 
-    let selectedItem = null;
+    ul.replaceChildren();
+    input.value = "";
+
+    // Create list of loanable descriptors
+    for (const descriptor of list) {
+        const li = document.createElement("li");
+        li.dataset.id = descriptor.id;
+
+        const a = document.createElement("a");
+        a.href = "#";
+        a.textContent = descriptor.name;
+
+        li.append(a);
+        ul.append(li);
+    }
+
+    // make sure event listeners are not created again
+    if (element.dataset.searchableReady) return;
+    element.dataset.searchableReady = "true";
+
+
 
     // On change of input in searchfield filter list items
     element.addEventListener("input", (e) => {
@@ -24,14 +44,10 @@ export function setUpSearchableList(element) {
         e.preventDefault(); // Stop the <a href="#"> from jumping the page MAYBE DELETE IN FINAL
 
         // Clear previous selection
-        if (selectedItem) {
-            selectedItem.classList.remove("selected")
-            selectedItem.removeAttribute("aria-selected");
-        }
+        clearSelection(ul);
 
         // Select new item
-        selectedItem = li;
-        li.classList.add("selected")
+        li.classList.add("selected");
         li.setAttribute("aria-selected", "true");
 
         // Show choice in input field MAYBE REMOVE
@@ -40,28 +56,27 @@ export function setUpSearchableList(element) {
 
         // Create event of selection
         element.dispatchEvent(new CustomEvent("itemsselected", {
-            detail: { value },
+            detail: { id: Number(li.dataset.id), value },
             bubbles: true
         }));
 
     })
 
-    // Reset selected item
-    function reset() {
-        if (selectedItem) {
-            selectedItem.classList.remove("selected")
-            selectedItem.removeAttribute("aria-selected");
-            selectedItem = null;
-        }
-
-        input.value = "";
-
-    }
-
+   
     // Reset selected item on dialog close
-    input
-        .closest("dialog")?.addEventListener("toggle", (e) => {
-            reset();
-        });
+    input.closest("dialog")?.addEventListener("toggle", () => {
+        clearSelection(ul);
+        input.value = "";
+        for (const li of ul.querySelectorAll("li")) li.style.display = "";
+    });
 
+}
+
+// Clear selection
+function clearSelection(ul) {
+    const selected = ul.querySelector(".selected");
+    if (selected) {
+        selected.classList.remove("selected");
+        selected.removeAttribute("aria-selected");
+    }
 }

@@ -7,10 +7,15 @@ import {
     writeOff,
     newLoan,
     endLoan,
+    getAllDescriptors,
+    getAllLoanables,
+    getAllLoans,
 } from "./api.js";
 import { hide, show } from "./navigation.js";
 import { showErrorToast, showToast } from "./toast.js";
 import { getReceiptItems, showReceiptResults } from "./receipt.js";
+import { setUpSearchableList } from "./searchableList.js";
+import { setUpFillableList } from "./fillableList.js";
 
 export function setUpDialogs() {
     resetFormsOnClose();
@@ -21,6 +26,9 @@ export function setUpDialogs() {
     setUpItemDetailsDialog();
     setUpNewLoanDialog();
     setUpReturnLoanDialog();
+    setUpRegisterNewLoanable();
+    setUpExtendLoan();
+    setUpDeleteLoanable();
 }
 
 function resetFormsOnClose() {
@@ -225,4 +233,144 @@ function setUpReturnLoanDialog() {
             });
     });
 
+}
+
+function setUpRegisterNewLoanable() {
+    const form = document.getElementById("register-loanable-dialog");
+
+    form.addEventListener("command", (event) => {
+    if (event.command === "show-modal") {
+        getAllDescriptors().then((descriptors) => {
+            const loanableDescriptors = descriptors.filter((descriptor) => descriptor.loanable);
+            setUpSearchableList(form.querySelector(".searchable-list"), loanableDescriptors);
+
+            form.querySelector(".next-button").addEventListener("click", () => {
+                const input = form.querySelector(".searchable-list li.selected");
+                const inputName = input.textContent;
+
+                const selectedDescriptor = loanableDescriptors.filter((descriptor) => descriptor.name == inputName);
+
+                setUpFillableList(form.querySelector(".fillable-list"), selectedDescriptor[0].infoTemplate);
+
+                form.addEventListener("submit", (e) => {
+                    const inputs = form.querySelectorAll(".fillable-fields input");
+
+                    const newLoanable = {
+                        barcode: document.getElementById("register-loanable-item-id").value,
+                        descriptor: selectedDescriptor,
+                        // Changing from seperate inputs to one string seperated by semicolon, semicolons in inputs replaced with colon
+                        infoTemplate: [...inputs].map((input) => input.value.replaceAll(";", ":").trim()).join(";"),
+                    }
+
+                })
+                
+            });
+        });
+        
+    }
+    });
+
+}
+
+function setUpExtendLoan() {
+    const form = document.getElementById("extend-loan-dialog");
+
+    form.addEventListener("command", (event) => {
+    if (event.command === "show-modal") {
+        getAllLoanables().then((loanables) => {
+            getAllLoans().then((loans) => {
+                
+                // Filter for Loanables with active Loans
+                const activeLoanables = loanables.filter((loanable) =>
+                    loans.some((loan) => loan.barcode === loanable.barcode)
+                );
+
+                // If no active loans return
+                if (activeLoanables.length < 1) { return; };
+                
+                getAllDescriptors().then((descriptors) => {
+                    
+                    // Give names to loanables for display purposes 
+                    const nameById = Object.fromEntries(descriptors.map((d) => [d.id, d.name]));
+                    const loanablesWithNames = activeLoanables.map((loanable) => ({
+                        ...loanable,
+                        name: nameById[loanable.descriptorId] + " " + loanable.unitNumber,
+                    }));
+
+                    setUpSearchableList(form.querySelector(".searchable-list"), loanablesWithNames);
+
+                    form.querySelector(".next-button").addEventListener("click", () => {
+                        
+                        // Find selected Loan
+                        const inputId = form.querySelector(".searchable-list li.selected");
+                        const inputName = inputId.textContent;
+                        const selectedLoanable = loanablesWithNames.find((loanable) => loanable.name == inputName);
+                        const selectedLoan = loans.find((loans) => loans.barcode === selectedLoanable?.barcode);
+
+                        // Select input for date
+                        const dateInput = form.querySelector(".date-input");
+
+                        // Set date picker date to agreed return date of selected loan, slice to fit date format
+                        dateInput.value = selectedLoan.agreedReturnDate.slice(0, 10);
+            
+                        form.addEventListener("submit", (e) => {
+                            console.log(selectedLoan);
+    
+                        });
+                    });
+                });
+            })
+        });
+        
+    }
+    });
+}
+
+function setUpDeleteLoanable() {
+    const form = document.getElementById("delete-loanable-dialog");
+
+    form.addEventListener("command", (event) => {
+    if (event.command === "show-modal") {
+
+        
+        
+        getAllLoanables().then((loanables) => {
+            getAllLoans().then((loans) => {
+                
+                // Filter for Loanables without active Loans
+                const nonActiveLoanables = loanables.filter((loanable) =>
+                    !loans.some((loan) => loan.barcode === loanable.barcode)
+                );
+
+                // If no non-active loans return
+                if (nonActiveLoanables.length < 1) { return; };
+                
+                getAllDescriptors().then((descriptors) => {
+                    
+                    // Give names to loanables for display purposes 
+                    const nameById = Object.fromEntries(descriptors.map((d) => [d.id, d.name]));
+                    const loanablesWithNames = nonActiveLoanables.map((loanable) => ({
+                        ...loanable,
+                        name: nameById[loanable.descriptorId] + " " + loanable.unitNumber,
+                    }));
+
+                    setUpSearchableList(form.querySelector(".searchable-list"), loanablesWithNames);
+
+                    const inputSearch = form.querySelector("input-list-search li.selected");
+                    const inputScan = document.getElementById("delete-loanable-item-id");
+
+                    if (inputScan.value === "") {return;};
+
+                    console.log("searchinout", inputSearch, "scannput", inputScan);
+
+                    form.addEventListener("submit", (e) => {
+                        console.log("searchinout", inputSearch, "scannput", inputScan.value);
+                    });
+                   
+                });
+            })
+        });
+        
+    }
+    });
 }

@@ -27,8 +27,8 @@ public class Server {
             OfficeController officeController) {
 
         Javalin app = Javalin.create(config -> {
-            config.requestLogger.http((context, ms) ->
-                    log.info("{} {} -> {} ({} ms)", context.method(), context.path(), context.statusCode(), ms));
+            config.requestLogger.http((context, ms) -> log.info("{} {} -> {} ({} ms)", context.method(), context.path(),
+                    context.statusCode(), ms));
             // When run from the repo, serve the source folder straight from disk for hot
             // reloads
             if (Files.isDirectory(Path.of(DEV_STATIC_DIR))) {
@@ -73,6 +73,7 @@ public class Server {
                 });
                 path("/loanables", () -> {
                     get(loanableController::getAll);
+                    post(loanableController::addLoanableItem);
                     path("/{barcode}", () -> {
                         get(loanableController::getOne);
                     });

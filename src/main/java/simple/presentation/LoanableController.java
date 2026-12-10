@@ -39,4 +39,8 @@ public class LoanableController {
         }
         context.json(loanable.get());
     }
+
+    public void addLoanableItem(Context context) {
+
+    }
 }
