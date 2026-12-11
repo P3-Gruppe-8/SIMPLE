@@ -97,7 +97,7 @@ export async function showAlertView(alertView, isRefresh) {
 }
 
 function hasNewerAlerts() {
-    /* 
+    /*
     checks if new alerts exist and then shows them
     next time the alerts page is opened.
     */
@@ -276,7 +276,6 @@ async function getActiveAlerts() {
     try {
         let JSONResponse = await getAlerts();
         rawAlertArray = JSON.parse(JSONResponse);
-        console.log(rawAlertArray);
     } catch (error) {
         console.log(error);
         return;
