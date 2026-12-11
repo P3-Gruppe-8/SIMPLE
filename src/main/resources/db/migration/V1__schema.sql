@@ -22,7 +22,10 @@ CREATE TABLE it_staffs (
   last_name VARCHAR(50) NOT NULL,
   -- Soft delete, null if not deleted
   it_staff_deleted TIMESTAMPTZ,
-  office_id INTEGER NOT NULL REFERENCES offices (office_id) ON DELETE CASCADE
+  -- NULL only for the default IT staff (see the end of this file), who works in every office.
+  office_id INTEGER REFERENCES offices (office_id) ON DELETE CASCADE,
+  -- The default IT staff can't be deleted, so someone can always log in.
+  CONSTRAINT undeletable_default_staff CHECK (office_id IS NOT NULL OR it_staff_deleted IS NULL)
 );
 
 -- The username has to be unique for users which are not soft deleted.
@@ -158,4 +161,13 @@ CREATE TABLE log_entries (
   info VARCHAR(500)
 );
 
+-- Default data: what an empty database needs so someone can log in and set up the rest.
 
+-- The first office, so the login page has an office to choose.
+INSERT INTO offices (office_address, office_name)
+VALUES ('Aalborg', 'Aalborg');
+
+-- The default IT staff has no office, so they work in every office,
+-- also ones created later.
+INSERT INTO it_staffs (username, first_name, last_name)
+VALUES ('default', 'Default', 'Admin');

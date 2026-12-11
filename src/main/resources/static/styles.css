@@ -625,7 +625,8 @@ dialog[open] {
 }
 
 .form-field input,
-.form-field select {
+.form-field select,
+.form-field textarea {
     font-family: inherit;
     font-weight: 800;
     font-size: clamp(1rem, 7cqi, 2rem);
@@ -633,6 +634,10 @@ dialog[open] {
     min-width: 0;
     border: 3px solid var(--border);
     border-radius: 12px;
+}
+
+.form-field textarea {
+    resize: vertical;
 }
 
 .form-field .short-input {

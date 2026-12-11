@@ -5,7 +5,7 @@ public class LogEntry {
     private final LogEntryType type;
     private final int officeId;
     private Integer itStaffId, descriptorId, loanableId, loanId;
-    private Integer stockAlertId, loanAlertId, inactivityAlertId, quantityDelta;
+    private Integer stockAlertId, loanAlertId, quantityDelta;
     private String borrower, info;
 
     public LogEntry(LogEntryType type, int officeId) {
@@ -45,11 +45,6 @@ public class LogEntry {
 
     public LogEntry loanAlert(int id) {
         this.loanAlertId = id;
-        return this;
-    }
-
-    public LogEntry inactivityAlert(int id) {
-        this.inactivityAlertId = id;
         return this;
     }
 
@@ -97,10 +92,6 @@ public class LogEntry {
 
     public Integer getLoanAlertId() {
         return loanAlertId;
-    }
-
-    public Integer getInactivityAlertId() {
-        return inactivityAlertId;
     }
 
     public String getBorrower() {

@@ -1,4 +1,5 @@
 import {
+    createOffice,
     deleteBarcode,
     deleteLoanableDescriptor,
     deleteStaff,
@@ -319,15 +320,23 @@ async function loadStaff() {
 }
 
 function createStaffRow(member) {
-    const deleteButton = document.createElement("button");
-    deleteButton.type = "button";
-    deleteButton.className = "raised red";
-    deleteButton.textContent = "Delete";
-    deleteButton.addEventListener("click", () => removeStaff(member));
-
     const actions = document.createElement("td");
     actions.className = "row-actions";
-    actions.append(deleteButton);
+    // usernames are stored trimmed and lowercase
+    const isYou = member.username === staffId.trim().toLowerCase();
+    if (!member.deletable) {
+        // the default IT staff works in every office and can't be deleted
+        actions.textContent = "All offices";
+    } else if (isYou) {
+        actions.textContent = "You"; // you can't delete yourself
+    } else {
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.className = "raised red";
+        deleteButton.textContent = "Delete";
+        deleteButton.addEventListener("click", () => removeStaff(member));
+        actions.append(deleteButton);
+    }
 
     const row = createRow(member.username, member.firstName, member.lastName);
     row.firstElementChild.className = "staff-id";
@@ -368,6 +377,44 @@ async function removeStaff(member) {
     }
     await loadStaff();
 }
+
+const officeList = document.getElementById("officeList");
+const officeDialog = document.getElementById("officeDialog");
+const officeForm = document.getElementById("officeForm");
+
+async function loadOfficeList() {
+    let offices;
+    try {
+        offices = await getOffices();
+    } catch (error) {
+        showToast(error.message, true);
+        return;
+    }
+    officeList.replaceChildren();
+    for (const office of offices) {
+        officeList.append(createRow(office.name));
+    }
+}
+
+document.getElementById("createOfficeButton").addEventListener("click", () => {
+    officeForm.reset();
+    officeDialog.showModal();
+});
+
+officeForm.addEventListener("submit", async () => {
+    const fields = officeForm.elements;
+    const office = {
+        name: fields.name.value.trim(),
+        address: fields.address.value.trim(),
+    };
+    try {
+        showToast(await createOffice(office));
+    } catch (error) {
+        showToast(error.message, true);
+    }
+    await loadOfficeList();
+    await loadLogOffices(); // so the new office can be picked in the Log tab
+});
 
 const loanList = document.getElementById("loanList");
 const loanListEmpty = document.getElementById("loanListEmpty");
@@ -477,6 +524,7 @@ const logEventNames = {
     LOANABLE_DESCRIPTOR_DELETED: "Loanable type deleted",
     IT_STAFF_ADDED: "Staff added",
     IT_STAFF_DELETED: "Staff deleted",
+    OFFICE_CREATED: "Office created",
     RAISED_STOCK_ALERT: "Low stock alert",
     RAISED_LOAN_ALERT: "Overdue loan alert",
     CLEARED_STOCK_ALERT: "Low stock alert cleared",
@@ -496,6 +544,7 @@ for (const type of sortedEventTypes) {
 
 // fills the office dropdown, starting on the office this browser is set to
 async function loadLogOffices() {
+    const chosen = logOfficeFilter.value;
     let offices;
     try {
         offices = await getOffices();
@@ -510,7 +559,7 @@ async function loadLogOffices() {
         option.textContent = office.name;
         logOfficeFilter.append(option);
     }
-    logOfficeFilter.value = getOfficeId();
+    logOfficeFilter.value = chosen === "" ? getOfficeId() : chosen;
     if (logOfficeFilter.value === "" && offices.length > 0) {
         logOfficeFilter.value = offices[0].id; // this browser's office is gone
     }
@@ -716,6 +765,7 @@ function formatDateTime(isoText) {
 if (loggedIn) {
     loadInventory();
     loadStaff();
+    loadOfficeList();
     loadLoans();
     loadLogOffices().then(loadLogStaff).then(loadLog);
 }

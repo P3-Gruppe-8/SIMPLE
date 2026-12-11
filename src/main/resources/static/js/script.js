@@ -6,6 +6,7 @@ import { setUpBarcodeField } from "./barcodeField.js";
 import { setUpReceipt } from "./receipt.js";
 import { setUpDialogs } from "./dialogs.js";
 import { askForStaffId } from "./staffIdDialog.js";
+import { askForOfficeIfMissing } from "./officeDialog.js";
 import { setUpSearchableList } from "./searchableList.js";
 import { setUpMultiStepDialog } from "./multiStepDialog.js";
 import { setUpFillableList } from "./fillableList.js";
@@ -45,6 +46,7 @@ addBarcodeListener((barcode) => {
 });
 
 setUpDialogs();
+askForOfficeIfMissing();
 
 for (const id of ["scanIdPrompt", "loanModeLogInScreen"]) {
     document

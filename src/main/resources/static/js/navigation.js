@@ -1,6 +1,11 @@
 // Mode switching and view history.
 import { checkStaff, writeOff } from "./api.js";
-import { endSession, isLoggedIn, startSession } from "./session.js";
+import {
+    endSession,
+    isDefaultStaff,
+    isLoggedIn,
+    startSession,
+} from "./session.js";
 import {
     currentAlertsArray,
     showAlertView,
@@ -168,10 +173,14 @@ export function showDebugView() {
     hideById("modeSwitch");
 }
 
-// throws if the server doesn't know the username
+// throws if the server doesn't know the username, or it is the default IT staff
 export async function logIn(username) {
     const currentView = viewHistory.at(-1);
     if (!["defaultView", "loanModeLogInScreen"].includes(currentView)) return;
+    if (isDefaultStaff(username)) {
+        // same message as the server's, so the kiosk doesn't reveal DEFAULT exists
+        throw new Error("Unknown staff ID " + username.trim().toUpperCase());
+    }
     await checkStaff(username);
     startSession(username);
     if (currentView === "defaultView") {

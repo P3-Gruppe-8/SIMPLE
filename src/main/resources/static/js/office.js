@@ -1,4 +1,4 @@
-// The office this tablet belongs to, chosen in the debug menu and remembered by the browser.
+// The office this tablet belongs to, chosen on first visit or in the debug menu, and remembered by the browser.
 
 const STORAGE_KEY = "officeId";
 
