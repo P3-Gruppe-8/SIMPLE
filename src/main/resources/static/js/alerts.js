@@ -271,7 +271,7 @@ function removeHtmlAlerts() {
 }
 
 async function getActiveAlerts() {
-    let rawAlertArray = []; // an array of three arrays: stock, loan and inactivity
+    let rawAlertArray = []; // an array of two arrays: stock and loan
 
     try {
         let JSONResponse = await getAlerts();
@@ -318,7 +318,7 @@ function getSplitAlertArray(rawAlertArray) {
 
 function addAlertType(splitAlertArray) {
     // array number determines the alert type
-    const alertTypeArray = ["stock", "loan", "inactivity"];
+    const alertTypeArray = ["stock", "loan"];
 
     for (let array in splitAlertArray) {
         for (let alert in splitAlertArray[array]) {
@@ -510,8 +510,6 @@ function addAlertTextContent(alertArray) {
                 );
 
                 alert.textContent = loanAlertTextContent;
-                break;
-            case "inactivity":
                 break;
             default:
                 throw new Error(
@@ -705,7 +703,6 @@ function createAlert(alert, alertNumber) {
     const stockString = "stock";
 
     const loanString = "loan";
-    const inactivityString = "inactivity";
 
     switch (alertType) {
         case "stock":
@@ -713,9 +710,6 @@ function createAlert(alert, alertNumber) {
             break;
         case "loan":
             classString = classString.concat(" ", loanString);
-            break;
-        case "inactivity":
-            classString = classString.concat(" ", inactivityString);
             break;
         default:
             throw new Error("Could not determine type of alert when building");
@@ -788,10 +782,6 @@ function createIcon(alertType, urgencyValue) {
     const loanImageClassString = "loan-img";
     const loanImagePathString = "images/address-book.svg";
 
-    const inactivityString = "inactivity-icon";
-    const inactivityImageClassString = "inactivity-img";
-    const inactivityImagePathString = "images/activity.svg";
-
     switch (alertType) {
         case "stock":
             classString = classString.concat(" ", stockString);
@@ -802,11 +792,6 @@ function createIcon(alertType, urgencyValue) {
             classString = classString.concat(" ", loanString);
             newImageElement.setAttribute("class", loanImageClassString);
             newImageElement.setAttribute("src", loanImagePathString);
-            break;
-        case "inactivity":
-            classString = classString.concat(" ", inactivityString);
-            newImageElement.setAttribute("class", inactivityImageClassString);
-            newImageElement.setAttribute("src", inactivityImagePathString);
             break;
         default:
             throw new Error("Could not determine type of alert when building");
