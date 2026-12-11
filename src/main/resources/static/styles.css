@@ -515,23 +515,12 @@ button.refresh {
     border-radius: 60px;
 }
 
-.inactivity-icon {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    border-radius: 60px;
-}
-
 .stock-img {
     width: 69% !important;
 }
 
 .loan-img {
     width: 74% !important;
-}
-
-.inactivity-img {
-    width: 65% !important;
 }
 
 .info {
