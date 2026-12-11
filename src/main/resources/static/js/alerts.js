@@ -2,7 +2,7 @@
 import { getAlerts } from "./api.js";
 import { hideById, popViewHistory, showById, showView } from "./navigation.js";
 
-let currentAlertsArray = []; // the clients alert array
+export let currentAlertsArray = []; // the clients alert array
 
 // get last sessions' alerts
 let localStorageAlerts = JSON.parse(localStorage.getItem("currentAlertsArray"));
@@ -81,7 +81,6 @@ export async function showAlertView(alertView, isRefresh) {
      * The two functions underneath are called again since
      * alerts have now been aged, which they have to called again.
      */
-    updateNumberOfActiveAlertsLabel(currentAlertsArray);
 
     localStorage.setItem(
         "currentAlertsArray",
@@ -98,7 +97,7 @@ export async function showAlertView(alertView, isRefresh) {
 }
 
 function hasNewerAlerts() {
-    /* 
+    /*
     checks if new alerts exist and then shows them
     next time the alerts page is opened.
     */
@@ -178,7 +177,7 @@ export async function updateAlerts() {
     buildHtmlAlerts(currentAlertsArray);
 }
 
-function updateNumberOfActiveAlertsLabel(preparedAlertArray) {
+export function updateNumberOfActiveAlertsLabel(preparedAlertArray) {
     /**
      * Counts number of active alerts and number of
      * new alerts, and then adds them to the alert button
@@ -192,6 +191,10 @@ function updateNumberOfActiveAlertsLabel(preparedAlertArray) {
         document
             .getElementById("alertButton")
             .querySelector(".button-label").textContent = alertLabelString;
+
+        document.getElementById("alertHeaderLabel").textContent =
+            alertLabelString;
+
         return;
     }
 
@@ -206,6 +209,9 @@ function updateNumberOfActiveAlertsLabel(preparedAlertArray) {
         document
             .getElementById("alertButton")
             .querySelector(".button-label").textContent = alertLabelString;
+
+        document.getElementById("alertHeaderLabel").textContent =
+            alertLabelString;
 
         return;
     }
@@ -222,6 +228,9 @@ function updateNumberOfActiveAlertsLabel(preparedAlertArray) {
             .getElementById("alertButton")
             .querySelector(".button-label").textContent = alertLabelString;
 
+        document.getElementById("alertHeaderLabel").textContent =
+            alertLabelString;
+
         return;
     }
 
@@ -230,6 +239,8 @@ function updateNumberOfActiveAlertsLabel(preparedAlertArray) {
     document
         .getElementById("alertButton")
         .querySelector(".button-label").textContent = alertLabelString;
+
+    document.getElementById("alertHeaderLabel").textContent = alertLabelString;
 }
 
 function getNewAlertsCount(preparedAlertArray) {
@@ -265,7 +276,6 @@ async function getActiveAlerts() {
     try {
         let JSONResponse = await getAlerts();
         rawAlertArray = JSON.parse(JSONResponse);
-        console.log(rawAlertArray);
     } catch (error) {
         console.log(error);
         return;
