@@ -16,6 +16,9 @@ public class DatabaseConnection {
     private final String password = dotenv.get("DB_PASSWORD");
     private final String url = dotenv.get("DB_URL");
 
+    // Only set locally; missing means production.
+    private final boolean devMode = "true".equalsIgnoreCase(dotenv.get("DEV_MODE"));
+
     // Throws error if environment variables are not configured
     public DatabaseConnection() {
         if (url == null
@@ -28,15 +31,24 @@ public class DatabaseConnection {
         }
     }
 
-    // Applies pending database migrations before the server starts.
+    // Dev: wipe and reseed on every start. Production: only apply new migrations.
     public void migrate() {
+        String[] locations;
+        if (devMode) {
+            locations = new String[] {"classpath:db/migration", "classpath:db/main-seed"};
+        } else {
+            locations = new String[] {"classpath:db/migration"};
+        }
+
         Flyway flyway = Flyway.configure()
                 .dataSource(url, username, password)
-                .cleanDisabled(false)
-                .locations("classpath:db/migration", "classpath:db/main-seed")
+                .cleanDisabled(!devMode)
+                .locations(locations)
                 .load();
 
-        flyway.clean();
+        if (devMode) {
+            flyway.clean();
+        }
         flyway.migrate();
     }
 

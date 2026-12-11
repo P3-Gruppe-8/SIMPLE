@@ -71,7 +71,7 @@ BEGIN
     -- Offices
     -- =========================================
 
-    -- Aalborg is the default office from V1.
+    -- Aalborg is the default office from V2__defaults.sql.
     SELECT office_id INTO aalborg_id
     FROM offices
     WHERE office_name = 'Aalborg';
