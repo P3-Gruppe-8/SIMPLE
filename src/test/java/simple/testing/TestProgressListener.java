@@ -33,7 +33,7 @@ public class TestProgressListener implements TestExecutionListener {
             testName = className + "." + testName;
         }
 
-        System.out.printf("%n[%d/%d] RUNNING TEST: %s%n", currentTest.incrementAndGet(), totalTests, testName);
-        System.out.println();
+        System.out.printf("%n[%d/%d] RUNNING TEST: %s%n",
+                currentTest.incrementAndGet(), totalTests, testName);
     }
 }
