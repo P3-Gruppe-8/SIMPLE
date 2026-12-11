@@ -22,6 +22,12 @@
       <scope>test</scope>
     </dependency>
     <dependency>
+      <groupId>com.tngtech.archunit</groupId>
+      <artifactId>archunit</artifactId>
+      <version>1.5.1</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
       <groupId>io.javalin</groupId>
       <artifactId>javalin</artifactId>
       <version>7.2.4</version>
@@ -114,6 +120,9 @@
                     <exclude>META-INF/*.SF</exclude>
                     <exclude>META-INF/*.DSA</exclude>
                     <exclude>META-INF/*.RSA</exclude>
+                    <!-- The app runs on the classpath, so module descriptors are unused -->
+                    <exclude>module-info.class</exclude>
+                    <exclude>META-INF/versions/*/module-info.class</exclude>
                   </excludes>
                 </filter>
               </filters>
@@ -154,4 +163,13 @@
       </plugin>
     </plugins>
   </build>
+  <profiles>
+    <!-- ./mvnw -Ptests runs unit and integration tests without building the jar -->
+    <profile>
+      <id>tests</id>
+      <build>
+        <defaultGoal>test failsafe:integration-test failsafe:verify</defaultGoal>
+      </build>
+    </profile>
+  </profiles>
 </project>

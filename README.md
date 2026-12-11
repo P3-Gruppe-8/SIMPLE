@@ -22,6 +22,12 @@ Test:
 ./mvnw test
 ```
 
+Unit and integration tests, without building the jar (needs the test database on port 5433):
+
+```bash
+./mvnw -Ptests
+```
+
 ### Windows
 
 Build and run:
@@ -34,6 +40,12 @@ Test:
 
 ```powershell
 .\mvnw.cmd test
+```
+
+Unit and integration tests, without building the jar:
+
+```powershell
+.\mvnw.cmd -Ptests
 ```
 
 ## Troubleshooting
