@@ -43,7 +43,11 @@ export async function registerLoanableDescriptor(descriptor) {
 }
 
 export async function registerLoanableItem(loanable) {
-    return await send("POST", "descriptors/loanable", descriptor);
+    return await send("POST", "loanables/create", loanable);
+}
+
+export async function deleteLoanableItem(id) {
+    return await send("POST", `loanables/delete/${id}`);
 }
 
 // adds another barcode to the consumable item type with this id
@@ -176,4 +180,8 @@ export async function newLoan(loanDetails) {
 
 export async function getAlerts() {
     return await send("GET", "alerts/");
+}
+
+export async function changeAgreedReturnDate(newLoanDetails) {
+    return await send("POST", "loan-agreements/update", newLoanDetails)
 }
