@@ -42,8 +42,10 @@ public class LoanableService {
         int expected = 1;
 
         for (Loanable loanable : loanables) {
-            if (loanable.unitNumber() == expected) expected++;
-            else break;
+            if (loanable.unitNumber() == expected)
+                expected++;
+            else
+                break;
         }
 
         LoanableLogEntry loanable = loanableDao.create(loanableRegistration, expected);
@@ -67,7 +69,7 @@ public class LoanableService {
         }
     }
 
-    void softDelete(int loanableId, int officeId, String itStaffUsername) {
+    public void softDelete(int loanableId, int officeId, String itStaffUsername) {
         int itStaffId = itStaffService.requireId(itStaffUsername, officeId);
         LoanableLogEntry loanable = loanableDao.softDelete(loanableId, officeId);
 
