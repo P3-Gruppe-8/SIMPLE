@@ -12,7 +12,6 @@ import { setUpReceipt } from "./receipt.js";
 import { setUpDialogs } from "./dialogs.js";
 import { askForStaffId } from "./staffIdDialog.js";
 import { setUpMultiStepDialog } from "./multiStepDialog.js";
-import { setUpFilledList } from "./filledList.js";
 import { setUpDatePicker } from "./datePicker.js";
 
 disableEnterToSubmit();
@@ -25,7 +24,6 @@ setUpReceipt(document.getElementById("count-receipt"));
 document
     .querySelectorAll("dialog:has(.form-step)")
     .forEach(setUpMultiStepDialog);
-document.querySelectorAll(".filled-list").forEach(setUpFilledList);
 document.querySelectorAll(".date-picker").forEach(setUpDatePicker);
 
 addBarcodeListener((barcode) => {
