@@ -36,6 +36,7 @@ export function setUpSearchableList(element, list) {
 
     // Make list items clickable
     ul.addEventListener("click", (e) => {
+        input.dispatchEvent(new Event("input", { bubbles: true }));
         const li = e.target.closest("li");
         if (!li || !ul.contains(li)) return;
 
