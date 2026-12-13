@@ -6,12 +6,16 @@ import static simple.presentation.RequestHeaders.requireStaffId;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
 import io.javalin.http.NotFoundResponse;
+
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import simple.domain.exception.AffectedRowsException;
 import simple.domain.exception.AlreadyExistsException;
+import simple.domain.exception.ImpossibleDateException;
 import simple.domain.exception.NotFoundException;
 import simple.domain.itemmanagement.Loanable;
 import simple.domain.transactionmanagement.LoanAgreement;
@@ -59,8 +63,8 @@ public class LoanController {
     public void getOne(Context context) {
         OffsetDateTime now = OffsetDateTime.now();
         try {
-            Optional<LoanAgreement> optionalLoan =
-                    loanService.getOneLoan(context.pathParam("barcode"), requireOfficeId(context));
+            Optional<LoanAgreement> optionalLoan = loanService.getOneLoan(context.pathParam("barcode"),
+                    requireOfficeId(context));
 
             if (optionalLoan.isEmpty()) {
                 context.status(HttpStatus.NOT_FOUND);
@@ -91,11 +95,28 @@ public class LoanController {
     public void create(Context context) {
         LoanAgreementRegistration loanAgreementRegistration = context.bodyAsClass(LoanAgreementRegistration.class);
         try {
-            Loanable loanable =
-                    loanService.lend(loanAgreementRegistration, requireOfficeId(context), requireStaffId(context));
+            Loanable loanable = loanService.lend(loanAgreementRegistration, requireOfficeId(context),
+                    requireStaffId(context));
             context.result("Lended " + loanable.descriptor().name() + " #" + loanable.unitNumber());
         } catch (AlreadyExistsException e) {
             context.status(HttpStatus.CONFLICT).result(e.getMessage());
+        } catch (NotFoundException e) {
+            context.status(HttpStatus.NOT_FOUND).result(e.getMessage());
+        }
+    }
+
+    public void changeDate(Context context) {
+        LoanAgreementNewDate loanAgreementNewDate = context.bodyAsClass(LoanAgreementNewDate.class);
+        OffsetDateTime newAgreedReturnDateTime = LocalDate.parse(loanAgreementNewDate.newAgreedReturnDate())
+                .atTime(23, 59, 59)
+                .atOffset(ZoneOffset.UTC);
+
+        try {
+            boolean changedDate = loanService.changeDate(newAgreedReturnDateTime,
+                    loanAgreementNewDate.id(), requireOfficeId(context), requireStaffId(context));
+            if (!changedDate) {
+                throw new ImpossibleDateException("Date not possible: Date is before today");
+            }
         } catch (NotFoundException e) {
             context.status(HttpStatus.NOT_FOUND).result(e.getMessage());
         }
