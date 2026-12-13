@@ -7,9 +7,11 @@ import java.util.Optional;
 import simple.dataaccess.config.DatabaseConnection;
 import simple.dataaccess.dao.LoanableDAO;
 import simple.dataaccess.jdbc.rowMapping.LoanableMap;
+import simple.domain.exception.ActiveLoanException;
 import simple.domain.exception.AffectedRowsException;
 import simple.domain.exception.AlreadyExistsException;
 import simple.domain.exception.DataAccessException;
+import simple.domain.exception.LoanableOnLoanException;
 import simple.domain.itemmanagement.Loanable;
 import simple.domain.itemmanagement.LoanableLogEntry;
 import simple.domain.itemmanagement.LoanableRegistration;
@@ -27,9 +29,9 @@ public class JdbcLoanableDAO implements LoanableDAO {
 
         DatabaseConnection db = new DatabaseConnection();
         try (Connection connection = db.getDbConnection();
-                PreparedStatement statement = connection.prepareStatement(SQL); ) {
+                PreparedStatement statement = connection.prepareStatement(SQL);) {
             statement.setString(1, barcode);
-            try (ResultSet result = statement.executeQuery(); ) {
+            try (ResultSet result = statement.executeQuery();) {
                 return result.next() ? Optional.of(LoanableMap.mapRow(result)) : Optional.empty();
             }
         } catch (SQLException e) {
@@ -51,9 +53,9 @@ public class JdbcLoanableDAO implements LoanableDAO {
 
         DatabaseConnection db = new DatabaseConnection();
         try (Connection connection = db.getDbConnection();
-                PreparedStatement statement = connection.prepareStatement(SQL); ) {
+                PreparedStatement statement = connection.prepareStatement(SQL);) {
             statement.setInt(1, descriptorId);
-            try (ResultSet result = statement.executeQuery(); ) {
+            try (ResultSet result = statement.executeQuery();) {
                 while (result.next()) {
                     loanables.add(LoanableMap.mapRow(result));
                 }
@@ -96,7 +98,16 @@ public class JdbcLoanableDAO implements LoanableDAO {
     }
 
     public LoanableLogEntry softDelete(int loanableId, int officeId) {
-        final String SQL = """
+        final String SQL_ACTIVE_LOAN_EXISTS = """
+                    SELECT EXISTS (
+                        SELECT 1
+                        FROM loan_agreements
+                        WHERE loanable_id = ?
+                            AND actual_return_date IS NULL
+                )
+                """;
+
+        final String SQL_DELETE_LOANABLE = """
                 UPDATE loanables
                 SET loanable_deleted = ?
                 FROM descriptors
@@ -104,12 +115,6 @@ public class JdbcLoanableDAO implements LoanableDAO {
                     AND loanables.loanable_id = ?
                     AND loanables.loanable_deleted IS NULL
                     AND descriptors.office_id = ?
-                    AND NOT EXISTS (
-                        SELECT 1
-                        FROM loan_agreements
-                        WHERE loan_agreements.loanable_id = loanables.loanable_id
-                            AND loan_agreements.actual_return_date IS NULL
-                    )
                 RETURNING *
                 """;
 
@@ -118,7 +123,17 @@ public class JdbcLoanableDAO implements LoanableDAO {
 
         try (Connection connection = db.getDbConnection()) {
             connection.setAutoCommit(false);
-            try (PreparedStatement statement = connection.prepareStatement(SQL)) {
+            try (PreparedStatement check = connection.prepareStatement(SQL_ACTIVE_LOAN_EXISTS)) {
+                check.setInt(1, loanableId);
+                try (ResultSet checkResult = check.executeQuery()) {
+                    checkResult.next();
+                    if (checkResult.getBoolean(1)) {
+                        throw new LoanableOnLoanException("Loanable has an active loan and cannot be deleted");
+                    }
+                }
+            }
+
+            try (PreparedStatement statement = connection.prepareStatement(SQL_DELETE_LOANABLE)) {
                 statement.setObject(1, OffsetDateTime.now());
                 statement.setInt(2, loanableId);
                 statement.setInt(3, officeId);
