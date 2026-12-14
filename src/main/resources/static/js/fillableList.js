@@ -1,13 +1,17 @@
-export function setUpFillableList(element) {
-    // Get list (change to actual data)
-    const list = element.querySelector(".search-result");
-    if (!list) return;
+export function setUpFillableList(element, list) {
+    if (!list) {
+        //if no descriptor
+        console.log("no list");
+        return;
+    }
 
-    const source = list.querySelector("li a");
-    if (!source) return;
+    // Create html list elements
+    const li = document.createElement("li");
+    const a = document.createElement("a");
+    li.append(a);
 
     // Split list by semi-colon and trim
-    const fields = source.textContent
+    const fields = list
         .split(";")
         .map((field) => field.trim().replace(/\s+/g, " "))
         .filter(Boolean);
@@ -25,7 +29,7 @@ export function setUpFillableList(element) {
 
         const label = document.createElement("label");
         label.htmlFor = id;
-        label.textContent = fieldName;
+        label.textContent = fieldName + ":";
 
         const input = document.createElement("input");
         input.type = "text";
@@ -39,6 +43,10 @@ export function setUpFillableList(element) {
         container.append(wrapper);
     });
 
-    // Insert div element
-    list.replaceWith(container);
+    // Replace the previous fields, if they dont exits replace the placeholder <ul>
+    const target =
+        element.querySelector(".fillable-fields") ??
+        element.querySelector(".search-result");
+
+    target.replaceWith(container);
 }

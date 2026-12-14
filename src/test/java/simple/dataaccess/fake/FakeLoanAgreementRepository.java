@@ -24,10 +24,11 @@ public class FakeLoanAgreementRepository implements LoanAgreementRepository {
         this.itStaff = itStaff;
     }
 
-    // these are just used when setting up the tests. Unlike create(), it keeps the registration's loan time,
+    // these are just used when setting up the tests. Unlike create(), it takes a loan time,
     // so a test can make a loan that is already overdue.
-    public LoanAgreement seedLoanAgreement(LoanAgreementRegistration registration, int loanableId, int lenderId) {
-        return add(registration.loanTime(), registration, loanableId, lenderId);
+    public LoanAgreement seedLoanAgreement(
+            OffsetDateTime loanTime, LoanAgreementRegistration registration, int loanableId, int lenderId) {
+        return add(loanTime, registration, loanableId, lenderId);
     }
 
     // also used by FakeLoanAlertDAO. Includes returned loans.
@@ -115,6 +116,19 @@ public class FakeLoanAgreementRepository implements LoanAgreementRepository {
             }
         }
         return result;
+    }
+
+    // Active loans only, like the SQL
+    @Override
+    public Optional<LoanAgreement> findActiveByBarcode(String barcode, int officeId) {
+        for (LoanAgreement loan : loanAgreements) {
+            if (loan.actualReturnDate() == null
+                    && loan.loanable().barcode().equals(barcode)
+                    && loan.loanable().descriptor().officeId() == officeId) {
+                return Optional.of(loan);
+            }
+        }
+        return Optional.empty();
     }
 
     private Loanable findLoanable(int loanableId) {

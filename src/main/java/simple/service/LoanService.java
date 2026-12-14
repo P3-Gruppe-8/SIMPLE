@@ -5,6 +5,8 @@ import java.util.ArrayList;
 import java.util.Optional;
 import simple.dataaccess.dao.LogEntryDAO;
 import simple.dataaccess.repository.LoanAgreementRepository;
+import simple.domain.exception.ImpossibleDateException;
+import simple.domain.exception.NotFoundException;
 import simple.domain.itemmanagement.Barcodes;
 import simple.domain.itemmanagement.Loanable;
 import simple.domain.logging.LogEntry;
@@ -63,18 +65,19 @@ public class LoanService {
         }
     }
 
-    public boolean lend(
-            LoanAgreementRegistration loanAgreementRegistration, int lenderId, int officeId, String itStaffUsername) {
+    public Loanable lend(LoanAgreementRegistration loanAgreementRegistration, int officeId, String itStaffUsername) {
 
         int itStaffId = itStaffService.requireId(itStaffUsername, officeId);
         Optional<Loanable> loanable = loanableService.getLoanable(loanAgreementRegistration.loanableBarcode());
 
-        if (loanable.isEmpty()) return false;
+        if (loanable.isEmpty() || loanable.get().descriptor().officeId() != officeId) {
+            throw new NotFoundException("Loanable not found");
+        }
 
-        if (loanable.get().deleted() != null) return false;
+        if (loanable.get().deleted() != null) throw new NotFoundException("Loanable has been deleted");
 
         LoanAgreementLogEntry loanAgreement = loanAgreementRepository.create(
-                loanAgreementRegistration, loanable.get().id(), lenderId);
+                loanAgreementRegistration, loanable.get().id(), itStaffId);
 
         // Create log entry for making a loan agreement.
         // info keeps the due date, since extending the loan changes it on the loan.
@@ -89,45 +92,44 @@ public class LoanService {
         logEntryDAO.insert(entry);
 
         // Check quantity and clear stock alert if quantity is above threshold
-        Optional<Loanable> optionalLoanable = loanableService.getLoanable(loanAgreementRegistration.loanableBarcode());
+        int loanableId = loanable.get().id();
+        int quantity = loanableService.getQuantity(loanableId, officeId);
+        alertService.raiseStockAlertIfNeeded(loanableId, quantity, officeId);
 
-        if (!optionalLoanable.isEmpty()) {
-
-            int loanableId = optionalLoanable.get().id();
-            int quantity = loanableService.getQuantity(loanableId, officeId);
-            alertService.raiseStockAlertIfNeeded(loanableId, quantity, officeId);
-        }
-
-        return true;
+        return loanable.get();
     }
 
-    public boolean changeDate(OffsetDateTime newDate, int loanAgreementId, int officeId, String itStaffUsername) {
+    public void changeDate(OffsetDateTime newDate, int loanAgreementId, int officeId, String itStaffUsername) {
         int itStaffId = itStaffService.requireId(itStaffUsername, officeId);
 
-        if (newDate.isAfter(OffsetDateTime.now())) {
+        if (!newDate.isAfter(OffsetDateTime.now())) {
+            throw new ImpossibleDateException("The return date must be in the future");
+        }
 
-            loanAgreementRepository.changeReturnDate(newDate, loanAgreementId);
-            LoanAgreement loanAgreement =
-                    loanAgreementRepository.findById(loanAgreementId).orElseThrow();
-            Loanable loanable = loanAgreement.loanable();
+        loanAgreementRepository.changeReturnDate(newDate, loanAgreementId);
+        LoanAgreement loanAgreement =
+                loanAgreementRepository.findById(loanAgreementId).orElseThrow();
+        Loanable loanable = loanAgreement.loanable();
 
-            // Create log entry for extending a loan agreement
-            logEntryDAO.insert(new LogEntry(LogEntryType.LOAN_EXTENDED, officeId)
-                    .loan(loanAgreementId)
-                    .itStaff(itStaffId)
-                    .descriptor(loanable.descriptor().id())
-                    .loanable(loanable.id())
-                    .borrower(loanAgreement.borrower())
-                    .info(newDate.toString()));
+        // Create log entry for extending a loan agreement
+        logEntryDAO.insert(new LogEntry(LogEntryType.LOAN_EXTENDED, officeId)
+                .loan(loanAgreementId)
+                .itStaff(itStaffId)
+                .descriptor(loanable.descriptor().id())
+                .loanable(loanable.id())
+                .borrower(loanAgreement.borrower())
+                .info(newDate.toString()));
 
-            alertService.clearLoanAlertIfNeeded(loanAgreement, officeId);
-        } else return false;
-
-        return true;
+        alertService.clearLoanAlertIfNeeded(loanAgreement, officeId);
     }
 
     public ArrayList<LoanAgreement> getAllLoans(int officeId) {
 
         return loanAgreementRepository.findAll(officeId);
+    }
+
+    public Optional<LoanAgreement> getOneLoan(String barcode, int officeId) {
+
+        return loanAgreementRepository.findActiveByBarcode(Barcodes.normalize(barcode), officeId);
     }
 }

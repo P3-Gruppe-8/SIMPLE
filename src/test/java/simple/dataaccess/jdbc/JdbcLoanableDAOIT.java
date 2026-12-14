@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import simple.dataaccess.config.DatabaseConnection;
 import simple.domain.exception.AffectedRowsException;
 import simple.domain.exception.AlreadyExistsException;
+import simple.domain.exception.LoanableOnLoanException;
 import simple.domain.itemmanagement.Descriptor;
 import simple.domain.itemmanagement.Loanable;
 import simple.domain.itemmanagement.LoanableLogEntry;
@@ -247,8 +248,8 @@ class JdbcLoanableDAOIT extends DatabaseTest {
         Loanable overdue = overdueLookup.orElseThrow();
 
         // ACT: Attempt to delete each of the two loaned laptops.
-        assertThrows(AffectedRowsException.class, () -> loanableDao.softDelete(borrowed.id(), AALBORG_OFFICE_ID));
-        assertThrows(AffectedRowsException.class, () -> loanableDao.softDelete(overdue.id(), AALBORG_OFFICE_ID));
+        assertThrows(LoanableOnLoanException.class, () -> loanableDao.softDelete(borrowed.id(), AALBORG_OFFICE_ID));
+        assertThrows(LoanableOnLoanException.class, () -> loanableDao.softDelete(overdue.id(), AALBORG_OFFICE_ID));
 
         // ASSERT: Both laptops should still resolve by barcode.
         Optional<Loanable> storedBorrowedLookup = loanableDao.findByBarcode(BORROWED_BARCODE);

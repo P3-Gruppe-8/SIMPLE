@@ -1,4 +1,9 @@
-import { logIn, quickWriteOff } from "./navigation.js";
+import {
+    logIn,
+    quickWriteOff,
+    quickLendOrReturn,
+    getCurrentMode,
+} from "./navigation.js";
 import { staffUsername } from "./session.js";
 import { showErrorToast } from "./toast.js";
 import { addBarcodeListener, disableEnterToSubmit } from "./scanning.js";
@@ -7,10 +12,7 @@ import { setUpReceipt } from "./receipt.js";
 import { setUpDialogs } from "./dialogs.js";
 import { askForStaffId } from "./staffIdDialog.js";
 import { askForOfficeIfMissing } from "./officeDialog.js";
-import { setUpSearchableList } from "./searchableList.js";
 import { setUpMultiStepDialog } from "./multiStepDialog.js";
-import { setUpFillableList } from "./fillableList.js";
-import { setUpFilledList } from "./filledList.js";
 import { setUpDatePicker } from "./datePicker.js";
 
 disableEnterToSubmit();
@@ -20,12 +22,9 @@ document.querySelectorAll(".barcode-field").forEach(setUpBarcodeField);
 setUpReceipt(document.getElementById("write-off-receipt"));
 setUpReceipt(document.getElementById("restock-receipt"));
 setUpReceipt(document.getElementById("count-receipt"));
-document.querySelectorAll(".searchable-list").forEach(setUpSearchableList);
 document
     .querySelectorAll("dialog:has(.form-step)")
     .forEach(setUpMultiStepDialog);
-document.querySelectorAll(".fillable-list").forEach(setUpFillableList);
-document.querySelectorAll(".filled-list").forEach(setUpFilledList);
 document.querySelectorAll(".date-picker").forEach(setUpDatePicker);
 
 addBarcodeListener((barcode) => {
@@ -41,7 +40,11 @@ addBarcodeListener((barcode) => {
             showErrorToast(error.message);
         });
     } else {
-        quickWriteOff(barcode);
+        if (getCurrentMode() === "loanMode") {
+            quickLendOrReturn(barcode);
+        } else {
+            quickWriteOff(barcode);
+        }
     }
 });
 

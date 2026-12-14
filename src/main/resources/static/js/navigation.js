@@ -1,5 +1,11 @@
 // Mode switching and view history.
-import { checkStaff, writeOff } from "./api.js";
+import {
+    checkStaff,
+    writeOff,
+    getOneLoan,
+    getOneLoanable,
+    getItemDetails,
+} from "./api.js";
 import {
     endSession,
     isDefaultStaff,
@@ -85,6 +91,10 @@ export function showById(id) {
 }
 
 let currentMode = null;
+
+export function getCurrentMode() {
+    return currentMode;
+}
 
 // the first view of each mode is a "root view"
 const rootViews = ["defaultView", "loanModeLogInScreen", "loanModeHomeScreen"];
@@ -211,4 +221,40 @@ export function quickWriteOff(barcode) {
             console.error(error);
             showErrorToast(error.message);
         });
+}
+
+// a scan on the loan home screen: return the item if it is lent, otherwise lend it
+export async function quickLendOrReturn(barcode) {
+    if (viewHistory.at(-1) !== "loanModeHomeScreen") return;
+    try {
+        if (await exists(() => getOneLoan(barcode))) {
+            openWithBarcode("return-loanable-dialog", barcode);
+        } else if (await exists(() => getOneLoanable(barcode))) {
+            openWithBarcode("create-loan-dialog", barcode);
+        } else if (await exists(() => getItemDetails(barcode))) {
+            showErrorToast("Consumables cannot be lent");
+        } else {
+            showErrorToast("No item has this barcode");
+        }
+    } catch (error) {
+        console.error(error);
+        showErrorToast(error.message);
+    }
+}
+
+// false on 404, so other errors (like a database outage) still reach the user
+async function exists(lookup) {
+    try {
+        await lookup();
+        return true;
+    } catch (error) {
+        if (error.status === 404) return false;
+        throw error;
+    }
+}
+
+function openWithBarcode(dialogId, barcode) {
+    const dialog = document.getElementById(dialogId);
+    dialog.querySelector(".barcode-field").dataset.prefill = barcode;
+    dialog.showModal();
 }

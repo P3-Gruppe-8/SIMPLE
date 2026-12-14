@@ -78,10 +78,18 @@ public class Server {
                 });
                 path("/loanables", () -> {
                     get(loanableController::getAll);
+                    post(loanableController::create);
+                    delete("/id/{id}", loanableController::softDelete);
+                    get("/{barcode}", loanableController::getOne);
                 });
                 path("/loan-agreements", () -> {
                     get(loanController::getAll);
-                    delete("/{barcode}", loanController::delete);
+                    post(loanController::create);
+                    post("/id/{id}/return-date", loanController::changeDate);
+                    path("/{barcode}", () -> {
+                        get(loanController::getOne);
+                        delete(loanController::delete);
+                    });
                 });
                 path("/staff", () -> {
                     get(itStaffController::getAll);

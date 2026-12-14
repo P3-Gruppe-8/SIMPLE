@@ -8,6 +8,7 @@ import simple.dataaccess.config.DatabaseConnection;
 import simple.dataaccess.jdbc.rowMapping.LoanAgreementMap;
 import simple.dataaccess.repository.LoanAgreementRepository;
 import simple.domain.exception.AffectedRowsException;
+import simple.domain.exception.AlreadyExistsException;
 import simple.domain.exception.DataAccessException;
 import simple.domain.transactionmanagement.LoanAgreement;
 import simple.domain.transactionmanagement.LoanAgreementLogEntry;
@@ -126,6 +127,9 @@ public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
                 throw e;
             }
         } catch (SQLException e) {
+            if ("23505".equals(e.getSQLState())) {
+                throw new AlreadyExistsException("Failed to create loan agreement: Loanable already on loan", e);
+            }
             throw new DataAccessException("Failed to create loan agreement", e);
         }
     }
@@ -191,6 +195,33 @@ public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
                     "Database error: Failed to retrieve loan agreements for office " + officeId, e);
         }
         return loanAgreements;
+    }
+
+    public Optional<LoanAgreement> findActiveByBarcode(String barcode, int officeId) {
+        final String SQL = """
+                SELECT loan_agreements.*, loanables.*, descriptors.*, it_staffs.*
+                FROM loan_agreements
+                JOIN loanables ON loan_agreements.loanable_id = loanables.loanable_id
+                JOIN descriptors ON loanables.descriptor_id = descriptors.descriptor_id
+                JOIN it_staffs ON loan_agreements.lender_id = it_staffs.it_staff_id
+                WHERE loan_agreements.actual_return_date IS NULL
+                AND loanables.loanable_barcode = ?
+                AND descriptors.office_id = ?
+                """;
+
+        DatabaseConnection db = new DatabaseConnection();
+        try (Connection connection = db.getDbConnection();
+                PreparedStatement statement = connection.prepareStatement(SQL)) {
+            statement.setString(1, barcode);
+            statement.setInt(2, officeId);
+
+            try (ResultSet result = statement.executeQuery()) {
+                return result.next() ? Optional.of(LoanAgreementMap.mapRow(result)) : Optional.empty();
+            }
+        } catch (SQLException e) {
+            throw new DataAccessException(
+                    "Database error: Failed to retrieve loan agreement for office " + officeId, e);
+        }
     }
 
     public Optional<LoanAgreement> findById(int loanAgreementId) {

@@ -64,8 +64,8 @@ class AlertServiceTest {
         OffsetDateTime loanTime = OffsetDateTime.now().minusDays(10);
         OffsetDateTime returnDate = OffsetDateTime.now().minusDays(1);
         LoanAgreementRegistration registration =
-                new LoanAgreementRegistration(loanTime, returnDate, BORROWER_USERNAME, null, LAPTOP_BARCODE);
-        LoanAgreement loan = loans.seedLoanAgreement(registration, unit.id(), lender.id());
+                new LoanAgreementRegistration(returnDate, BORROWER_USERNAME, null, LAPTOP_BARCODE);
+        LoanAgreement loan = loans.seedLoanAgreement(loanTime, registration, unit.id(), lender.id());
         loanAlerts.seedLoanAlert(loan, null);
 
         // ACT: Fetch the active alerts for the office.

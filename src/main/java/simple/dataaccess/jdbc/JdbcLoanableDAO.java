@@ -10,6 +10,7 @@ import simple.dataaccess.jdbc.rowMapping.LoanableMap;
 import simple.domain.exception.AffectedRowsException;
 import simple.domain.exception.AlreadyExistsException;
 import simple.domain.exception.DataAccessException;
+import simple.domain.exception.LoanableOnLoanException;
 import simple.domain.itemmanagement.Loanable;
 import simple.domain.itemmanagement.LoanableLogEntry;
 import simple.domain.itemmanagement.LoanableRegistration;
@@ -96,7 +97,16 @@ public class JdbcLoanableDAO implements LoanableDAO {
     }
 
     public LoanableLogEntry softDelete(int loanableId, int officeId) {
-        final String SQL = """
+        final String SQL_ACTIVE_LOAN_EXISTS = """
+                SELECT EXISTS (
+                    SELECT 1
+                    FROM loan_agreements
+                    WHERE loanable_id = ?
+                        AND actual_return_date IS NULL
+                )
+                """;
+
+        final String SQL_DELETE_LOANABLE = """
                 UPDATE loanables
                 SET loanable_deleted = ?
                 FROM descriptors
@@ -118,13 +128,16 @@ public class JdbcLoanableDAO implements LoanableDAO {
 
         try (Connection connection = db.getDbConnection()) {
             connection.setAutoCommit(false);
-            try (PreparedStatement statement = connection.prepareStatement(SQL)) {
+            try (PreparedStatement statement = connection.prepareStatement(SQL_DELETE_LOANABLE)) {
                 statement.setObject(1, OffsetDateTime.now());
                 statement.setInt(2, loanableId);
                 statement.setInt(3, officeId);
 
                 try (ResultSet result = statement.executeQuery()) {
                     if (!result.next()) {
+                        if (hasActiveLoan(connection, SQL_ACTIVE_LOAN_EXISTS, loanableId)) {
+                            throw new LoanableOnLoanException("Loanable has an active loan and cannot be deleted");
+                        }
                         throw new AffectedRowsException("Could not reach and delete a loanable");
                     }
 
@@ -142,6 +155,17 @@ public class JdbcLoanableDAO implements LoanableDAO {
             }
         } catch (SQLException e) {
             throw new DataAccessException("Failed to soft delete loanable", e);
+        }
+    }
+
+    // only asked after a refused delete, to tell the user why
+    private boolean hasActiveLoan(Connection connection, String SQL, int loanableId) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(SQL)) {
+            statement.setInt(1, loanableId);
+            try (ResultSet result = statement.executeQuery()) {
+                result.next();
+                return result.getBoolean(1);
+            }
         }
     }
 

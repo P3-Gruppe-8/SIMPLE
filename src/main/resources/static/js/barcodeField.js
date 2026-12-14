@@ -55,7 +55,7 @@ export function setUpBarcodeField(field) {
             } else {
                 showScanned(); // so the user can see if the scan messed up
             }
-            field.dispatchEvent(new Event("scan")); // lets the page react to the scan
+            field.dispatchEvent(new Event("scan", { bubbles: true })); // lets the page react to the scan
         }, scanPattern);
     }
 

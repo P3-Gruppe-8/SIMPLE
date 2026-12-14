@@ -1,7 +1,7 @@
 package simple.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.OffsetDateTime;
@@ -19,6 +19,8 @@ import simple.dataaccess.fake.FakeLogEntryDAO;
 import simple.dataaccess.fake.FakeStockAlertDAO;
 import simple.domain.alert.StockAlert;
 import simple.domain.employee.ITStaff;
+import simple.domain.exception.ImpossibleDateException;
+import simple.domain.exception.NotFoundException;
 import simple.domain.itemmanagement.Descriptor;
 import simple.domain.itemmanagement.Loanable;
 import simple.domain.transactionmanagement.LoanAgreement;
@@ -63,9 +65,9 @@ class LoanServiceTest {
         unit = loanables.seedLoanable(LAPTOP_BARCODE, 1, laptop);
     }
 
-    // A loan starting now and due back next week
+    // A loan due back next week
     private LoanAgreementRegistration registration(String barcode) {
-        return new LoanAgreementRegistration(OffsetDateTime.now(), NEXT_WEEK, BORROWER_USERNAME, null, barcode);
+        return new LoanAgreementRegistration(NEXT_WEEK, BORROWER_USERNAME, null, barcode);
     }
 
     // Refusing to lend a barcode that is not a unit
@@ -75,12 +77,11 @@ class LoanServiceTest {
         // ARRANGE: No unit has the barcode.
         LoanAgreementRegistration registration = registration(UNKNOWN_BARCODE);
 
-        // ACT: Try to lend the unknown barcode.
-        boolean lent = loanService.lend(registration, lender.id(), OFFICE_ID, STAFF_USERNAME);
+        // ACT + ASSERT: Lending the unknown barcode should be refused.
+        assertThrows(NotFoundException.class, () -> loanService.lend(registration, OFFICE_ID, STAFF_USERNAME));
 
-        // ASSERT: The loan should be refused, and no loan should exist.
+        // ASSERT: No loan should exist.
         ArrayList<LoanAgreement> activeLoans = loans.findAll(OFFICE_ID);
-        assertFalse(lent);
         assertTrue(activeLoans.isEmpty());
     }
 
@@ -94,11 +95,11 @@ class LoanServiceTest {
         LoanAgreementRegistration registration = registration(LAPTOP_BARCODE);
 
         // ACT: Lend the unit.
-        boolean lent = loanService.lend(registration, lender.id(), OFFICE_ID, STAFF_USERNAME);
+        Loanable lent = loanService.lend(registration, OFFICE_ID, STAFF_USERNAME);
 
-        // ASSERT: The loan should succeed, and the stock alert should be raised.
+        // ASSERT: The unit should be lent, and the stock alert should be raised.
         ArrayList<StockAlert> activeAlerts = stockAlerts.getAllActive(OFFICE_ID);
-        assertTrue(lent);
+        assertEquals(unit.id(), lent.id());
         assertEquals(1, activeAlerts.size());
     }
 
@@ -109,7 +110,7 @@ class LoanServiceTest {
         // ARRANGE: The only unit is lent out, so the stock alert with minimum one is raised.
         int minQuantity = 1;
         stockAlerts.seedStockAlert(laptop, minQuantity, null);
-        loanService.lend(registration(LAPTOP_BARCODE), lender.id(), OFFICE_ID, STAFF_USERNAME);
+        loanService.lend(registration(LAPTOP_BARCODE), OFFICE_ID, STAFF_USERNAME);
 
         // ACT: Receive the unit back.
         loanService.receive(LAPTOP_BARCODE, OFFICE_ID, STAFF_USERNAME);
@@ -126,16 +127,16 @@ class LoanServiceTest {
     void changeDateToFutureMovesReturnDate() {
 
         // ARRANGE: The unit is lent out until next week.
-        LoanAgreement loan = loans.seedLoanAgreement(registration(LAPTOP_BARCODE), unit.id(), lender.id());
+        LoanAgreement loan =
+                loans.seedLoanAgreement(OffsetDateTime.now(), registration(LAPTOP_BARCODE), unit.id(), lender.id());
         OffsetDateTime newDate = NEXT_WEEK.plusDays(7);
 
         // ACT: Move the return date one more week.
-        boolean changed = loanService.changeDate(newDate, loan.id(), OFFICE_ID, STAFF_USERNAME);
+        loanService.changeDate(newDate, loan.id(), OFFICE_ID, STAFF_USERNAME);
 
-        // ASSERT: The change should succeed, and the loan should have the new date.
+        // ASSERT: The loan should have the new date.
         Optional<LoanAgreement> result = loans.findById(loan.id());
         LoanAgreement stored = result.orElseThrow();
-        assertTrue(changed);
         assertEquals(newDate, stored.agreedReturnDate());
     }
 
@@ -144,16 +145,18 @@ class LoanServiceTest {
     void changeDateToPastIsRefused() {
 
         // ARRANGE: The unit is lent out until next week.
-        LoanAgreement loan = loans.seedLoanAgreement(registration(LAPTOP_BARCODE), unit.id(), lender.id());
+        LoanAgreement loan =
+                loans.seedLoanAgreement(OffsetDateTime.now(), registration(LAPTOP_BARCODE), unit.id(), lender.id());
         OffsetDateTime yesterday = OffsetDateTime.now().minusDays(1);
 
-        // ACT: Try to move the return date to yesterday.
-        boolean changed = loanService.changeDate(yesterday, loan.id(), OFFICE_ID, STAFF_USERNAME);
+        // ACT + ASSERT: Moving the return date to yesterday should be refused.
+        assertThrows(
+                ImpossibleDateException.class,
+                () -> loanService.changeDate(yesterday, loan.id(), OFFICE_ID, STAFF_USERNAME));
 
-        // ASSERT: The change should be refused, and the loan should keep its date.
+        // ASSERT: The loan should keep its date.
         Optional<LoanAgreement> result = loans.findById(loan.id());
         LoanAgreement stored = result.orElseThrow();
-        assertFalse(changed);
         assertEquals(NEXT_WEEK, stored.agreedReturnDate());
     }
 }

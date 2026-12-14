@@ -68,7 +68,8 @@ public class DescriptorController {
         context.status(HttpStatus.CREATED).result("Registered " + registration.name());
     }
 
-    // started from a list of item types, so the item type is picked by id (like staff)
+    // started from a list of item types, so the item type is picked by id (like
+    // staff)
     public void addBarcode(Context context) {
         int id = context.pathParamAsClass("id", Integer.class).get();
         NewBarcode newBarcode = context.bodyAsClass(NewBarcode.class);
@@ -110,10 +111,12 @@ public class DescriptorController {
         Inventory inventory = inventoryService.getOverviewByOffice(requireOfficeId(context));
         List<DescriptorSummary> summaries = new ArrayList<>();
         for (Descriptor consumable : inventory.consumables()) {
-            summaries.add(new DescriptorSummary(consumable.id(), false, consumable.name(), consumable.quantity()));
+            summaries.add(
+                    new DescriptorSummary(consumable.id(), false, consumable.name(), consumable.quantity(), null));
         }
         for (Descriptor descriptor : inventory.loanableDescriptors()) {
-            summaries.add(new DescriptorSummary(descriptor.id(), true, descriptor.name(), null));
+            summaries.add(
+                    new DescriptorSummary(descriptor.id(), true, descriptor.name(), null, descriptor.infoTemplate()));
         }
         context.json(summaries);
     }
