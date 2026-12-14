@@ -120,7 +120,7 @@ public class FakeLoanAgreementRepository implements LoanAgreementRepository {
 
     // Active loans only, like the SQL
     @Override
-    public Optional<LoanAgreement> getOne(String barcode, int officeId) {
+    public Optional<LoanAgreement> findActiveByBarcode(String barcode, int officeId) {
         for (LoanAgreement loan : loanAgreements) {
             if (loan.actualReturnDate() == null
                     && loan.loanable().barcode().equals(barcode)

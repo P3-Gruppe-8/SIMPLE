@@ -42,12 +42,13 @@ export async function registerLoanableDescriptor(descriptor) {
     return await send("POST", "descriptors/loanable", descriptor);
 }
 
+// replies with the new unit number
 export async function registerLoanableItem(loanable) {
-    return await send("POST", "loanables/create", loanable);
+    return await send("POST", "loanables", loanable);
 }
 
 export async function deleteLoanableItem(id) {
-    return await send("POST", `loanables/delete/${id}`);
+    return await send("DELETE", "loanables/id/" + id);
 }
 
 // adds another barcode to the consumable item type with this id
@@ -141,7 +142,9 @@ export async function getAllLoanables() {
 }
 
 export async function getOneLoanable(barcode) {
-    return JSON.parse(await send("GET", "loanables/" + barcode));
+    return JSON.parse(
+        await send("GET", "loanables/" + encodeURIComponent(barcode)),
+    );
 }
 
 // the office's active loans, as a list of
@@ -151,7 +154,9 @@ export async function getAllLoans() {
 }
 
 export async function getOneLoan(barcode) {
-    return JSON.parse(await send("GET", "loan-agreements/" + barcode));
+    return JSON.parse(
+        await send("GET", "loan-agreements/" + encodeURIComponent(barcode)),
+    );
 }
 
 // one page (from 1) of the office's log, newest first, as { entries, hasMore }.
@@ -187,6 +192,9 @@ export async function getAlerts() {
     return await send("GET", "alerts/");
 }
 
-export async function changeAgreedReturnDate(newLoanDetails) {
-    return await send("POST", "loan-agreements/update", newLoanDetails);
+// newAgreedReturnDate is a "yyyy-mm-dd" string
+export async function changeAgreedReturnDate(loanId, newAgreedReturnDate) {
+    return await send("POST", "loan-agreements/id/" + loanId + "/return-date", {
+        newAgreedReturnDate: newAgreedReturnDate,
+    });
 }
