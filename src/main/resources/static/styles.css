@@ -957,6 +957,13 @@ dialog form {
 
 .toasts {
     position: fixed;
+    /* undo the browser's popover look: centered, bordered, white */
+    inset: auto;
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: none;
+    overflow: visible;
     right: 1rem;
     bottom: calc(11vh + 1rem);
     /* just above the bottombar */
