@@ -482,7 +482,7 @@ function setUpDeleteLoanable() {
                 });
 
                 form.onsubmit = (event) => {
-                    event.preventDefault(); // only close once the unit is deleted
+                    event.preventDefault(); // only close once the delete is confirmed
                     // Get inputs
                     const barcode = inputScan.value.trim().toLowerCase();
                     const name = inputSearch.value.trim();
@@ -505,11 +505,11 @@ function setUpDeleteLoanable() {
                         "Delete " + selectedLoanable.name + " from stock?",
                     ).then((confirmed) => {
                         if (!confirmed) return;
+                        form.close(); // closes on errors too, so the toast isn't hidden behind the dialog
                         deleteLoanableItem(selectedLoanable.id)
-                            .then(() => {
-                                showToast("Deleted " + selectedLoanable.name);
-                                form.close();
-                            })
+                            .then(() =>
+                                showToast("Deleted " + selectedLoanable.name),
+                            )
                             .catch((error) => {
                                 console.error(error);
                                 showErrorToast(error.message);
