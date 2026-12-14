@@ -173,29 +173,22 @@ function setUpDeregisterDialog() {
             if (!itemToDelete) return;
 
             const item = itemToDelete;
-            const prompt = document.getElementById("deregister-confirm-dialog");
             const verb = item.quantity === 1 ? "is" : "are";
-            prompt.querySelector(".deregister-confirm-message").textContent =
+            confirmDelete(
                 "There " +
-                verb +
-                " " +
-                item.quantity +
-                " of " +
-                item.name +
-                " in stock. Are you sure you want to delete all of it?";
-            prompt.returnValue = "";
-            prompt.addEventListener(
-                "close",
-                () => {
-                    if (prompt.returnValue !== "delete") return;
-                    document.getElementById("deregister-dialog").close();
-                    deregisterItemType(item.barcode)
-                        .then((text) => showToast(text))
-                        .catch((error) => console.error(error));
-                },
-                { once: true },
-            );
-            prompt.showModal();
+                    verb +
+                    " " +
+                    item.quantity +
+                    " of " +
+                    item.name +
+                    " in stock. Are you sure you want to delete all of it?",
+            ).then((confirmed) => {
+                if (!confirmed) return;
+                document.getElementById("deregister-dialog").close();
+                deregisterItemType(item.barcode)
+                    .then((text) => showToast(text))
+                    .catch((error) => console.error(error));
+            });
         });
 
     // form reset doesn't clear the looked-up item, so do it when the dialog closes
@@ -205,6 +198,21 @@ function setUpDeregisterDialog() {
             forgetItem();
             hide(document.getElementById("deregister-item-details"));
         });
+}
+
+// asks "Are You Sure?" with the message. resolves to true if the user picks Delete
+function confirmDelete(message) {
+    const prompt = document.getElementById("delete-confirm-dialog");
+    prompt.querySelector(".delete-confirm-message").textContent = message;
+    prompt.returnValue = "";
+    return new Promise((resolve) => {
+        prompt.addEventListener(
+            "close",
+            () => resolve(prompt.returnValue === "delete"),
+            { once: true },
+        );
+        prompt.showModal();
+    });
 }
 
 function setUpItemDetailsDialog() {
@@ -493,15 +501,20 @@ function setUpDeleteLoanable() {
                         return;
                     }
 
-                    deleteLoanableItem(selectedLoanable.id)
-                        .then(() => {
-                            showToast("Deleted " + selectedLoanable.name);
-                            form.close();
-                        })
-                        .catch((error) => {
-                            console.error(error);
-                            showErrorToast(error.message);
-                        });
+                    confirmDelete(
+                        "Delete " + selectedLoanable.name + " from stock?",
+                    ).then((confirmed) => {
+                        if (!confirmed) return;
+                        deleteLoanableItem(selectedLoanable.id)
+                            .then(() => {
+                                showToast("Deleted " + selectedLoanable.name);
+                                form.close();
+                            })
+                            .catch((error) => {
+                                console.error(error);
+                                showErrorToast(error.message);
+                            });
+                    });
                 };
             });
         }
