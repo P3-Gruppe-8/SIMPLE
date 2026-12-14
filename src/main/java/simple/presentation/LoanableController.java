@@ -3,6 +3,7 @@ package simple.presentation;
 import static simple.presentation.RequestHeaders.requireOfficeId;
 import static simple.presentation.RequestHeaders.requireStaffId;
 
+import io.javalin.http.ConflictResponse;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
 import io.javalin.http.NotFoundResponse;
@@ -66,8 +67,7 @@ public class LoanableController {
         try {
             unitNumber = loanableService.create(registration, requireOfficeId(context), requireStaffId(context));
         } catch (AlreadyExistsException e) {
-            context.status(HttpStatus.CONFLICT).result(e.getMessage());
-            return;
+            throw new ConflictResponse(e.getMessage());
         }
         context.status(HttpStatus.CREATED).result(String.valueOf(unitNumber));
     }
@@ -77,8 +77,7 @@ public class LoanableController {
         try {
             loanableService.softDelete(id, requireOfficeId(context), requireStaffId(context));
         } catch (LoanableOnLoanException e) {
-            context.status(HttpStatus.CONFLICT).result(e.getMessage());
-            return;
+            throw new ConflictResponse(e.getMessage());
         } catch (AffectedRowsException e) {
             throw new NotFoundResponse("No such loanable, it may already be deleted");
         }
