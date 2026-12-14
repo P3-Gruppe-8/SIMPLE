@@ -6,7 +6,6 @@ import static simple.presentation.RequestHeaders.requireStaffId;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
 import io.javalin.http.NotFoundResponse;
-
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -63,8 +62,8 @@ public class LoanController {
     public void getOne(Context context) {
         OffsetDateTime now = OffsetDateTime.now();
         try {
-            Optional<LoanAgreement> optionalLoan = loanService.getOneLoan(context.pathParam("barcode"),
-                    requireOfficeId(context));
+            Optional<LoanAgreement> optionalLoan =
+                    loanService.getOneLoan(context.pathParam("barcode"), requireOfficeId(context));
 
             if (optionalLoan.isEmpty()) {
                 context.status(HttpStatus.NOT_FOUND);
@@ -95,8 +94,8 @@ public class LoanController {
     public void create(Context context) {
         LoanAgreementRegistration loanAgreementRegistration = context.bodyAsClass(LoanAgreementRegistration.class);
         try {
-            Loanable loanable = loanService.lend(loanAgreementRegistration, requireOfficeId(context),
-                    requireStaffId(context));
+            Loanable loanable =
+                    loanService.lend(loanAgreementRegistration, requireOfficeId(context), requireStaffId(context));
             context.result("Lended " + loanable.descriptor().name() + " #" + loanable.unitNumber());
         } catch (AlreadyExistsException e) {
             context.status(HttpStatus.CONFLICT).result(e.getMessage());
@@ -112,8 +111,11 @@ public class LoanController {
                 .atOffset(ZoneOffset.UTC);
 
         try {
-            boolean changedDate = loanService.changeDate(newAgreedReturnDateTime,
-                    loanAgreementNewDate.id(), requireOfficeId(context), requireStaffId(context));
+            boolean changedDate = loanService.changeDate(
+                    newAgreedReturnDateTime,
+                    loanAgreementNewDate.id(),
+                    requireOfficeId(context),
+                    requireStaffId(context));
             if (!changedDate) {
                 throw new ImpossibleDateException("Date not possible: Date is before today");
             }

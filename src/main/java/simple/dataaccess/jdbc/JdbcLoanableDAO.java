@@ -7,7 +7,6 @@ import java.util.Optional;
 import simple.dataaccess.config.DatabaseConnection;
 import simple.dataaccess.dao.LoanableDAO;
 import simple.dataaccess.jdbc.rowMapping.LoanableMap;
-import simple.domain.exception.ActiveLoanException;
 import simple.domain.exception.AffectedRowsException;
 import simple.domain.exception.AlreadyExistsException;
 import simple.domain.exception.DataAccessException;
@@ -29,9 +28,9 @@ public class JdbcLoanableDAO implements LoanableDAO {
 
         DatabaseConnection db = new DatabaseConnection();
         try (Connection connection = db.getDbConnection();
-                PreparedStatement statement = connection.prepareStatement(SQL);) {
+                PreparedStatement statement = connection.prepareStatement(SQL); ) {
             statement.setString(1, barcode);
-            try (ResultSet result = statement.executeQuery();) {
+            try (ResultSet result = statement.executeQuery(); ) {
                 return result.next() ? Optional.of(LoanableMap.mapRow(result)) : Optional.empty();
             }
         } catch (SQLException e) {
@@ -53,9 +52,9 @@ public class JdbcLoanableDAO implements LoanableDAO {
 
         DatabaseConnection db = new DatabaseConnection();
         try (Connection connection = db.getDbConnection();
-                PreparedStatement statement = connection.prepareStatement(SQL);) {
+                PreparedStatement statement = connection.prepareStatement(SQL); ) {
             statement.setInt(1, descriptorId);
-            try (ResultSet result = statement.executeQuery();) {
+            try (ResultSet result = statement.executeQuery(); ) {
                 while (result.next()) {
                     loanables.add(LoanableMap.mapRow(result));
                 }

@@ -188,5 +188,5 @@ export async function getAlerts() {
 }
 
 export async function changeAgreedReturnDate(newLoanDetails) {
-    return await send("POST", "loan-agreements/update", newLoanDetails)
+    return await send("POST", "loan-agreements/update", newLoanDetails);
 }
