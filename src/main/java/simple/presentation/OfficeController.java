@@ -4,6 +4,7 @@ import static simple.presentation.RequestBody.requireNotBlank;
 import static simple.presentation.RequestHeaders.requireOfficeId;
 import static simple.presentation.RequestHeaders.requireStaffId;
 
+import io.javalin.http.ConflictResponse;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
 import simple.domain.exception.AlreadyExistsException;
@@ -32,8 +33,7 @@ public class OfficeController {
         try {
             office = officeService.create(registration, requireOfficeId(context), staffId);
         } catch (AlreadyExistsException e) {
-            context.status(HttpStatus.CONFLICT).result(e.getMessage());
-            return;
+            throw new ConflictResponse(e.getMessage());
         }
         context.status(HttpStatus.CREATED).result("Created the office " + office.name());
     }
