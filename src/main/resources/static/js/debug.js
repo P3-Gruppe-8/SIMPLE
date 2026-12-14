@@ -35,4 +35,7 @@ export async function loadOffices() {
     }
 }
 
-officeSelect.addEventListener("change", () => setOfficeId(officeSelect.value));
+officeSelect.addEventListener("change", () => {
+    setOfficeId(officeSelect.value);
+    window.location.reload(); // so alerts and everything else load again for the new office
+});
