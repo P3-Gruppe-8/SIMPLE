@@ -5,6 +5,7 @@ import static simple.presentation.RequestHeaders.requireOfficeId;
 import static simple.presentation.RequestHeaders.requireStaffId;
 
 import io.javalin.http.BadRequestResponse;
+import io.javalin.http.ConflictResponse;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
 import io.javalin.http.NotFoundResponse;
@@ -49,8 +50,7 @@ public class DescriptorController {
         try {
             descriptorService.registerConsumable(registration, requireOfficeId(context), requireStaffId(context));
         } catch (AlreadyExistsException e) {
-            context.status(HttpStatus.CONFLICT).result(e.getMessage());
-            return;
+            throw new ConflictResponse(e.getMessage());
         }
         context.status(HttpStatus.CREATED).result("Registered " + registration.name());
     }
@@ -62,8 +62,7 @@ public class DescriptorController {
             descriptorService.registerLoanableDescriptor(
                     registration, requireOfficeId(context), requireStaffId(context));
         } catch (AlreadyExistsException e) {
-            context.status(HttpStatus.CONFLICT).result(e.getMessage());
-            return;
+            throw new ConflictResponse(e.getMessage());
         }
         context.status(HttpStatus.CREATED).result("Registered " + registration.name());
     }
@@ -80,8 +79,7 @@ public class DescriptorController {
                     .addBarcode(id, newBarcode.barcode(), requireOfficeId(context), requireStaffId(context))
                     .orElseThrow(() -> new NotFoundResponse("No such item type, it may have been deleted"));
         } catch (AlreadyExistsException e) {
-            context.status(HttpStatus.CONFLICT).result("Another item type already has this barcode");
-            return;
+            throw new ConflictResponse("Another item type already has this barcode");
         }
         context.status(HttpStatus.CREATED).result("Added the barcode to " + descriptor.name());
     }
@@ -98,8 +96,7 @@ public class DescriptorController {
         try {
             deleted = descriptorService.deleteBarcode(id, barcode, requireOfficeId(context), requireStaffId(context));
         } catch (LastBarcodeException e) {
-            context.status(HttpStatus.CONFLICT).result("Can't delete the barcode: " + e.getMessage());
-            return;
+            throw new ConflictResponse("Can't delete the barcode: " + e.getMessage());
         }
         if (!deleted) {
             throw new NotFoundResponse("The item type doesn't have this barcode, it may already be deleted");
@@ -145,8 +142,7 @@ public class DescriptorController {
         } catch (AffectedRowsException e) {
             throw new NotFoundResponse("No such item type, it may already be deleted");
         } catch (ActiveLoanException e) {
-            context.status(HttpStatus.CONFLICT).result("Can't delete the item type: " + e.getMessage());
-            return;
+            throw new ConflictResponse("Can't delete the item type: " + e.getMessage());
         }
         context.result("Deleted item type");
     }
@@ -182,7 +178,7 @@ public class DescriptorController {
             if (descriptor.isPresent()) {
                 name = descriptor.get().name();
             }
-            context.status(HttpStatus.CONFLICT).result("Not enough " + name + " in stock");
+            throw new ConflictResponse("Not enough " + name + " in stock");
         }
     }
 }

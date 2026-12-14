@@ -4,6 +4,7 @@ import static simple.presentation.RequestHeaders.requireOfficeId;
 import static simple.presentation.RequestHeaders.requireStaffId;
 
 import io.javalin.http.BadRequestResponse;
+import io.javalin.http.ConflictResponse;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
 import io.javalin.http.NotFoundResponse;
@@ -91,9 +92,9 @@ public class LoanController {
             context.status(HttpStatus.CREATED)
                     .result("Lent " + loanable.descriptor().name() + " #" + loanable.unitNumber());
         } catch (AlreadyExistsException e) {
-            context.status(HttpStatus.CONFLICT).result(e.getMessage());
+            throw new ConflictResponse(e.getMessage());
         } catch (NotFoundException e) {
-            context.status(HttpStatus.NOT_FOUND).result(e.getMessage());
+            throw new NotFoundResponse(e.getMessage());
         }
     }
 

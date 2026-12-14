@@ -4,6 +4,7 @@ import static simple.presentation.RequestBody.requireNotBlank;
 import static simple.presentation.RequestHeaders.requireOfficeId;
 import static simple.presentation.RequestHeaders.requireStaffId;
 
+import io.javalin.http.ConflictResponse;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
 import io.javalin.http.NotFoundResponse;
@@ -45,8 +46,7 @@ public class ITStaffController {
         try {
             itStaffService.create(registration, requireOfficeId(context), staffId);
         } catch (AlreadyExistsException e) {
-            context.status(HttpStatus.CONFLICT).result(e.getMessage());
-            return;
+            throw new ConflictResponse(e.getMessage());
         }
         context.status(HttpStatus.CREATED).result("Added " + displayed(registration.username()) + " as IT staff");
     }
@@ -63,8 +63,7 @@ public class ITStaffController {
         } catch (AffectedRowsException e) {
             throw new NotFoundResponse("No such IT staff, they may already be deleted");
         } catch (SelfDeletionException e) {
-            context.status(HttpStatus.CONFLICT).result(e.getMessage());
-            return;
+            throw new ConflictResponse(e.getMessage());
         }
         context.result("Deleted from IT staff");
     }
@@ -74,7 +73,7 @@ public class ITStaffController {
         if (itStaffService.existsByUsername(username, requireOfficeId(context))) {
             context.result(username);
         } else {
-            context.status(HttpStatus.NOT_FOUND).result("Unknown staff ID " + displayed(username));
+            throw new NotFoundResponse("Unknown staff ID " + displayed(username));
         }
     }
 }
