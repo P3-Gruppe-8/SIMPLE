@@ -20,10 +20,12 @@ import { hide, show } from "./navigation.js";
 import { showErrorToast, showToast } from "./toast.js";
 import {
     getReceiptItems,
+    removeReceiptLine,
     showReceiptResults,
     showStockChange,
 } from "./receipt.js";
 import { setUpSearchableList } from "./searchableList.js";
+import { unitName } from "./unitName.js";
 import { setUpFillableList } from "./fillableList.js";
 import { setUpFilledList } from "./filledList.js";
 
@@ -42,6 +44,7 @@ export function setUpDialogs() {
     setUpCountDialog();
     setUpCountResultDialog();
     setUpLoanableDetails();
+    setUpLoanableCountDialog();
 }
 
 function resetFormsOnClose() {
@@ -56,7 +59,8 @@ function resetFormsOnClose() {
 function setUpRegisterDialog() {
     document
         .getElementById("register-consumable-dialog-form")
-        .addEventListener("submit", () => {
+        .addEventListener("submit", (event) => {
+            event.preventDefault(); // close only on success, so an error keeps what was typed
             const itemType = {
                 name: document.getElementById("item-type-name").value,
                 barcode: document.getElementById("item-id").value,
@@ -65,7 +69,12 @@ function setUpRegisterDialog() {
                 ),
             };
             registerItemType(itemType)
-                .then((text) => showToast(text))
+                .then((text) => {
+                    showToast(text);
+                    document
+                        .getElementById("register-consumable-dialog")
+                        .close();
+                })
                 .catch((error) => {
                     console.error(error);
                     showErrorToast(error.message);
@@ -164,29 +173,22 @@ function setUpDeregisterDialog() {
             if (!itemToDelete) return;
 
             const item = itemToDelete;
-            const prompt = document.getElementById("deregister-confirm-dialog");
             const verb = item.quantity === 1 ? "is" : "are";
-            prompt.querySelector(".deregister-confirm-message").textContent =
+            confirmDelete(
                 "There " +
-                verb +
-                " " +
-                item.quantity +
-                " of " +
-                item.name +
-                " in stock. Are you sure you want to delete all of it?";
-            prompt.returnValue = "";
-            prompt.addEventListener(
-                "close",
-                () => {
-                    if (prompt.returnValue !== "delete") return;
-                    document.getElementById("deregister-dialog").close();
-                    deregisterItemType(item.barcode)
-                        .then((text) => showToast(text))
-                        .catch((error) => console.error(error));
-                },
-                { once: true },
-            );
-            prompt.showModal();
+                    verb +
+                    " " +
+                    item.quantity +
+                    " of " +
+                    item.name +
+                    " in stock. Are you sure you want to delete all of it?",
+            ).then((confirmed) => {
+                if (!confirmed) return;
+                document.getElementById("deregister-dialog").close();
+                deregisterItemType(item.barcode)
+                    .then((text) => showToast(text))
+                    .catch((error) => console.error(error));
+            });
         });
 
     // form reset doesn't clear the looked-up item, so do it when the dialog closes
@@ -196,6 +198,21 @@ function setUpDeregisterDialog() {
             forgetItem();
             hide(document.getElementById("deregister-item-details"));
         });
+}
+
+// asks "Are You Sure?" with the message. resolves to true if the user picks Delete
+function confirmDelete(message) {
+    const prompt = document.getElementById("delete-confirm-dialog");
+    prompt.querySelector(".delete-confirm-message").textContent = message;
+    prompt.returnValue = "";
+    return new Promise((resolve) => {
+        prompt.addEventListener(
+            "close",
+            () => resolve(prompt.returnValue === "delete"),
+            { once: true },
+        );
+        prompt.showModal();
+    });
 }
 
 function setUpItemDetailsDialog() {
@@ -222,19 +239,22 @@ function setUpItemDetailsDialog() {
 function setUpNewLoanDialog() {
     const form = document.getElementById("create-loan-dialog-form");
 
-    form.addEventListener("submit", (e) => {
+    form.addEventListener("submit", (event) => {
+        event.preventDefault(); // close only on success, so an error keeps what was typed
         const loanDetails = {
             loanableBarcode: document.getElementById("create-loan-item-id")
                 .value,
             borrower: document.getElementById("create-loan-end-user").value,
             note: document.getElementById("create-loan-note").value,
             agreedReturnDate: new Date(
-                document.getElementById("create-loan-date").value +
-                    "T23:59:59Z",
+                document.getElementById("create-loan-date").value + "T23:59:59", // no Z: the end of the day in the tablet's time zone
             ).toISOString(),
         };
         newLoan(loanDetails)
-            .then((text) => showToast(text))
+            .then((text) => {
+                showToast(text);
+                form.closest("dialog").close();
+            })
             .catch((error) => {
                 console.error(error);
                 showErrorToast(error.message);
@@ -245,12 +265,16 @@ function setUpNewLoanDialog() {
 function setUpReturnLoanDialog() {
     const form = document.getElementById("return-loanable-dialog");
 
-    form.addEventListener("submit", (e) => {
+    form.addEventListener("submit", (event) => {
+        event.preventDefault(); // close only on success, so an error keeps what was typed
         const barcode = document.getElementById(
             "return-loanable-item-id",
         ).value;
         endLoan(barcode)
-            .then((text) => showToast(text))
+            .then((text) => {
+                showToast(text);
+                form.close();
+            })
             .catch((error) => {
                 console.error(error);
                 showErrorToast(error.message);
@@ -291,7 +315,8 @@ function setUpRegisterNewLoanable() {
                         selectedDescriptor.infoTemplate,
                     );
 
-                    form.onsubmit = (e) => {
+                    form.onsubmit = (event) => {
+                        event.preventDefault(); // close only on success, so an error keeps what was typed
                         const inputs = form.querySelectorAll(
                             ".fillable-fields input",
                         );
@@ -317,10 +342,12 @@ function setUpRegisterNewLoanable() {
                             .then((unitNumber) => {
                                 showToast(
                                     "Created loanable " +
-                                        selectedDescriptor.name +
-                                        " " +
-                                        unitNumber,
+                                        unitName(
+                                            selectedDescriptor.name,
+                                            unitNumber,
+                                        ),
                                 );
+                                form.close();
                             })
                             .catch((error) => {
                                 console.error(error);
@@ -347,7 +374,7 @@ function setUpExtendLoan() {
                 // Give names to loanables for display purposes. Name is descriptor name + unitnumber
                 const loansWithNames = loans.map((loan) => ({
                     ...loan,
-                    name: loan.descriptorName + " " + loan.unitNumber,
+                    name: unitName(loan.descriptorName, loan.unitNumber),
                 }));
 
                 setUpSearchableList(
@@ -377,18 +404,21 @@ function setUpExtendLoan() {
                         10,
                     );
 
-                    form.onsubmit = (e) => {
+                    form.onsubmit = (event) => {
+                        event.preventDefault(); // close only on success, so an error keeps what was typed
                         changeAgreedReturnDate(selectedLoan.id, dateInput.value)
-                            .then(() =>
+                            .then(() => {
                                 showToast(
                                     "Return date for " +
-                                        selectedLoan.descriptorName +
-                                        " " +
-                                        selectedLoan.unitNumber +
+                                        unitName(
+                                            selectedLoan.descriptorName,
+                                            selectedLoan.unitNumber,
+                                        ) +
                                         " updated to " +
                                         dateInput.value,
-                                ),
-                            )
+                                );
+                                form.close();
+                            })
                             .catch((error) => {
                                 console.error(error);
                                 showErrorToast(error.message);
@@ -424,7 +454,10 @@ function setUpDeleteLoanable() {
                 // Give names to loanables for display purposes, name is descrittor name followed by unitnumber
                 const loanablesWithNames = loanables.map((loanable) => ({
                     ...loanable,
-                    name: loanable.descriptorName + " " + loanable.unitNumber,
+                    name: unitName(
+                        loanable.descriptorName,
+                        loanable.unitNumber,
+                    ),
                 }));
 
                 // Set up searchable list
@@ -447,7 +480,8 @@ function setUpDeleteLoanable() {
                     show(scannableField);
                 });
 
-                form.onsubmit = (e) => {
+                form.onsubmit = (event) => {
+                    event.preventDefault(); // only close once the delete is confirmed
                     // Get inputs
                     const barcode = inputScan.value.trim().toLowerCase();
                     const name = inputSearch.value.trim();
@@ -466,14 +500,20 @@ function setUpDeleteLoanable() {
                         return;
                     }
 
-                    deleteLoanableItem(selectedLoanable.id)
-                        .then(() =>
-                            showToast("Deleted " + selectedLoanable.name),
-                        )
-                        .catch((error) => {
-                            console.error(error);
-                            showErrorToast(error.message);
-                        });
+                    confirmDelete(
+                        "Delete " + selectedLoanable.name + " from stock?",
+                    ).then((confirmed) => {
+                        if (!confirmed) return;
+                        form.close(); // closes on errors too, so the toast isn't hidden behind the dialog
+                        deleteLoanableItem(selectedLoanable.id)
+                            .then(() =>
+                                showToast("Deleted " + selectedLoanable.name),
+                            )
+                            .catch((error) => {
+                                console.error(error);
+                                showErrorToast(error.message);
+                            });
+                    });
                 };
             });
         }
@@ -504,7 +544,10 @@ function setUpLoanableDetails() {
                 // Give names to loanables for display purposes, name is descrittor name followed by unitnumber
                 const loanablesWithNames = loanables.map((loanable) => ({
                     ...loanable,
-                    name: loanable.descriptorName + " " + loanable.unitNumber,
+                    name: unitName(
+                        loanable.descriptorName,
+                        loanable.unitNumber,
+                    ),
                 }));
 
                 // Set up searchable list
@@ -612,18 +655,6 @@ function setUpCountDialog() {
         return counted;
     }
 
-    function createMinusButton(name) {
-        const button = document.createElement("button");
-        button.type = "button"; // the default type would submit the form
-        button.className = "receipt-step raised";
-        const image = document.createElement("img");
-        image.src = "images/minus-solid-full.svg";
-        image.alt = "Remove one";
-        button.append(image);
-        button.addEventListener("click", () => removeOne(name));
-        return button;
-    }
-
     // presses the hidden receipt line's own minus button, so the receipt removes the line at 0
     function removeOne(name) {
         for (const row of receipt.querySelector("tbody").children) {
@@ -645,7 +676,9 @@ function setUpCountDialog() {
             amountCell.className = "receipt-amount";
             // only scans add to the count, but a wrong scan can be taken back
             if (amount > 0) {
-                amountCell.append(createMinusButton(descriptor.name));
+                amountCell.append(
+                    createMinusButton(() => removeOne(descriptor.name)),
+                );
             }
             amountCell.append(amount + " of " + descriptor.quantity);
             const statusCell = row.insertCell();
@@ -664,6 +697,149 @@ function setUpCountDialog() {
             }
         }
     }
+}
+
+// lists the units not scanned yet, so the list shrinks as the count goes on
+function setUpLoanableCountDialog() {
+    const dialog = document.getElementById("loanable-count-dialog");
+    const receipt = document.getElementById("loanable-count-receipt");
+    const rows = document.querySelector("#loanable-count-overview tbody");
+    // the units that should be in the office: every unit that isn't lent out, named like "Laptop #3"
+    let units = [];
+
+    // fresh units and loans every time a count starts
+    dialog.addEventListener("toggle", async (event) => {
+        if (event.newState !== "open") return;
+        units = [];
+        render();
+        try {
+            const loans = await getAllLoans();
+            for (const loanable of await getAllLoanables()) {
+                const lentOut = loans.some(
+                    (loan) => loan.barcode === loanable.barcode,
+                );
+                if (!lentOut) {
+                    units.push({
+                        ...loanable,
+                        name: unitName(
+                            loanable.descriptorName,
+                            loanable.unitNumber,
+                        ),
+                    });
+                }
+            }
+        } catch (error) {
+            console.error(error);
+            showErrorToast(error.message);
+        }
+        render();
+    });
+
+    receipt.addEventListener("receipt-change", render);
+
+    // read before the dialog closes, since closing clears the receipt
+    document
+        .getElementById("loanable-count-dialog-form")
+        .addEventListener("submit", () => {
+            showLoanableCountResult(notScanned(), lentOutScans());
+        });
+
+    // the scanned barcodes, lowercase like the stored ones. a unit scanned twice still counts once
+    function scannedBarcodes() {
+        const scanned = new Set();
+        for (const item of getReceiptItems(receipt)) {
+            scanned.add(item.barcode.toLowerCase());
+        }
+        return scanned;
+    }
+
+    function notScanned() {
+        const scanned = scannedBarcodes();
+        return units.filter((unit) => !scanned.has(unit.barcode));
+    }
+
+    function findUnit(barcode) {
+        return units.find((unit) => unit.barcode === barcode.toLowerCase());
+    }
+
+    // a scanned unit that isn't expected here is lent out. the receipt drops unknown barcodes,
+    // and shows the barcode as the name until the lookup is done, so wait for the name
+    function lentOutScans() {
+        const lentOut = [];
+        for (const item of getReceiptItems(receipt)) {
+            const named = item.name !== item.barcode;
+            if (named && findUnit(item.barcode) === undefined) {
+                lentOut.push(item);
+            }
+        }
+        return lentOut;
+    }
+
+    // one list: unexpected scans on top, then the units not scanned yet, then the scanned units
+    function render() {
+        const items = getReceiptItems(receipt); // the newest scan first
+        rows.replaceChildren();
+
+        for (const item of lentOutScans()) {
+            const row = addUnitRow(
+                rows,
+                item.name + " (lent out)",
+                "lent-out",
+                () => removeReceiptLine(receipt, item.barcode),
+            );
+            // a new lent-out scan goes on top, which may be scrolled away, so bring it into view.
+            // green scans don't move the list, so the missing units stay where the user is looking
+            if (item.barcode === items[0].barcode) {
+                row.scrollIntoView({ block: "nearest" });
+            }
+        }
+
+        for (const unit of notScanned()) {
+            addUnitRow(rows, unit.name, "missing", null);
+        }
+
+        // in the order they were scanned, so the latest is at the bottom
+        for (let i = items.length - 1; i >= 0; i--) {
+            const unit = findUnit(items[i].barcode);
+            if (unit !== undefined) {
+                addUnitRow(rows, unit.name, "found", () =>
+                    removeReceiptLine(receipt, items[i].barcode),
+                );
+            }
+        }
+    }
+}
+
+// one unit in the loanable count. state is "missing", "found" or "lent-out", and removeScan is null for a missing unit
+function addUnitRow(rows, name, state, removeScan) {
+    const row = rows.insertRow();
+    row.className = state;
+    row.insertCell().textContent = name;
+    const undoCell = row.insertCell();
+    undoCell.className = "receipt-amount";
+    if (removeScan !== null) {
+        undoCell.append(createMinusButton(removeScan));
+    }
+    const statusCell = row.insertCell();
+    statusCell.className = "receipt-status";
+    if (state === "found") {
+        statusCell.textContent = "✓";
+    } else if (state === "lent-out") {
+        statusCell.textContent = "!";
+    }
+    return row;
+}
+
+function createMinusButton(onClick) {
+    const button = document.createElement("button");
+    button.type = "button"; // the default type would submit the form
+    button.className = "receipt-step raised";
+    const image = document.createElement("img");
+    image.src = "images/minus-solid-full.svg";
+    image.alt = "Remove one";
+    button.append(image);
+    button.addEventListener("click", onClick);
+    return button;
 }
 
 // the latest count's differences from stock, as [{ id, name, amount }] where amount is +n or -n
@@ -739,4 +915,86 @@ async function applyCountDelta(item) {
         return await restock(barcodes[0], item.amount);
     }
     return await writeOff(barcodes[0], -item.amount);
+}
+
+// what a loanable count found: units that weren't scanned, which can be deleted, and scanned units that are lent out,
+// whose loans can be returned. each line has its own button, so nothing changes until the user picks it
+function showLoanableCountResult(missing, lentOut) {
+    const dialog = document.getElementById("loanable-count-result-dialog");
+    const rows = dialog.querySelector("tbody");
+    rows.replaceChildren();
+    for (const unit of lentOut) {
+        addReturnLoanRow(rows, unit);
+    }
+    for (const unit of missing) {
+        addDeleteUnitRow(rows, unit);
+    }
+    const empty = rows.children.length === 0;
+    dialog
+        .querySelector(".loanable-count-result-empty")
+        .classList.toggle("invisible", !empty);
+    dialog.querySelector(".receipt").classList.toggle("invisible", empty);
+    dialog.showModal();
+}
+
+// a unit that was scanned but is lent out. it is here, so its loan can be ended right away
+function addReturnLoanRow(rows, unit) {
+    const row = rows.insertRow();
+    row.className = "lent-out";
+    row.insertCell().textContent = unit.name + " (lent out)";
+    const actionCell = row.insertCell();
+    actionCell.className = "receipt-amount";
+    actionCell.append(
+        createRowButton(
+            "Return Loan",
+            "",
+            () => endLoan(unit.barcode),
+            () => {
+                showToast("Returned " + unit.name);
+                row.className = "found";
+                row.cells[0].textContent = unit.name;
+                actionCell.textContent = "Returned";
+            },
+        ),
+    );
+}
+
+// a unit the count didn't find. deleting it takes it out of stock
+function addDeleteUnitRow(rows, unit) {
+    const row = rows.insertRow();
+    row.insertCell().textContent = unit.name + " (not found)";
+    const actionCell = row.insertCell();
+    actionCell.className = "receipt-amount";
+    actionCell.append(
+        createRowButton(
+            "Delete",
+            "red",
+            () => deleteLoanableItem(unit.id),
+            () => {
+                showToast("Deleted " + unit.name);
+                row.className = "not-counted";
+                row.cells[0].textContent = unit.name;
+                actionCell.textContent = "Deleted";
+            },
+        ),
+    );
+}
+
+// a button inside a receipt line that sends one request. onDone runs once the request succeeds
+function createRowButton(label, colorClass, sendRequest, onDone) {
+    const button = document.createElement("button");
+    button.type = "button"; // the default type would submit the form
+    button.className = "receipt-action raised " + colorClass;
+    button.textContent = label;
+    button.addEventListener("click", () => {
+        button.disabled = true; // so a double tap doesn't send it twice
+        sendRequest()
+            .then(onDone)
+            .catch((error) => {
+                console.error(error);
+                showErrorToast(error.message);
+                button.disabled = false;
+            });
+    });
+    return button;
 }

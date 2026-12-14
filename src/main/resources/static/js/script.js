@@ -22,6 +22,7 @@ document.querySelectorAll(".barcode-field").forEach(setUpBarcodeField);
 setUpReceipt(document.getElementById("write-off-receipt"));
 setUpReceipt(document.getElementById("restock-receipt"));
 setUpReceipt(document.getElementById("count-receipt"));
+setUpReceipt(document.getElementById("loanable-count-receipt"));
 document
     .querySelectorAll("dialog:has(.form-step)")
     .forEach(setUpMultiStepDialog);

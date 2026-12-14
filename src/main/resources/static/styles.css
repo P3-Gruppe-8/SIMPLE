@@ -854,7 +854,8 @@ dialog form {
     font-size: clamp(1rem, 7cqi, 2rem);
 }
 
-.receipt tr.unknown {
+.receipt tr.unknown,
+.receipt tr.lent-out {
     color: var(--red);
 }
 
@@ -927,6 +928,23 @@ dialog form {
     margin-right: 12px;
 }
 
+/* the loanable count: found units in green at the bottom, unexpected ones in red on top */
+.receipt tr.found {
+    color: var(--green-edge);
+}
+
+/* a text button inside a receipt line, like "Return Loan" */
+.receipt-action {
+    font: inherit;
+    font-size: 0.8em;
+    padding: 6px 14px;
+    border-radius: 8px;
+}
+
+.receipt-action:disabled {
+    opacity: 0.5;
+}
+
 .receipt-step img {
     height: 1.5rem;
     vertical-align: middle;
@@ -939,6 +957,13 @@ dialog form {
 
 .toasts {
     position: fixed;
+    /* undo the browser's popover look: centered, bordered, white */
+    inset: auto;
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: none;
+    overflow: visible;
     right: 1rem;
     bottom: calc(11vh + 1rem);
     /* just above the bottombar */

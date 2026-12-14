@@ -17,6 +17,7 @@ export function showToast(message, isError = false) {
         newest.querySelector(".toast-count").textContent =
             "×" + newest.dataset.count;
         removeLater(newest);
+        bringToFront();
         return;
     }
 
@@ -31,6 +32,7 @@ export function showToast(message, isError = false) {
     toast.addEventListener("click", () => toast.remove());
     removeLater(toast);
     toasts.append(toast);
+    bringToFront();
 
     // drop the oldest so a burst of scans can't fill the screen
     if (toasts.children.length > MAX_TOASTS) {
@@ -40,6 +42,12 @@ export function showToast(message, isError = false) {
 
 export function showErrorToast(message) {
     showToast(message, true);
+}
+
+// a popover shown again goes above any open dialog, so the toast isn't hidden behind it
+function bringToFront() {
+    toasts.hidePopover();
+    toasts.showPopover();
 }
 
 // (re)starts the countdown, so a toast that just counted up stays for the full duration

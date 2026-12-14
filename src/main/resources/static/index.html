@@ -1027,13 +1027,115 @@
                     </div>
 
                     <div class="button-row height-two-fifths">
-                        <button class="menu-button raised">
+                        <button
+                            command="show-modal"
+                            class="menu-button raised"
+                            commandfor="loanable-count-dialog"
+                        >
                             <img
                                 src="images/list-check-solid-full.svg"
                                 class="button-icon"
                             />
                             <span class="button-label">Count Inventory</span>
                         </button>
+                        <dialog id="loanable-count-dialog">
+                            <form
+                                id="loanable-count-dialog-form"
+                                method="dialog"
+                            >
+                                <div class="dialog-body">
+                                    <h2>Inventory Count</h2>
+                                    <p>
+                                        Scan every loan item that isn't lent
+                                        out.
+                                    </p>
+                                    <div class="form-field">
+                                        <label for="loanable-count-item-id"
+                                            >Barcode</label
+                                        >
+                                        <div
+                                            class="barcode-field"
+                                            data-keep-scanning
+                                        >
+                                            <div class="barcode-buttons">
+                                                <button
+                                                    type="button"
+                                                    class="barcode-scan raised"
+                                                >
+                                                    <span
+                                                        class="barcode-scan-label"
+                                                        >Scan barcode</span
+                                                    >
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    class="barcode-submit green raised invisible"
+                                                    title="Submit"
+                                                    aria-label="Submit"
+                                                >
+                                                    <img
+                                                        src="images/check-solid-full.svg"
+                                                        class="barcode-manual-icon"
+                                                    />
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    class="barcode-manual raised"
+                                                    title="Manual entry"
+                                                    aria-label="Manual entry"
+                                                >
+                                                    <img
+                                                        src="images/keyboard-solid-full.svg"
+                                                        class="barcode-manual-icon"
+                                                    />
+                                                </button>
+                                            </div>
+                                            <input
+                                                type="text"
+                                                autocomplete="off"
+                                                autocorrect="off"
+                                                autocapitalize="off"
+                                                spellcheck="false"
+                                                id="loanable-count-item-id"
+                                                class="invisible"
+                                            />
+                                        </div>
+                                    </div>
+                                    <!-- hidden: only keeps track of the scans for the list below -->
+                                    <div
+                                        id="loanable-count-receipt"
+                                        class="receipt invisible"
+                                        data-loanables
+                                    >
+                                        <table>
+                                            <tbody></tbody>
+                                        </table>
+                                    </div>
+                                    <!-- every unit, filled in by setUpLoanableCountDialog -->
+                                    <div
+                                        id="loanable-count-overview"
+                                        class="receipt"
+                                    >
+                                        <table>
+                                            <tbody></tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                                <div class="dialog-footer">
+                                    <button
+                                        type="button"
+                                        commandfor="loanable-count-dialog"
+                                        command="close"
+                                        class="red raised"
+                                    >
+                                        <span>Back</span>
+                                    </button>
+                                    <button type="submit" class="green raised">
+                                        <span>OK</span>
+                                    </button>
+                                </div>
+                            </form>
+                        </dialog>
                         <button
                             command="show-modal"
                             class="menu-button raised"
@@ -1419,12 +1521,12 @@
                 </div>
             </form>
         </dialog>
-        <!-- asks before deleting, see setUpDeregisterDialog in dialogs.js -->
-        <dialog id="deregister-confirm-dialog" class="msgbox">
+        <!-- asks before deleting, see confirmDelete in dialogs.js -->
+        <dialog id="delete-confirm-dialog" class="msgbox">
             <form method="dialog">
                 <div class="dialog-body">
                     <h2>Are You Sure?</h2>
-                    <p class="deregister-confirm-message"></p>
+                    <p class="delete-confirm-message"></p>
                 </div>
                 <div class="dialog-footer">
                     <button type="submit" value="cancel" class="red raised">
@@ -1595,7 +1697,28 @@
                 </div>
             </form>
         </dialog>
-        <div id="toasts" class="toasts"></div>
+        <!-- what a loanable count found, each line with its own button, filled in by showLoanableCountResult -->
+        <dialog id="loanable-count-result-dialog">
+            <form method="dialog">
+                <div class="dialog-body">
+                    <h2>Count Result</h2>
+                    <p class="loanable-count-result-empty">
+                        Every unit was found.
+                    </p>
+                    <div class="receipt">
+                        <table>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="dialog-footer">
+                    <button type="submit" class="green raised">
+                        <span>Done</span>
+                    </button>
+                </div>
+            </form>
+        </dialog>
+        <div id="toasts" class="toasts" popover="manual"></div>
         <template id="toast-template">
             <button type="button" class="toast raised">
                 <img src="images/check-solid-full.svg" class="toast-icon" />
@@ -1613,6 +1736,33 @@
             const LO = "04a3f21a6b5c80";
             const LO2 = "04b71e9a2c4d80";
 
+            // every loanable unit in Aalborg's seed. the seed lends out the ones marked "lent"
+            const UNITS = {
+                camera1: "04de0001000521", // lent
+                camera2: "04de0001000522",
+                laptop1: "04a3f21a6b5c80",
+                laptop2: "04b71e9a2c4d80", // lent
+                laptop3: "04c58b3e7f1a80", // lent
+                headset1: "04de0001000711", // lent
+                headset2: "04de0001000712",
+                headset3: "04de0001000713",
+                videokit1: "04de0001000511", // lent
+                videokit2: "04de0001000512",
+                presenter1: "04de0001000721", // lent
+                presenter2: "04de0001000722",
+                presenter3: "04de0001000723",
+            };
+            // the units that aren't lent out in the seed, so a count that scans them all is complete
+            const UNITS_IN_STOCK = [
+                UNITS.camera2,
+                UNITS.laptop1,
+                UNITS.headset2,
+                UNITS.headset3,
+                UNITS.videokit2,
+                UNITS.presenter2,
+                UNITS.presenter3,
+            ];
+
             // unknown object
             const UO = "h08f398soi";
 
@@ -1626,6 +1776,13 @@
                         cancelable: true,
                     });
                     target.dispatchEvent(event);
+                }
+            }
+
+            // scans several codes one after another, e.g. sa(UNITS.laptop1, UNITS.headset2) or sa(...UNITS_IN_STOCK)
+            function sa(...codes) {
+                for (const code of codes) {
+                    s(code);
                 }
             }
         </script>

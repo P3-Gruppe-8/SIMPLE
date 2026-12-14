@@ -1,5 +1,6 @@
 // Alerts
 import { getAlerts } from "./api.js";
+import { unitName } from "./unitName.js";
 import { hideById, popViewHistory, showById, showView } from "./navigation.js";
 
 export let currentAlertsArray = []; // the clients alert array
@@ -16,13 +17,23 @@ if (localStorageAlerts !== null) {
 
 await updateAlerts(); // get alerts on startup
 
-const intervalCall = setInterval(() => {
+const intervalCall = setInterval(refreshAlerts, 30000); // check for active alerts repeatedly
+
+// after a restock, write off, loan, return and so on. a count sends many requests at once,
+// so wait until they have stopped before refreshing
+let refreshTimer = null;
+window.addEventListener("data-changed", () => {
+    clearTimeout(refreshTimer);
+    refreshTimer = setTimeout(refreshAlerts, 300);
+});
+
+function refreshAlerts() {
     const alertView = document.getElementById("alertView");
     const isNotOnAlertPage = alertView.classList.contains("invisible");
     if (isNotOnAlertPage) {
         updateAlerts();
     }
-}, 30000); // check for active alerts repeatedly
+}
 
 export async function showAlertView(alertView, isRefresh) {
     /**
@@ -361,7 +372,10 @@ function setStockAlertUrgency(alertArray) {
             continue;
         }
 
-        throw new Error("could not set stock alert urgency");
+        // e.g. the stock got back to its minimum before the alert was cleared.
+        // throwing here would stop every alert from updating, so show it as INFO
+        console.warn("unexpected stock alert quantity", alertArray[alert]);
+        alertArray[alert].urgency = "INFO";
     }
 }
 
@@ -487,10 +501,10 @@ function addAlertTextContent(alertArray) {
                 alert.textContent = stockAlertTextContent;
                 break;
             case "loan":
-                const loanableNameString =
-                    alert.loanAgreement.loanable.descriptor.name +
-                    " " +
-                    alert.loanAgreement.loanable.unitNumber;
+                const loanableNameString = unitName(
+                    alert.loanAgreement.loanable.descriptor.name,
+                    alert.loanAgreement.loanable.unitNumber,
+                );
 
                 const borrowerNameString = alert.loanAgreement.borrower;
                 const borrowString = "loaned to";

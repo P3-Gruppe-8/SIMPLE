@@ -85,6 +85,23 @@ class LoanServiceTest {
         assertTrue(activeLoans.isEmpty());
     }
 
+    // Refusing a loan that is due back before it starts
+    @Test
+    void lendWithPastReturnDateIsRefused() {
+
+        // ARRANGE: The loan would be due back yesterday.
+        OffsetDateTime yesterday = OffsetDateTime.now().minusDays(1);
+        LoanAgreementRegistration registration =
+                new LoanAgreementRegistration(yesterday, BORROWER_USERNAME, null, LAPTOP_BARCODE);
+
+        // ACT + ASSERT: Lending should be refused.
+        assertThrows(ImpossibleDateException.class, () -> loanService.lend(registration, OFFICE_ID, STAFF_USERNAME));
+
+        // ASSERT: No loan should exist.
+        ArrayList<LoanAgreement> activeLoans = loans.findAll(OFFICE_ID);
+        assertTrue(activeLoans.isEmpty());
+    }
+
     // Lending the last unit on the shelf raises the stock alert
     @Test
     void lendingLastUnitRaisesStockAlert() {
