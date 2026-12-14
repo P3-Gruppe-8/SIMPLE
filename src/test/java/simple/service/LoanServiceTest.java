@@ -1,7 +1,6 @@
 package simple.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -20,6 +19,7 @@ import simple.dataaccess.fake.FakeLogEntryDAO;
 import simple.dataaccess.fake.FakeStockAlertDAO;
 import simple.domain.alert.StockAlert;
 import simple.domain.employee.ITStaff;
+import simple.domain.exception.ImpossibleDateException;
 import simple.domain.exception.NotFoundException;
 import simple.domain.itemmanagement.Descriptor;
 import simple.domain.itemmanagement.Loanable;
@@ -132,12 +132,11 @@ class LoanServiceTest {
         OffsetDateTime newDate = NEXT_WEEK.plusDays(7);
 
         // ACT: Move the return date one more week.
-        boolean changed = loanService.changeDate(newDate, loan.id(), OFFICE_ID, STAFF_USERNAME);
+        loanService.changeDate(newDate, loan.id(), OFFICE_ID, STAFF_USERNAME);
 
-        // ASSERT: The change should succeed, and the loan should have the new date.
+        // ASSERT: The loan should have the new date.
         Optional<LoanAgreement> result = loans.findById(loan.id());
         LoanAgreement stored = result.orElseThrow();
-        assertTrue(changed);
         assertEquals(newDate, stored.agreedReturnDate());
     }
 
@@ -150,13 +149,14 @@ class LoanServiceTest {
                 loans.seedLoanAgreement(OffsetDateTime.now(), registration(LAPTOP_BARCODE), unit.id(), lender.id());
         OffsetDateTime yesterday = OffsetDateTime.now().minusDays(1);
 
-        // ACT: Try to move the return date to yesterday.
-        boolean changed = loanService.changeDate(yesterday, loan.id(), OFFICE_ID, STAFF_USERNAME);
+        // ACT + ASSERT: Moving the return date to yesterday should be refused.
+        assertThrows(
+                ImpossibleDateException.class,
+                () -> loanService.changeDate(yesterday, loan.id(), OFFICE_ID, STAFF_USERNAME));
 
-        // ASSERT: The change should be refused, and the loan should keep its date.
+        // ASSERT: The loan should keep its date.
         Optional<LoanAgreement> result = loans.findById(loan.id());
         LoanAgreement stored = result.orElseThrow();
-        assertFalse(changed);
         assertEquals(NEXT_WEEK, stored.agreedReturnDate());
     }
 }

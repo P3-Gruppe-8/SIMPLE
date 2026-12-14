@@ -34,7 +34,7 @@ public class LoanableService {
         return loanableDao.findByBarcode(Barcodes.normalize(barcode));
     }
 
-    public void create(LoanableRegistration loanableRegistration, int officeId, String itStaffUsername) {
+    public int create(LoanableRegistration loanableRegistration, int officeId, String itStaffUsername) {
         int itStaffId = itStaffService.requireId(itStaffUsername, officeId);
         ArrayList<Loanable> loanables = loanableDao.findAllByDescriptor(loanableRegistration.descriptorId());
 
@@ -42,10 +42,8 @@ public class LoanableService {
         int expected = 1;
 
         for (Loanable loanable : loanables) {
-            if (loanable.unitNumber() == expected)
-                expected++;
-            else
-                break;
+            if (loanable.unitNumber() == expected) expected++;
+            else break;
         }
 
         LoanableLogEntry loanable = loanableDao.create(loanableRegistration, expected);
@@ -67,6 +65,8 @@ public class LoanableService {
             int quantity = getQuantity(loanableId, officeId);
             alertService.clearStockAlertIfNeeded(loanableId, quantity, officeId);
         }
+
+        return expected;
     }
 
     public void softDelete(int loanableId, int officeId, String itStaffUsername) {

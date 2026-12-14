@@ -18,7 +18,7 @@ public interface LoanAgreementRepository {
 
     public ArrayList<LoanAgreement> findAll(int officeId);
 
-    public Optional<LoanAgreement> getOne(String barcode, int officeId);
+    public Optional<LoanAgreement> findActiveByBarcode(String barcode, int officeId);
 
     // includes returned loans
     public Optional<LoanAgreement> findById(int loanAgreementId);

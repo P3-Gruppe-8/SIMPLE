@@ -197,7 +197,7 @@ public class JdbcLoanAgreementRepository implements LoanAgreementRepository {
         return loanAgreements;
     }
 
-    public Optional<LoanAgreement> getOne(String barcode, int officeId) {
+    public Optional<LoanAgreement> findActiveByBarcode(String barcode, int officeId) {
         final String SQL = """
                 SELECT loan_agreements.*, loanables.*, descriptors.*, it_staffs.*
                 FROM loan_agreements

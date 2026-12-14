@@ -9,8 +9,6 @@ export function setUpFilledList(element, maybeLoanable, maybeLoan) {
         note: maybeLoan?.note ?? null,
     };
 
-
-
     // Split info into seperate lines
     const infoLines = (loanable.infoField ?? "")
         .split(";")
@@ -18,7 +16,8 @@ export function setUpFilledList(element, maybeLoanable, maybeLoan) {
         .filter(Boolean);
 
     // In case some lines are null
-    const line = (label, value) => (value != null ? [`${label}: ${value}`] : []);
+    const line = (label, value) =>
+        value != null ? [`${label}: ${value}`] : [];
 
     // Create lines
     const lines = [
@@ -30,7 +29,7 @@ export function setUpFilledList(element, maybeLoanable, maybeLoan) {
         ...line("Lender", loanable.lender),
         ...line("Note", loanable.note),
     ];
-    
+
     const container = document.createElement("div");
     container.className = "filled-fields";
 

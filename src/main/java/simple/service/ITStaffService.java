@@ -7,6 +7,7 @@ import simple.dataaccess.dao.LogEntryDAO;
 import simple.domain.employee.ITStaff;
 import simple.domain.employee.ITStaffRegistration;
 import simple.domain.employee.Usernames;
+import simple.domain.exception.SelfDeletionException;
 import simple.domain.exception.UnknownStaffException;
 import simple.domain.logging.LogEntry;
 import simple.domain.logging.LogEntryType;
@@ -38,6 +39,9 @@ public class ITStaffService {
 
     public void delete(int id, int officeId, String itStaffUsername) {
         int itStaffId = requireId(itStaffUsername, officeId);
+        if (itStaffId == id) {
+            throw new SelfDeletionException("You can't delete yourself");
+        }
         ITStaff deleted = itStaffDAO.softDelete(id, officeId);
 
         // the log names who deleted them, and keeps the deleted username in info

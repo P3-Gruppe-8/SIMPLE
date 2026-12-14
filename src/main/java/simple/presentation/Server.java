@@ -32,8 +32,8 @@ public class Server {
             LogController logController) {
 
         Javalin app = Javalin.create(config -> {
-            config.requestLogger.http((context, ms) -> log.info("{} {} -> {} ({} ms)", context.method(), context.path(),
-                    context.statusCode(), ms));
+            config.requestLogger.http((context, ms) ->
+                    log.info("{} {} -> {} ({} ms)", context.method(), context.path(), context.statusCode(), ms));
             // When run from the repo, serve the source folder straight from disk for hot
             // reloads
             if (Files.isDirectory(Path.of(DEV_STATIC_DIR))) {
@@ -78,19 +78,17 @@ public class Server {
                 });
                 path("/loanables", () -> {
                     get(loanableController::getAll);
-                    post("create", loanableController::create);
-                    post("/delete/{id}", loanableController::softDelete);
-                    path("/{barcode}", () -> {
-                        get(loanableController::getOne);
-                    });
+                    post(loanableController::create);
+                    delete("/id/{id}", loanableController::softDelete);
+                    get("/{barcode}", loanableController::getOne);
                 });
                 path("/loan-agreements", () -> {
                     get(loanController::getAll);
                     post(loanController::create);
-                    post("/update", loanController::changeDate);
-                    delete("/{barcode}", loanController::delete);
+                    post("/id/{id}/return-date", loanController::changeDate);
                     path("/{barcode}", () -> {
                         get(loanController::getOne);
+                        delete(loanController::delete);
                     });
                 });
                 path("/staff", () -> {
@@ -105,6 +103,7 @@ public class Server {
                 });
                 path("/offices", () -> {
                     get(officeController::getAll);
+                    post(officeController::create);
                 });
                 path("/alerts", () -> {
                     get(alertController::getAllActiveAlerts);

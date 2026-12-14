@@ -1,6 +1,4 @@
 package simple.presentation;
 
-public record LoanAgreementNewDate(
-        int id,
-        String newAgreedReturnDate) {
-}
+/** The body of POST /loan-agreements/id/{id}/return-date. */
+public record LoanAgreementNewDate(String newAgreedReturnDate) {}

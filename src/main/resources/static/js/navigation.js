@@ -6,8 +6,17 @@ import {
     getOneLoanable,
     getItemDetails,
 } from "./api.js";
-import { endSession, isLoggedIn, startSession } from "./session.js";
-import { showAlertView } from "./alerts.js";
+import {
+    endSession,
+    isDefaultStaff,
+    isLoggedIn,
+    startSession,
+} from "./session.js";
+import {
+    currentAlertsArray,
+    showAlertView,
+    updateNumberOfActiveAlertsLabel,
+} from "./alerts.js";
 import { showErrorToast, showToast } from "./toast.js";
 import { loadOffices } from "./debug.js";
 
@@ -144,6 +153,7 @@ export function previousView() {
         showById("alertButton");
         showById("modeSwitch");
         showById("navbar");
+        updateNumberOfActiveAlertsLabel(currentAlertsArray);
     }
     if (viewHistory.at(-1) === "debugView") {
         showById(currentMode);
@@ -173,10 +183,14 @@ export function showDebugView() {
     hideById("modeSwitch");
 }
 
-// throws if the server doesn't know the username
+// throws if the server doesn't know the username, or it is the default IT staff
 export async function logIn(username) {
     const currentView = viewHistory.at(-1);
     if (!["defaultView", "loanModeLogInScreen"].includes(currentView)) return;
+    if (isDefaultStaff(username)) {
+        // same message as the server's, so the kiosk doesn't reveal DEFAULT exists
+        throw new Error("Unknown staff ID " + username.trim().toUpperCase());
+    }
     await checkStaff(username);
     startSession(username);
     if (currentView === "defaultView") {
@@ -209,31 +223,38 @@ export function quickWriteOff(barcode) {
         });
 }
 
+// a scan on the loan home screen: return the item if it is lent, otherwise lend it
 export async function quickLendOrReturn(barcode) {
     if (viewHistory.at(-1) !== "loanModeHomeScreen") return;
-    getOneLoan(barcode)
-        .then((text) => {
-            const dialog = document.getElementById("return-loanable-dialog");
-            dialog.showModal();
-            dialog.querySelector(".barcode-field").dataset.prefill = barcode;
-        })
-        .catch((error) => {
-            getOneLoanable(barcode)
-                .then((text) => {
-                    const dialog =
-                        document.getElementById("create-loan-dialog");
-                    dialog.showModal();
-                    dialog.querySelector(".barcode-field").dataset.prefill =
-                        barcode;
-                })
-                .catch((error) => {
-                    getItemDetails(barcode)
-                        .then((text) => {
-                            showErrorToast("Consumable Item cannot be lend");
-                        })
-                        .catch((error) => {
-                            showErrorToast("Item does not exist");
-                        });
-                });
-        });
+    try {
+        if (await exists(() => getOneLoan(barcode))) {
+            openWithBarcode("return-loanable-dialog", barcode);
+        } else if (await exists(() => getOneLoanable(barcode))) {
+            openWithBarcode("create-loan-dialog", barcode);
+        } else if (await exists(() => getItemDetails(barcode))) {
+            showErrorToast("Consumables cannot be lent");
+        } else {
+            showErrorToast("No item has this barcode");
+        }
+    } catch (error) {
+        console.error(error);
+        showErrorToast(error.message);
+    }
+}
+
+// false on 404, so other errors (like a database outage) still reach the user
+async function exists(lookup) {
+    try {
+        await lookup();
+        return true;
+    } catch (error) {
+        if (error.status === 404) return false;
+        throw error;
+    }
+}
+
+function openWithBarcode(dialogId, barcode) {
+    const dialog = document.getElementById(dialogId);
+    dialog.querySelector(".barcode-field").dataset.prefill = barcode;
+    dialog.showModal();
 }

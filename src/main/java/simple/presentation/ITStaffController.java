@@ -14,6 +14,7 @@ import simple.domain.employee.ITStaff;
 import simple.domain.employee.ITStaffRegistration;
 import simple.domain.exception.AffectedRowsException;
 import simple.domain.exception.AlreadyExistsException;
+import simple.domain.exception.SelfDeletionException;
 import simple.service.ITStaffService;
 
 /** Handles the /staff routes. */
@@ -31,7 +32,8 @@ public class ITStaffController {
                 ? requireOfficeId(context)
                 : context.queryParamAsClass("officeId", Integer.class).get();
         for (ITStaff member : itStaffService.getAll(officeId)) {
-            staff.add(new ITStaffDetails(member.id(), member.userName(), member.firstName(), member.lastName()));
+            staff.add(new ITStaffDetails(
+                    member.id(), member.userName(), member.firstName(), member.lastName(), !member.isDefault()));
         }
         context.json(staff);
     }
@@ -60,6 +62,9 @@ public class ITStaffController {
             itStaffService.delete(id, requireOfficeId(context), staffId);
         } catch (AffectedRowsException e) {
             throw new NotFoundResponse("No such IT staff, they may already be deleted");
+        } catch (SelfDeletionException e) {
+            context.status(HttpStatus.CONFLICT).result(e.getMessage());
+            return;
         }
         context.result("Deleted from IT staff");
     }
