@@ -380,7 +380,9 @@ function setUpExtendLoan() {
                     );
 
                     form.onsubmit = (e) => {
-                        changeAgreedReturnDate(selectedLoan.id, dateInput.value)
+                        // read now: closing the dialog resets the date picker to today
+                        const newDate = dateInput.value;
+                        changeAgreedReturnDate(selectedLoan.id, newDate)
                             .then(() =>
                                 showToast(
                                     "Return date for " +
@@ -388,7 +390,7 @@ function setUpExtendLoan() {
                                         " " +
                                         selectedLoan.unitNumber +
                                         " updated to " +
-                                        dateInput.value,
+                                        newDate,
                                 ),
                             )
                             .catch((error) => {
