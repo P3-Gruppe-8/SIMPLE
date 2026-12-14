@@ -76,6 +76,10 @@ public class LoanService {
 
         if (loanable.get().deleted() != null) throw new NotFoundException("Loanable has been deleted");
 
+        if (!loanAgreementRegistration.agreedReturnDate().isAfter(OffsetDateTime.now())) {
+            throw new ImpossibleDateException("The return date must be in the future");
+        }
+
         LoanAgreementLogEntry loanAgreement = loanAgreementRepository.create(
                 loanAgreementRegistration, loanable.get().id(), itStaffId);
 
