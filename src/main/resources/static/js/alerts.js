@@ -361,7 +361,10 @@ function setStockAlertUrgency(alertArray) {
             continue;
         }
 
-        throw new Error("could not set stock alert urgency");
+        // e.g. the stock got back to its minimum before the alert was cleared.
+        // throwing here would stop every alert from updating, so show it as INFO
+        console.warn("unexpected stock alert quantity", alertArray[alert]);
+        alertArray[alert].urgency = "INFO";
     }
 }
 
