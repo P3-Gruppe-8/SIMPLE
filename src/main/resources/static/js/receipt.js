@@ -9,6 +9,7 @@ import { showErrorToast, showToast } from "./toast.js";
 import { isLoggedIn } from "./session.js";
 import { askForStaffId } from "./staffIdDialog.js";
 import { claimScans } from "./scanning.js";
+import { setUpSearchableList } from "./searchableList.js";
 
 export function setUpReceipt(receipt) {
     const form = receipt.closest("form");
@@ -280,19 +281,14 @@ async function attachUnknown(barcode) {
         showErrorToast(error.message);
         return null;
     }
-    list.replaceChildren();
+    const consumables = [];
     for (const descriptor of descriptors) {
-        if (descriptor.loanable) {
-            continue; // loanable item types have no barcodes
+        if (!descriptor.loanable) {
+            consumables.push(descriptor); // loanable item types have no barcodes
         }
-        const item = document.createElement("li");
-        item.dataset.id = descriptor.id;
-        const link = document.createElement("a");
-        link.href = "#";
-        link.textContent = descriptor.name;
-        item.append(link);
-        list.append(item);
     }
+    // the shared list makes the items searchable and selectable
+    setUpSearchableList(dialog.querySelector(".searchable-list"), consumables);
 
     const intro = "Choose the item type that has the barcode " + barcode + ".";
     message.textContent = intro;
