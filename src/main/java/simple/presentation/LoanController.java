@@ -10,7 +10,7 @@ import io.javalin.http.HttpStatus;
 import io.javalin.http.NotFoundResponse;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -25,6 +25,9 @@ import simple.service.LoanService;
 
 /** Handles the /loan-agreements routes. */
 public class LoanController {
+    // a loan is due at the end of the chosen day in Denmark, not in UTC
+    private static final ZoneId NOWACO_TIME_ZONE = ZoneId.of("Europe/Copenhagen");
+
     private final LoanService loanService;
 
     public LoanController(LoanService loanService) {
@@ -105,7 +108,8 @@ public class LoanController {
         LoanAgreementNewDate loanAgreementNewDate = context.bodyAsClass(LoanAgreementNewDate.class);
         OffsetDateTime newAgreedReturnDateTime = LocalDate.parse(loanAgreementNewDate.newAgreedReturnDate())
                 .atTime(23, 59, 59)
-                .atOffset(ZoneOffset.UTC);
+                .atZone(NOWACO_TIME_ZONE)
+                .toOffsetDateTime();
 
         try {
             loanService.changeDate(newAgreedReturnDateTime, id, requireOfficeId(context), requireStaffId(context));

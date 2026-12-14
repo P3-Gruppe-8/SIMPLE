@@ -231,8 +231,7 @@ function setUpNewLoanDialog() {
             borrower: document.getElementById("create-loan-end-user").value,
             note: document.getElementById("create-loan-note").value,
             agreedReturnDate: new Date(
-                document.getElementById("create-loan-date").value +
-                    "T23:59:59Z",
+                document.getElementById("create-loan-date").value + "T23:59:59", // no Z: the end of the day in the tablet's time zone
             ).toISOString(),
         };
         newLoan(loanDetails)
