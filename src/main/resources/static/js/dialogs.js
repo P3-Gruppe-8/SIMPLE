@@ -60,7 +60,7 @@ function setUpRegisterDialog() {
     document
         .getElementById("register-consumable-dialog-form")
         .addEventListener("submit", (event) => {
-            event.preventDefault(); // only close once it worked, so a failed request keeps what was typed
+            event.preventDefault(); // close only on success, so an error keeps what was typed
             const itemType = {
                 name: document.getElementById("item-type-name").value,
                 barcode: document.getElementById("item-id").value,
@@ -240,7 +240,7 @@ function setUpNewLoanDialog() {
     const form = document.getElementById("create-loan-dialog-form");
 
     form.addEventListener("submit", (event) => {
-        event.preventDefault(); // only close once it worked, so a failed request keeps what was typed
+        event.preventDefault(); // close only on success, so an error keeps what was typed
         const loanDetails = {
             loanableBarcode: document.getElementById("create-loan-item-id")
                 .value,
@@ -266,7 +266,7 @@ function setUpReturnLoanDialog() {
     const form = document.getElementById("return-loanable-dialog");
 
     form.addEventListener("submit", (event) => {
-        event.preventDefault(); // only close once it worked, so a failed request keeps what was typed
+        event.preventDefault(); // close only on success, so an error keeps what was typed
         const barcode = document.getElementById(
             "return-loanable-item-id",
         ).value;
@@ -316,7 +316,7 @@ function setUpRegisterNewLoanable() {
                     );
 
                     form.onsubmit = (event) => {
-                        event.preventDefault(); // only close once it worked, so a failed request keeps what was typed
+                        event.preventDefault(); // close only on success, so an error keeps what was typed
                         const inputs = form.querySelectorAll(
                             ".fillable-fields input",
                         );
@@ -405,9 +405,8 @@ function setUpExtendLoan() {
                     );
 
                     form.onsubmit = (event) => {
-                        event.preventDefault(); // only close once it worked, so a failed request keeps what was typed
-                        const newDate = dateInput.value;
-                        changeAgreedReturnDate(selectedLoan.id, newDate)
+                        event.preventDefault(); // close only on success, so an error keeps what was typed
+                        changeAgreedReturnDate(selectedLoan.id, dateInput.value)
                             .then(() => {
                                 showToast(
                                     "Return date for " +
@@ -416,7 +415,7 @@ function setUpExtendLoan() {
                                             selectedLoan.unitNumber,
                                         ) +
                                         " updated to " +
-                                        newDate,
+                                        dateInput.value,
                                 );
                                 form.close();
                             })
@@ -782,47 +781,39 @@ function setUpLoanableCountDialog() {
         rows.replaceChildren();
 
         for (const item of lentOutScans()) {
-            addUnitRow(
+            const row = addUnitRow(
                 rows,
                 item.name + " (lent out)",
                 "lent-out",
-                item.barcode,
                 () => removeReceiptLine(receipt, item.barcode),
             );
+            // a new lent-out scan goes on top, which may be scrolled away, so bring it into view.
+            // green scans don't move the list, so the missing units stay where the user is looking
+            if (item.barcode === items[0].barcode) {
+                row.scrollIntoView({ block: "nearest" });
+            }
         }
 
         for (const unit of notScanned()) {
-            addUnitRow(rows, unit.name, "missing", unit.barcode, null);
+            addUnitRow(rows, unit.name, "missing", null);
         }
 
         // in the order they were scanned, so the latest is at the bottom
         for (let i = items.length - 1; i >= 0; i--) {
             const unit = findUnit(items[i].barcode);
             if (unit !== undefined) {
-                addUnitRow(rows, unit.name, "found", items[i].barcode, () =>
+                addUnitRow(rows, unit.name, "found", () =>
                     removeReceiptLine(receipt, items[i].barcode),
                 );
-            }
-        }
-
-        // a lent-out scan goes on top, which may be scrolled away, so bring it into view.
-        // green scans don't move the list, so the missing units stay where the user is looking
-        if (items.length > 0) {
-            for (const row of rows.children) {
-                const isLatest = row.dataset.barcode === items[0].barcode;
-                if (isLatest && row.classList.contains("lent-out")) {
-                    row.scrollIntoView({ block: "nearest" });
-                }
             }
         }
     }
 }
 
 // one unit in the loanable count. state is "missing", "found" or "lent-out", and removeScan is null for a missing unit
-function addUnitRow(rows, name, state, barcode, removeScan) {
+function addUnitRow(rows, name, state, removeScan) {
     const row = rows.insertRow();
     row.className = state;
-    row.dataset.barcode = barcode;
     row.insertCell().textContent = name;
     const undoCell = row.insertCell();
     undoCell.className = "receipt-amount";
@@ -836,6 +827,7 @@ function addUnitRow(rows, name, state, barcode, removeScan) {
     } else if (state === "lent-out") {
         statusCell.textContent = "!";
     }
+    return row;
 }
 
 function createMinusButton(onClick) {

@@ -284,13 +284,10 @@ async function attachUnknown(barcode) {
         showErrorToast(error.message);
         return null;
     }
-    const consumables = [];
-    for (const descriptor of descriptors) {
-        if (!descriptor.loanable) {
-            consumables.push(descriptor); // loanable item types have no barcodes
-        }
-    }
-    // the shared list makes the items searchable and selectable
+    // loanable item types have no barcodes
+    const consumables = descriptors.filter(
+        (descriptor) => !descriptor.loanable,
+    );
     setUpSearchableList(dialog.querySelector(".searchable-list"), consumables);
 
     const intro = "Choose the item type that has the barcode " + barcode + ".";
