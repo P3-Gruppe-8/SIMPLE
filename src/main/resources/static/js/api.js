@@ -25,6 +25,10 @@ async function send(method, path, body) {
         error.status = response.status; // so callers can tell e.g. 404 from other failures
         throw error;
     }
+    if (method !== "GET") {
+        // stock or loans may have changed, which can raise or clear alerts
+        window.dispatchEvent(new Event("data-changed"));
+    }
     return await response.text();
 }
 
