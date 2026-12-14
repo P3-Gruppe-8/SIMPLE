@@ -59,7 +59,8 @@ function resetFormsOnClose() {
 function setUpRegisterDialog() {
     document
         .getElementById("register-consumable-dialog-form")
-        .addEventListener("submit", () => {
+        .addEventListener("submit", (event) => {
+            event.preventDefault(); // only close once it worked, so a failed request keeps what was typed
             const itemType = {
                 name: document.getElementById("item-type-name").value,
                 barcode: document.getElementById("item-id").value,
@@ -68,7 +69,12 @@ function setUpRegisterDialog() {
                 ),
             };
             registerItemType(itemType)
-                .then((text) => showToast(text))
+                .then((text) => {
+                    showToast(text);
+                    document
+                        .getElementById("register-consumable-dialog")
+                        .close();
+                })
                 .catch((error) => {
                     console.error(error);
                     showErrorToast(error.message);
@@ -225,7 +231,8 @@ function setUpItemDetailsDialog() {
 function setUpNewLoanDialog() {
     const form = document.getElementById("create-loan-dialog-form");
 
-    form.addEventListener("submit", (e) => {
+    form.addEventListener("submit", (event) => {
+        event.preventDefault(); // only close once it worked, so a failed request keeps what was typed
         const loanDetails = {
             loanableBarcode: document.getElementById("create-loan-item-id")
                 .value,
@@ -236,7 +243,10 @@ function setUpNewLoanDialog() {
             ).toISOString(),
         };
         newLoan(loanDetails)
-            .then((text) => showToast(text))
+            .then((text) => {
+                showToast(text);
+                form.closest("dialog").close();
+            })
             .catch((error) => {
                 console.error(error);
                 showErrorToast(error.message);
@@ -247,12 +257,16 @@ function setUpNewLoanDialog() {
 function setUpReturnLoanDialog() {
     const form = document.getElementById("return-loanable-dialog");
 
-    form.addEventListener("submit", (e) => {
+    form.addEventListener("submit", (event) => {
+        event.preventDefault(); // only close once it worked, so a failed request keeps what was typed
         const barcode = document.getElementById(
             "return-loanable-item-id",
         ).value;
         endLoan(barcode)
-            .then((text) => showToast(text))
+            .then((text) => {
+                showToast(text);
+                form.close();
+            })
             .catch((error) => {
                 console.error(error);
                 showErrorToast(error.message);
@@ -293,7 +307,8 @@ function setUpRegisterNewLoanable() {
                         selectedDescriptor.infoTemplate,
                     );
 
-                    form.onsubmit = (e) => {
+                    form.onsubmit = (event) => {
+                        event.preventDefault(); // only close once it worked, so a failed request keeps what was typed
                         const inputs = form.querySelectorAll(
                             ".fillable-fields input",
                         );
@@ -324,6 +339,7 @@ function setUpRegisterNewLoanable() {
                                             unitNumber,
                                         ),
                                 );
+                                form.close();
                             })
                             .catch((error) => {
                                 console.error(error);
@@ -380,11 +396,11 @@ function setUpExtendLoan() {
                         10,
                     );
 
-                    form.onsubmit = (e) => {
-                        // read now: closing the dialog resets the date picker to today
+                    form.onsubmit = (event) => {
+                        event.preventDefault(); // only close once it worked, so a failed request keeps what was typed
                         const newDate = dateInput.value;
                         changeAgreedReturnDate(selectedLoan.id, newDate)
-                            .then(() =>
+                            .then(() => {
                                 showToast(
                                     "Return date for " +
                                         unitName(
@@ -393,8 +409,9 @@ function setUpExtendLoan() {
                                         ) +
                                         " updated to " +
                                         newDate,
-                                ),
-                            )
+                                );
+                                form.close();
+                            })
                             .catch((error) => {
                                 console.error(error);
                                 showErrorToast(error.message);
@@ -456,7 +473,8 @@ function setUpDeleteLoanable() {
                     show(scannableField);
                 });
 
-                form.onsubmit = (e) => {
+                form.onsubmit = (event) => {
+                    event.preventDefault(); // only close once the unit is deleted
                     // Get inputs
                     const barcode = inputScan.value.trim().toLowerCase();
                     const name = inputSearch.value.trim();
@@ -476,9 +494,10 @@ function setUpDeleteLoanable() {
                     }
 
                     deleteLoanableItem(selectedLoanable.id)
-                        .then(() =>
-                            showToast("Deleted " + selectedLoanable.name),
-                        )
+                        .then(() => {
+                            showToast("Deleted " + selectedLoanable.name);
+                            form.close();
+                        })
                         .catch((error) => {
                             console.error(error);
                             showErrorToast(error.message);
