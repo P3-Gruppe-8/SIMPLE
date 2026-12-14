@@ -628,13 +628,32 @@ function setUpCountDialog() {
         const counted = countScans();
         rows.replaceChildren();
         for (const descriptor of consumables) {
-            addCountRow(
-                rows,
-                descriptor.name,
-                counted.get(descriptor.name) ?? 0,
-                descriptor.quantity,
-                () => removeOne(descriptor.name),
-            );
+            const amount = counted.get(descriptor.name) ?? 0;
+            const row = rows.insertRow();
+            row.insertCell().textContent = descriptor.name;
+            const amountCell = row.insertCell();
+            amountCell.className = "receipt-amount";
+            // only scans add to the count, but a wrong scan can be taken back
+            if (amount > 0) {
+                amountCell.append(
+                    createMinusButton(() => removeOne(descriptor.name)),
+                );
+            }
+            amountCell.append(amount + " of " + descriptor.quantity);
+            const statusCell = row.insertCell();
+            statusCell.className = "receipt-status";
+            if (amount === descriptor.quantity) {
+                statusCell.textContent = "✓";
+                statusCell.classList.add("succeeded");
+            } else if (amount === 0) {
+                statusCell.textContent = "✗";
+                row.classList.add("not-counted");
+            } else if (amount > descriptor.quantity) {
+                statusCell.textContent = "!";
+                statusCell.classList.add("failed");
+            } else {
+                statusCell.textContent = "…";
+            }
         }
     }
 }
@@ -679,15 +698,7 @@ function setUpLoanableCountDialog() {
     document
         .getElementById("loanable-count-dialog-form")
         .addEventListener("submit", () => {
-            // scanned units that are lent out, so the result can offer to return their loans
-            const lentOut = [];
-            for (const item of getReceiptItems(receipt)) {
-                const named = item.name !== item.barcode;
-                if (named && findUnit(item.barcode) === undefined) {
-                    lentOut.push({ barcode: item.barcode, name: item.name });
-                }
-            }
-            showLoanableCountResult(notScanned(), lentOut);
+            showLoanableCountResult(notScanned(), lentOutScans());
         });
 
     // the scanned barcodes, lowercase like the stored ones. a unit scanned twice still counts once
@@ -708,24 +719,32 @@ function setUpLoanableCountDialog() {
         return units.find((unit) => unit.barcode === barcode.toLowerCase());
     }
 
+    // a scanned unit that isn't expected here is lent out. the receipt drops unknown barcodes,
+    // and shows the barcode as the name until the lookup is done, so wait for the name
+    function lentOutScans() {
+        const lentOut = [];
+        for (const item of getReceiptItems(receipt)) {
+            const named = item.name !== item.barcode;
+            if (named && findUnit(item.barcode) === undefined) {
+                lentOut.push(item);
+            }
+        }
+        return lentOut;
+    }
+
     // one list: unexpected scans on top, then the units not scanned yet, then the scanned units
     function render() {
         const items = getReceiptItems(receipt); // the newest scan first
         rows.replaceChildren();
 
-        // a scanned unit that isn't expected here is lent out. the receipt drops unknown barcodes,
-        // and shows the barcode as the name until the lookup is done, so wait for the name
-        for (const item of items) {
-            const named = item.name !== item.barcode;
-            if (named && findUnit(item.barcode) === undefined) {
-                addUnitRow(
-                    rows,
-                    item.name + " (lent out)",
-                    "lent-out",
-                    item.barcode,
-                    () => removeReceiptLine(receipt, item.barcode),
-                );
-            }
+        for (const item of lentOutScans()) {
+            addUnitRow(
+                rows,
+                item.name + " (lent out)",
+                "lent-out",
+                item.barcode,
+                () => removeReceiptLine(receipt, item.barcode),
+            );
         }
 
         for (const unit of notScanned()) {
@@ -772,33 +791,6 @@ function addUnitRow(rows, name, state, barcode, removeScan) {
         statusCell.textContent = "✓";
     } else if (state === "lent-out") {
         statusCell.textContent = "!";
-    }
-}
-
-// one line of a count: the item type, how many were scanned of how many there should be, and a status
-function addCountRow(rows, name, amount, expected, removeOne) {
-    const row = rows.insertRow();
-    row.insertCell().textContent = name;
-    const amountCell = row.insertCell();
-    amountCell.className = "receipt-amount";
-    // only scans add to the count, but a wrong scan can be taken back
-    if (amount > 0) {
-        amountCell.append(createMinusButton(removeOne));
-    }
-    amountCell.append(amount + " of " + expected);
-    const statusCell = row.insertCell();
-    statusCell.className = "receipt-status";
-    if (amount === expected) {
-        statusCell.textContent = "✓";
-        statusCell.classList.add("succeeded");
-    } else if (amount === 0) {
-        statusCell.textContent = "✗";
-        row.classList.add("not-counted");
-    } else if (amount > expected) {
-        statusCell.textContent = "!";
-        statusCell.classList.add("failed");
-    } else {
-        statusCell.textContent = "…";
     }
 }
 
