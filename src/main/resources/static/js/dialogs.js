@@ -42,6 +42,8 @@ export function setUpDialogs() {
     setUpCountDialog();
     setUpCountResultDialog();
     setUpLoanableDetails();
+    setUpLoanableCountDialog();
+    setUpLoanableCountResultDialog();
 }
 
 function resetFormsOnClose() {
@@ -715,4 +717,190 @@ async function applyCountDelta(item) {
         return await restock(barcodes[0], item.amount);
     }
     return await writeOff(barcodes[0], -item.amount);
+}
+
+function setUpLoanableCountDialog() {
+    const dialog = document.getElementById("loanable-count-dialog");
+    const receipt = document.getElementById("loanable-count-receipt");
+    const rows = document.querySelector("#loanable-count-overview tbody");
+    let loanables = [];
+
+    // fresh stock numbers every time a count starts
+    dialog.addEventListener("toggle", async (event) => {
+        if (event.newState !== "open") return;
+        let loanablesNoNames = [];
+        loanables = [];
+        render();
+        try {
+            const loans = await getAllLoans();
+            for (const loanable of await getAllLoanables()) {
+                const isLoaned = loans.some((loan) => loan.barcode === loanable.barcode);
+                if (!isLoaned) loanablesNoNames.push(loanable);
+            }
+            loanables = loanablesNoNames.map(
+                    (loanablesNoNames) => ({
+                        ...loanablesNoNames,
+                        name:
+                            loanablesNoNames.descriptorName +
+                            " " +
+                            loanablesNoNames.unitNumber,
+                    }),
+                );
+        } catch (error) {
+            console.error(error);
+            showErrorToast(error.message);
+        }
+        render();
+    });
+
+    receipt.addEventListener("receipt-change", render);
+
+    // read before the dialog closes, since closing clears the receipt
+    document
+        .getElementById("loanable-count-dialog-form")
+        .addEventListener("submit", () =>
+            showLoanableCountDeltas(loanables, loanableCountScans()),
+        );
+
+    // how many of each item type were scanned, by name
+    function loanableCountScans() {
+        console.log("test", getReceiptItems(receipt));
+        // item type names are unique within an office, so a scan is matched by name
+        const loanableCounted = new Map();
+        for (const item of getReceiptItems(receipt)) {
+            loanableCounted.set(item.name, (loanableCounted.get(item.name) ?? 0) + item.amount);
+        }
+        return loanableCounted;
+    }
+
+    function createMinusButton(name) {
+        const button = document.createElement("button");
+        button.type = "button"; // the default type would submit the form
+        button.className = "receipt-step raised";
+        const image = document.createElement("img");
+        image.src = "images/minus-solid-full.svg";
+        image.alt = "Remove one";
+        button.append(image);
+        button.addEventListener("click", () => removeOne(name));
+        return button;
+    }
+
+    // presses the hidden receipt line's own minus button, so the receipt removes the line at 0
+    function removeOne(name) {
+        for (const row of receipt.querySelector("tbody").children) {
+            if (row.querySelector(".receipt-name").textContent === name) {
+                row.querySelector(".receipt-step").click();
+                return;
+            }
+        }
+    }
+
+    function render() {
+        const loanableCounted = loanableCountScans();
+        rows.replaceChildren();
+        for (const descriptor of loanables) {
+            const amount = loanableCounted.get(descriptor.name) ?? 0;
+            const row = rows.insertRow();
+            row.insertCell().textContent = descriptor.name;
+            const amountCell = row.insertCell();
+            amountCell.className = "receipt-amount";
+            // only scans add to the count, but a wrong scan can be taken back
+            if (amount > 0) {
+                amountCell.append(createMinusButton(descriptor.name));
+            }
+            amountCell.append(amount + " of " + "1");
+            const statusCell = row.insertCell();
+            statusCell.className = "receipt-status";
+            if (amount === 1) {
+                statusCell.textContent = "✓";
+                statusCell.classList.add("succeeded");
+            } else if (amount === 0) {
+                statusCell.textContent = "✗";
+                row.classList.add("loanable-not-counted");
+            } else if (amount > 1) {
+                statusCell.textContent = "!";
+                statusCell.classList.add("failed");
+            } else {
+                statusCell.textContent = "…";
+            }
+        }
+    }
+}
+
+// the latest count's differences from stock, as [{ id, name, amount }] where amount is +n or -n
+let loanableCountDeltas = [];
+
+// shows how much each item type would be written off or restocked to match the count
+function showLoanableCountDeltas(loanables, loanableCounted) {
+    const dialog = document.getElementById("loanable-count-result-dialog");
+    const rows = dialog.querySelector("tbody");
+    rows.replaceChildren();
+    loanableCountDeltas = [];
+    for (const descriptor of loanables) {
+        const delta = (loanableCounted.get(descriptor.name) ?? 0) - 1;
+        if (delta === 0) {
+            continue;
+        }
+        loanableCountDeltas.push({
+            id: descriptor.id,
+            name: descriptor.name,
+            amount: delta,
+        });
+        const row = rows.insertRow();
+        row.insertCell().textContent = descriptor.name;
+        const deltaCell = row.insertCell();
+        deltaCell.className = "receipt-amount";
+        showStockChange(deltaCell, delta);
+    }
+    const empty = loanableCountDeltas.length === 0;
+    dialog
+        .querySelector(".loanable-count-result-empty")
+        .classList.toggle("invisible", !empty);
+    dialog.querySelector(".receipt").classList.toggle("invisible", empty);
+    dialog.querySelector('button[type="submit"]').disabled = empty;
+    dialog.showModal();
+}
+
+function setUpLoanableCountResultDialog() {
+    document
+        .getElementById("loanable-count-result-dialog-form")
+        .addEventListener("submit", (event) => {
+            event.preventDefault(); // only close once the changes are confirmed
+            const prompt = document.getElementById("loanable-count-confirm-dialog");
+            const noun = loanableCountDeltas.length === 1 ? "item type" : "item types";
+            prompt.querySelector(".loanable-count-confirm-message").textContent =
+                "This changes the stock of " +
+                loanableCountDeltas.length +
+                " " +
+                noun +
+                " to match the count. Are you sure?";
+            prompt.returnValue = "";
+            prompt.addEventListener(
+                "close",
+                () => {
+                    if (prompt.returnValue !== "apply") return;
+                    document.getElementById("loanable-count-result-dialog").close();
+                    showReceiptResults(
+                        "Stock Changes",
+                        loanableCountDeltas,
+                        applyLoanableCountDelta,
+                        1,
+                    );
+                },
+                { once: true },
+            );
+            prompt.showModal();
+        });
+}
+
+async function applyLoanableCountDelta(item) {
+    // restock and write off go by barcode, and any of the item type's barcodes will do
+    if (item.amount < 1) {
+        return await deleteLoanableItem(item.id)
+                        .catch((error) => {
+                            console.error(error);
+                            showErrorToast(error.message);
+                        });
+    }
+    return
 }

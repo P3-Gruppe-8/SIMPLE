@@ -1,5 +1,5 @@
 // A receipt: a table of scanned item types and how many of each
-import { addBarcode, getAllDescriptors, getItemDetails } from "./api.js";
+import { addBarcode, getAllDescriptors, getItemDetails, getOneLoanable } from "./api.js";
 import { showErrorToast, showToast } from "./toast.js";
 import { isLoggedIn } from "./session.js";
 import { askForStaffId } from "./staffIdDialog.js";

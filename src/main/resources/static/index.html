@@ -1027,13 +1027,104 @@
                     </div>
 
                     <div class="button-row height-two-fifths">
-                        <button class="menu-button raised">
+                        <button command="show-modal"
+                            class="menu-button raised"
+                            commandfor="loanable-count-dialog">
                             <img
                                 src="images/list-check-solid-full.svg"
                                 class="button-icon"
                             />
                             <span class="button-label">Count Inventory</span>
                         </button>
+                        <dialog id="loanable-count-dialog">
+                            <form id="loanable-count-dialog-form" method="dialog">
+                                <div class="dialog-body">
+                                    <h2>Inventory Count</h2>
+                                    <p>Scan every item in stock.</p>
+                                    <div class="form-field">
+                                        <label for="loanable-count-item-id"
+                                            >Barcode</label
+                                        >
+                                        <div
+                                            class="barcode-field"
+                                            data-keep-scanning
+                                        >
+                                            <div class="barcode-buttons">
+                                                <button
+                                                    type="button"
+                                                    class="barcode-scan raised"
+                                                >
+                                                    <span
+                                                        class="barcode-scan-label"
+                                                        >Scan barcode</span
+                                                    >
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    class="barcode-submit green raised invisible"
+                                                    title="Submit"
+                                                    aria-label="Submit"
+                                                >
+                                                    <img
+                                                        src="images/check-solid-full.svg"
+                                                        class="barcode-manual-icon"
+                                                    />
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    class="barcode-manual raised"
+                                                    title="Manual entry"
+                                                    aria-label="Manual entry"
+                                                >
+                                                    <img
+                                                        src="images/keyboard-solid-full.svg"
+                                                        class="barcode-manual-icon"
+                                                    />
+                                                </button>
+                                            </div>
+                                            <input
+                                                type="text"
+                                                autocomplete="off"
+                                                autocorrect="off"
+                                                autocapitalize="off"
+                                                spellcheck="false"
+                                                id="loanable-count-item-id"
+                                                class="invisible"
+                                            />
+                                        </div>
+                                    </div>
+                                    <!-- hidden: only keeps track of the scans for the list below -->
+                                    <div
+                                        id="loanable-count-receipt"
+                                        class="receipt invisible"
+                                        data-no-register
+                                    >
+                                        <table>
+                                            <tbody></tbody>
+                                        </table>
+                                    </div>
+                                    <!-- every item type, counted against stock, filled in by setUpCountDialog -->
+                                    <div id="loanable-count-overview" class="receipt">
+                                        <table>
+                                            <tbody></tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                                <div class="dialog-footer">
+                                    <button
+                                        type="button"
+                                        commandfor="loanable-count-dialog"
+                                        command="close"
+                                        class="red raised"
+                                    >
+                                        <span>Back</span>
+                                    </button>
+                                    <button type="submit" class="green raised">
+                                        <span>OK</span>
+                                    </button>
+                                </div>
+                            </form>
+                        </dialog>
                         <button
                             command="show-modal"
                             class="menu-button raised"
@@ -1559,6 +1650,52 @@
                 <div class="dialog-body">
                     <h2>Are You Sure?</h2>
                     <p class="count-confirm-message"></p>
+                </div>
+                <div class="dialog-footer">
+                    <button type="submit" value="cancel" class="red raised">
+                        <span>Cancel</span>
+                    </button>
+                    <button type="submit" value="apply" class="green raised">
+                        <span>Apply</span>
+                    </button>
+                </div>
+            </form>
+        </dialog>
+        <!-- what an inventory loanable count is off by, filled in by showLoanableCountDeltas -->
+        <dialog id="loanable-count-result-dialog">
+            <form id="loanable-count-result-dialog-form" method="dialog">
+                <div class="dialog-body">
+                    <h2>Stock Changes</h2>
+                    <p class="loanable-count-result-empty">
+                        Everything matches the stock.
+                    </p>
+                    <div class="receipt">
+                        <table>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="dialog-footer">
+                    <button
+                        type="button"
+                        commandfor="loanable-count-result-dialog"
+                        command="close"
+                        class="red raised"
+                    >
+                        <span>Ignore</span>
+                    </button>
+                    <button type="submit" class="green raised">
+                        <span>Apply Changes</span>
+                    </button>
+                </div>
+            </form>
+        </dialog>
+        <!-- asks before applying a loanable count's stock changes, see setUpLoanableCountResultDialog in dialogs.js -->
+        <dialog id="loanable-count-confirm-dialog" class="msgbox">
+            <form method="dialog">
+                <div class="dialog-body">
+                    <h2>Are You Sure?</h2>
+                    <p class="loanable-count-confirm-message"></p>
                 </div>
                 <div class="dialog-footer">
                     <button type="submit" value="cancel" class="red raised">
