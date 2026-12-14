@@ -1,5 +1,6 @@
 // Alerts
 import { getAlerts } from "./api.js";
+import { unitName } from "./unitName.js";
 import { hideById, popViewHistory, showById, showView } from "./navigation.js";
 
 export let currentAlertsArray = []; // the clients alert array
@@ -500,10 +501,10 @@ function addAlertTextContent(alertArray) {
                 alert.textContent = stockAlertTextContent;
                 break;
             case "loan":
-                const loanableNameString =
-                    alert.loanAgreement.loanable.descriptor.name +
-                    " " +
-                    alert.loanAgreement.loanable.unitNumber;
+                const loanableNameString = unitName(
+                    alert.loanAgreement.loanable.descriptor.name,
+                    alert.loanAgreement.loanable.unitNumber,
+                );
 
                 const borrowerNameString = alert.loanAgreement.borrower;
                 const borrowString = "loaned to";

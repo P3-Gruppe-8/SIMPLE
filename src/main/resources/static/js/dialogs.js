@@ -25,6 +25,7 @@ import {
     showStockChange,
 } from "./receipt.js";
 import { setUpSearchableList } from "./searchableList.js";
+import { unitName } from "./unitName.js";
 import { setUpFillableList } from "./fillableList.js";
 import { setUpFilledList } from "./filledList.js";
 
@@ -318,9 +319,10 @@ function setUpRegisterNewLoanable() {
                             .then((unitNumber) => {
                                 showToast(
                                     "Created loanable " +
-                                        selectedDescriptor.name +
-                                        " " +
-                                        unitNumber,
+                                        unitName(
+                                            selectedDescriptor.name,
+                                            unitNumber,
+                                        ),
                                 );
                             })
                             .catch((error) => {
@@ -348,7 +350,7 @@ function setUpExtendLoan() {
                 // Give names to loanables for display purposes. Name is descriptor name + unitnumber
                 const loansWithNames = loans.map((loan) => ({
                     ...loan,
-                    name: loan.descriptorName + " " + loan.unitNumber,
+                    name: unitName(loan.descriptorName, loan.unitNumber),
                 }));
 
                 setUpSearchableList(
@@ -385,9 +387,10 @@ function setUpExtendLoan() {
                             .then(() =>
                                 showToast(
                                     "Return date for " +
-                                        selectedLoan.descriptorName +
-                                        " " +
-                                        selectedLoan.unitNumber +
+                                        unitName(
+                                            selectedLoan.descriptorName,
+                                            selectedLoan.unitNumber,
+                                        ) +
                                         " updated to " +
                                         newDate,
                                 ),
@@ -427,7 +430,10 @@ function setUpDeleteLoanable() {
                 // Give names to loanables for display purposes, name is descrittor name followed by unitnumber
                 const loanablesWithNames = loanables.map((loanable) => ({
                     ...loanable,
-                    name: loanable.descriptorName + " " + loanable.unitNumber,
+                    name: unitName(
+                        loanable.descriptorName,
+                        loanable.unitNumber,
+                    ),
                 }));
 
                 // Set up searchable list
@@ -507,7 +513,10 @@ function setUpLoanableDetails() {
                 // Give names to loanables for display purposes, name is descrittor name followed by unitnumber
                 const loanablesWithNames = loanables.map((loanable) => ({
                     ...loanable,
-                    name: loanable.descriptorName + " " + loanable.unitNumber,
+                    name: unitName(
+                        loanable.descriptorName,
+                        loanable.unitNumber,
+                    ),
                 }));
 
                 // Set up searchable list
@@ -664,7 +673,7 @@ function setUpLoanableCountDialog() {
     const dialog = document.getElementById("loanable-count-dialog");
     const receipt = document.getElementById("loanable-count-receipt");
     const rows = document.querySelector("#loanable-count-overview tbody");
-    // the units that should be in the office: every unit that isn't lent out, named like "Laptop 3"
+    // the units that should be in the office: every unit that isn't lent out, named like "Laptop #3"
     let units = [];
 
     // fresh units and loans every time a count starts
@@ -681,8 +690,10 @@ function setUpLoanableCountDialog() {
                 if (!lentOut) {
                     units.push({
                         ...loanable,
-                        name:
-                            loanable.descriptorName + " " + loanable.unitNumber,
+                        name: unitName(
+                            loanable.descriptorName,
+                            loanable.unitNumber,
+                        ),
                     });
                 }
             }

@@ -10,6 +10,7 @@ import { isLoggedIn } from "./session.js";
 import { askForStaffId } from "./staffIdDialog.js";
 import { claimScans } from "./scanning.js";
 import { setUpSearchableList } from "./searchableList.js";
+import { unitName } from "./unitName.js";
 
 export function setUpReceipt(receipt) {
     const form = receipt.closest("form");
@@ -78,12 +79,14 @@ export function setUpReceipt(receipt) {
             });
     }
 
-    // a loanable receipt has a line per unit, named like "Laptop 3". there's nothing to register, so an unknown barcode is dropped
+    // a loanable receipt has a line per unit, named like "Laptop #3". there's nothing to register, so an unknown barcode is dropped
     function nameLoanable(row, nameCell) {
         getOneLoanable(row.dataset.barcode)
             .then((unit) => {
-                nameCell.textContent =
-                    unit.descriptorName + " " + unit.unitNumber;
+                nameCell.textContent = unitName(
+                    unit.descriptorName,
+                    unit.unitNumber,
+                );
                 linesChanged();
             })
             .catch((error) => {
