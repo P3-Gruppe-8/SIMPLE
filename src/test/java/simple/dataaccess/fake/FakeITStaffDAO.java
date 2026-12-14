@@ -30,7 +30,7 @@ public class FakeITStaffDAO implements ITStaffDAO {
     @Override
     public Optional<ITStaff> findByUsername(String username, int officeId) {
         for (ITStaff itStaff : staff) {
-            if (itStaff.userName().equals(username) && itStaff.officeId() == officeId) {
+            if (itStaff.userName().equals(username) && itStaff.worksIn(officeId)) {
                 return Optional.of(itStaff);
             }
         }
@@ -40,7 +40,9 @@ public class FakeITStaffDAO implements ITStaffDAO {
     @Override
     public ITStaff softDelete(int id, int officeId) {
         for (int i = 0; i < staff.size(); i++) {
-            if (staff.get(i).id() == id && staff.get(i).officeId() == officeId) {
+            if (staff.get(i).id() == id
+                    && !staff.get(i).isDefault()
+                    && staff.get(i).officeId() == officeId) {
                 return staff.remove(i);
             }
         }
@@ -51,7 +53,7 @@ public class FakeITStaffDAO implements ITStaffDAO {
     public ArrayList<ITStaff> findAll(int officeId) {
         ArrayList<ITStaff> result = new ArrayList<>();
         for (ITStaff itStaff : staff) {
-            if (itStaff.officeId() == officeId) {
+            if (itStaff.worksIn(officeId)) {
                 result.add(itStaff);
             }
         }

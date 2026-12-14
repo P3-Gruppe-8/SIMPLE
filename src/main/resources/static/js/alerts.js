@@ -2,7 +2,7 @@
 import { getAlerts } from "./api.js";
 import { hideById, popViewHistory, showById, showView } from "./navigation.js";
 
-let currentAlertsArray = []; // the clients alert array
+export let currentAlertsArray = []; // the clients alert array
 
 // get last sessions' alerts
 let localStorageAlerts = JSON.parse(localStorage.getItem("currentAlertsArray"));
@@ -81,7 +81,6 @@ export async function showAlertView(alertView, isRefresh) {
      * The two functions underneath are called again since
      * alerts have now been aged, which they have to called again.
      */
-    updateNumberOfActiveAlertsLabel(currentAlertsArray);
 
     localStorage.setItem(
         "currentAlertsArray",
@@ -98,7 +97,7 @@ export async function showAlertView(alertView, isRefresh) {
 }
 
 function hasNewerAlerts() {
-    /* 
+    /*
     checks if new alerts exist and then shows them
     next time the alerts page is opened.
     */
@@ -178,7 +177,7 @@ export async function updateAlerts() {
     buildHtmlAlerts(currentAlertsArray);
 }
 
-function updateNumberOfActiveAlertsLabel(preparedAlertArray) {
+export function updateNumberOfActiveAlertsLabel(preparedAlertArray) {
     /**
      * Counts number of active alerts and number of
      * new alerts, and then adds them to the alert button
@@ -192,6 +191,10 @@ function updateNumberOfActiveAlertsLabel(preparedAlertArray) {
         document
             .getElementById("alertButton")
             .querySelector(".button-label").textContent = alertLabelString;
+
+        document.getElementById("alertHeaderLabel").textContent =
+            alertLabelString;
+
         return;
     }
 
@@ -206,6 +209,9 @@ function updateNumberOfActiveAlertsLabel(preparedAlertArray) {
         document
             .getElementById("alertButton")
             .querySelector(".button-label").textContent = alertLabelString;
+
+        document.getElementById("alertHeaderLabel").textContent =
+            alertLabelString;
 
         return;
     }
@@ -222,6 +228,9 @@ function updateNumberOfActiveAlertsLabel(preparedAlertArray) {
             .getElementById("alertButton")
             .querySelector(".button-label").textContent = alertLabelString;
 
+        document.getElementById("alertHeaderLabel").textContent =
+            alertLabelString;
+
         return;
     }
 
@@ -230,6 +239,8 @@ function updateNumberOfActiveAlertsLabel(preparedAlertArray) {
     document
         .getElementById("alertButton")
         .querySelector(".button-label").textContent = alertLabelString;
+
+    document.getElementById("alertHeaderLabel").textContent = alertLabelString;
 }
 
 function getNewAlertsCount(preparedAlertArray) {
@@ -260,12 +271,11 @@ function removeHtmlAlerts() {
 }
 
 async function getActiveAlerts() {
-    let rawAlertArray = []; // an array of three arrays: stock, loan and inactivity
+    let rawAlertArray = []; // an array of two arrays: stock and loan
 
     try {
         let JSONResponse = await getAlerts();
         rawAlertArray = JSON.parse(JSONResponse);
-        console.log(rawAlertArray);
     } catch (error) {
         console.log(error);
         return;
@@ -308,7 +318,7 @@ function getSplitAlertArray(rawAlertArray) {
 
 function addAlertType(splitAlertArray) {
     // array number determines the alert type
-    const alertTypeArray = ["stock", "loan", "inactivity"];
+    const alertTypeArray = ["stock", "loan"];
 
     for (let array in splitAlertArray) {
         for (let alert in splitAlertArray[array]) {
@@ -500,8 +510,6 @@ function addAlertTextContent(alertArray) {
                 );
 
                 alert.textContent = loanAlertTextContent;
-                break;
-            case "inactivity":
                 break;
             default:
                 throw new Error(
@@ -695,7 +703,6 @@ function createAlert(alert, alertNumber) {
     const stockString = "stock";
 
     const loanString = "loan";
-    const inactivityString = "inactivity";
 
     switch (alertType) {
         case "stock":
@@ -703,9 +710,6 @@ function createAlert(alert, alertNumber) {
             break;
         case "loan":
             classString = classString.concat(" ", loanString);
-            break;
-        case "inactivity":
-            classString = classString.concat(" ", inactivityString);
             break;
         default:
             throw new Error("Could not determine type of alert when building");
@@ -778,10 +782,6 @@ function createIcon(alertType, urgencyValue) {
     const loanImageClassString = "loan-img";
     const loanImagePathString = "images/address-book.svg";
 
-    const inactivityString = "inactivity-icon";
-    const inactivityImageClassString = "inactivity-img";
-    const inactivityImagePathString = "images/activity.svg";
-
     switch (alertType) {
         case "stock":
             classString = classString.concat(" ", stockString);
@@ -792,11 +792,6 @@ function createIcon(alertType, urgencyValue) {
             classString = classString.concat(" ", loanString);
             newImageElement.setAttribute("class", loanImageClassString);
             newImageElement.setAttribute("src", loanImagePathString);
-            break;
-        case "inactivity":
-            classString = classString.concat(" ", inactivityString);
-            newImageElement.setAttribute("class", inactivityImageClassString);
-            newImageElement.setAttribute("src", inactivityImagePathString);
             break;
         default:
             throw new Error("Could not determine type of alert when building");

@@ -21,7 +21,7 @@ public class JdbcITStaffDAO implements ITStaffDAO {
                 SELECT *
                 FROM it_staffs
                 WHERE username = ?
-                  AND office_id = ?
+                  AND (office_id = ? OR office_id IS NULL)
                   AND it_staff_deleted is NULL
                 """;
 
@@ -73,6 +73,7 @@ public class JdbcITStaffDAO implements ITStaffDAO {
     }
 
     // returns the deleted staff member
+    // the default IT staff has no office, so it never matches and can't be deleted
     public ITStaff softDelete(int itStaffId, int officeId) {
         final String SQL = """
                 UPDATE it_staffs
@@ -116,7 +117,7 @@ public class JdbcITStaffDAO implements ITStaffDAO {
                 SELECT *
                 FROM it_staffs
                 WHERE it_staff_deleted IS NULL
-                AND office_id = ?
+                AND (office_id = ? OR office_id IS NULL)
                 """;
 
         ArrayList<ITStaff> itStaffs = new ArrayList<>();

@@ -52,7 +52,7 @@ public class Main {
         LoanService loanService = new LoanService(
                 new JdbcLoanAgreementRepository(), loanableService, alertService, itStaffService, logEntryDAO);
 
-        OfficeService officeService = new OfficeService(new JdbcOfficeDAO());
+        OfficeService officeService = new OfficeService(new JdbcOfficeDAO(), itStaffService, logEntryDAO);
         LogService logService = new LogService(logEntryDAO);
 
         Server.start(
