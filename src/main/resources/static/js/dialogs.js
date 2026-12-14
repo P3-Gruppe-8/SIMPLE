@@ -20,6 +20,7 @@ import { hide, show } from "./navigation.js";
 import { showErrorToast, showToast } from "./toast.js";
 import {
     getReceiptItems,
+    removeReceiptLine,
     showReceiptResults,
     showStockChange,
 } from "./receipt.js";
@@ -43,7 +44,6 @@ export function setUpDialogs() {
     setUpCountResultDialog();
     setUpLoanableDetails();
     setUpLoanableCountDialog();
-    setUpLoanableCountResultDialog();
 }
 
 function resetFormsOnClose() {
@@ -614,18 +614,6 @@ function setUpCountDialog() {
         return counted;
     }
 
-    function createMinusButton(name) {
-        const button = document.createElement("button");
-        button.type = "button"; // the default type would submit the form
-        button.className = "receipt-step raised";
-        const image = document.createElement("img");
-        image.src = "images/minus-solid-full.svg";
-        image.alt = "Remove one";
-        button.append(image);
-        button.addEventListener("click", () => removeOne(name));
-        return button;
-    }
-
     // presses the hidden receipt line's own minus button, so the receipt removes the line at 0
     function removeOne(name) {
         for (const row of receipt.querySelector("tbody").children) {
@@ -640,32 +628,190 @@ function setUpCountDialog() {
         const counted = countScans();
         rows.replaceChildren();
         for (const descriptor of consumables) {
-            const amount = counted.get(descriptor.name) ?? 0;
-            const row = rows.insertRow();
-            row.insertCell().textContent = descriptor.name;
-            const amountCell = row.insertCell();
-            amountCell.className = "receipt-amount";
-            // only scans add to the count, but a wrong scan can be taken back
-            if (amount > 0) {
-                amountCell.append(createMinusButton(descriptor.name));
+            addCountRow(
+                rows,
+                descriptor.name,
+                counted.get(descriptor.name) ?? 0,
+                descriptor.quantity,
+                () => removeOne(descriptor.name),
+            );
+        }
+    }
+}
+
+// lists the units not scanned yet, so the list shrinks as the count goes on
+function setUpLoanableCountDialog() {
+    const dialog = document.getElementById("loanable-count-dialog");
+    const receipt = document.getElementById("loanable-count-receipt");
+    const rows = document.querySelector("#loanable-count-overview tbody");
+    // the units that should be in the office: every unit that isn't lent out, named like "Laptop 3"
+    let units = [];
+
+    // fresh units and loans every time a count starts
+    dialog.addEventListener("toggle", async (event) => {
+        if (event.newState !== "open") return;
+        units = [];
+        render();
+        try {
+            const loans = await getAllLoans();
+            for (const loanable of await getAllLoanables()) {
+                const lentOut = loans.some(
+                    (loan) => loan.barcode === loanable.barcode,
+                );
+                if (!lentOut) {
+                    units.push({
+                        ...loanable,
+                        name:
+                            loanable.descriptorName + " " + loanable.unitNumber,
+                    });
+                }
             }
-            amountCell.append(amount + " of " + descriptor.quantity);
-            const statusCell = row.insertCell();
-            statusCell.className = "receipt-status";
-            if (amount === descriptor.quantity) {
-                statusCell.textContent = "✓";
-                statusCell.classList.add("succeeded");
-            } else if (amount === 0) {
-                statusCell.textContent = "✗";
-                row.classList.add("not-counted");
-            } else if (amount > descriptor.quantity) {
-                statusCell.textContent = "!";
-                statusCell.classList.add("failed");
-            } else {
-                statusCell.textContent = "…";
+        } catch (error) {
+            console.error(error);
+            showErrorToast(error.message);
+        }
+        render();
+    });
+
+    receipt.addEventListener("receipt-change", render);
+
+    // read before the dialog closes, since closing clears the receipt
+    document
+        .getElementById("loanable-count-dialog-form")
+        .addEventListener("submit", () => {
+            // scanned units that are lent out, so the result can offer to return their loans
+            const lentOut = [];
+            for (const item of getReceiptItems(receipt)) {
+                const named = item.name !== item.barcode;
+                if (named && findUnit(item.barcode) === undefined) {
+                    lentOut.push({ barcode: item.barcode, name: item.name });
+                }
+            }
+            showLoanableCountResult(notScanned(), lentOut);
+        });
+
+    // the scanned barcodes, lowercase like the stored ones. a unit scanned twice still counts once
+    function scannedBarcodes() {
+        const scanned = new Set();
+        for (const item of getReceiptItems(receipt)) {
+            scanned.add(item.barcode.toLowerCase());
+        }
+        return scanned;
+    }
+
+    function notScanned() {
+        const scanned = scannedBarcodes();
+        return units.filter((unit) => !scanned.has(unit.barcode));
+    }
+
+    function findUnit(barcode) {
+        return units.find((unit) => unit.barcode === barcode.toLowerCase());
+    }
+
+    // one list: unexpected scans on top, then the units not scanned yet, then the scanned units
+    function render() {
+        const items = getReceiptItems(receipt); // the newest scan first
+        rows.replaceChildren();
+
+        // a scanned unit that isn't expected here is lent out. the receipt drops unknown barcodes,
+        // and shows the barcode as the name until the lookup is done, so wait for the name
+        for (const item of items) {
+            const named = item.name !== item.barcode;
+            if (named && findUnit(item.barcode) === undefined) {
+                addUnitRow(
+                    rows,
+                    item.name + " (lent out)",
+                    "lent-out",
+                    item.barcode,
+                    () => removeReceiptLine(receipt, item.barcode),
+                );
+            }
+        }
+
+        for (const unit of notScanned()) {
+            addUnitRow(rows, unit.name, "missing", unit.barcode, null);
+        }
+
+        // in the order they were scanned, so the latest is at the bottom
+        for (let i = items.length - 1; i >= 0; i--) {
+            const unit = findUnit(items[i].barcode);
+            if (unit !== undefined) {
+                addUnitRow(rows, unit.name, "found", items[i].barcode, () =>
+                    removeReceiptLine(receipt, items[i].barcode),
+                );
+            }
+        }
+
+        // a lent-out scan goes on top, which may be scrolled away, so bring it into view.
+        // green scans don't move the list, so the missing units stay where the user is looking
+        if (items.length > 0) {
+            for (const row of rows.children) {
+                const isLatest = row.dataset.barcode === items[0].barcode;
+                if (isLatest && row.classList.contains("lent-out")) {
+                    row.scrollIntoView({ block: "nearest" });
+                }
             }
         }
     }
+}
+
+// one unit in the loanable count. state is "missing", "found" or "lent-out", and removeScan is null for a missing unit
+function addUnitRow(rows, name, state, barcode, removeScan) {
+    const row = rows.insertRow();
+    row.className = state;
+    row.dataset.barcode = barcode;
+    row.insertCell().textContent = name;
+    const undoCell = row.insertCell();
+    undoCell.className = "receipt-amount";
+    if (removeScan !== null) {
+        undoCell.append(createMinusButton(removeScan));
+    }
+    const statusCell = row.insertCell();
+    statusCell.className = "receipt-status";
+    if (state === "found") {
+        statusCell.textContent = "✓";
+    } else if (state === "lent-out") {
+        statusCell.textContent = "!";
+    }
+}
+
+// one line of a count: the item type, how many were scanned of how many there should be, and a status
+function addCountRow(rows, name, amount, expected, removeOne) {
+    const row = rows.insertRow();
+    row.insertCell().textContent = name;
+    const amountCell = row.insertCell();
+    amountCell.className = "receipt-amount";
+    // only scans add to the count, but a wrong scan can be taken back
+    if (amount > 0) {
+        amountCell.append(createMinusButton(removeOne));
+    }
+    amountCell.append(amount + " of " + expected);
+    const statusCell = row.insertCell();
+    statusCell.className = "receipt-status";
+    if (amount === expected) {
+        statusCell.textContent = "✓";
+        statusCell.classList.add("succeeded");
+    } else if (amount === 0) {
+        statusCell.textContent = "✗";
+        row.classList.add("not-counted");
+    } else if (amount > expected) {
+        statusCell.textContent = "!";
+        statusCell.classList.add("failed");
+    } else {
+        statusCell.textContent = "…";
+    }
+}
+
+function createMinusButton(onClick) {
+    const button = document.createElement("button");
+    button.type = "button"; // the default type would submit the form
+    button.className = "receipt-step raised";
+    const image = document.createElement("img");
+    image.src = "images/minus-solid-full.svg";
+    image.alt = "Remove one";
+    button.append(image);
+    button.addEventListener("click", onClick);
+    return button;
 }
 
 // the latest count's differences from stock, as [{ id, name, amount }] where amount is +n or -n
@@ -743,188 +889,84 @@ async function applyCountDelta(item) {
     return await writeOff(barcodes[0], -item.amount);
 }
 
-function setUpLoanableCountDialog() {
-    const dialog = document.getElementById("loanable-count-dialog");
-    const receipt = document.getElementById("loanable-count-receipt");
-    const rows = document.querySelector("#loanable-count-overview tbody");
-    let loanables = [];
-
-    // fresh stock numbers every time a count starts
-    dialog.addEventListener("toggle", async (event) => {
-        if (event.newState !== "open") return;
-        let loanablesNoNames = [];
-        loanables = [];
-        render();
-        try {
-            const loans = await getAllLoans();
-            for (const loanable of await getAllLoanables()) {
-                const isLoaned = loans.some((loan) => loan.barcode === loanable.barcode);
-                if (!isLoaned) loanablesNoNames.push(loanable);
-            }
-            loanables = loanablesNoNames.map(
-                    (loanablesNoNames) => ({
-                        ...loanablesNoNames,
-                        name:
-                            loanablesNoNames.descriptorName +
-                            " " +
-                            loanablesNoNames.unitNumber,
-                    }),
-                );
-        } catch (error) {
-            console.error(error);
-            showErrorToast(error.message);
-        }
-        render();
-    });
-
-    receipt.addEventListener("receipt-change", render);
-
-    // read before the dialog closes, since closing clears the receipt
-    document
-        .getElementById("loanable-count-dialog-form")
-        .addEventListener("submit", () =>
-            showLoanableCountDeltas(loanables, loanableCountScans()),
-        );
-
-    // how many of each item type were scanned, by name
-    function loanableCountScans() {
-        console.log("test", getReceiptItems(receipt));
-        // item type names are unique within an office, so a scan is matched by name
-        const loanableCounted = new Map();
-        for (const item of getReceiptItems(receipt)) {
-            loanableCounted.set(item.name, (loanableCounted.get(item.name) ?? 0) + item.amount);
-        }
-        return loanableCounted;
-    }
-
-    function createMinusButton(name) {
-        const button = document.createElement("button");
-        button.type = "button"; // the default type would submit the form
-        button.className = "receipt-step raised";
-        const image = document.createElement("img");
-        image.src = "images/minus-solid-full.svg";
-        image.alt = "Remove one";
-        button.append(image);
-        button.addEventListener("click", () => removeOne(name));
-        return button;
-    }
-
-    // presses the hidden receipt line's own minus button, so the receipt removes the line at 0
-    function removeOne(name) {
-        for (const row of receipt.querySelector("tbody").children) {
-            if (row.querySelector(".receipt-name").textContent === name) {
-                row.querySelector(".receipt-step").click();
-                return;
-            }
-        }
-    }
-
-    function render() {
-        const loanableCounted = loanableCountScans();
-        rows.replaceChildren();
-        for (const descriptor of loanables) {
-            const amount = loanableCounted.get(descriptor.name) ?? 0;
-            const row = rows.insertRow();
-            row.insertCell().textContent = descriptor.name;
-            const amountCell = row.insertCell();
-            amountCell.className = "receipt-amount";
-            // only scans add to the count, but a wrong scan can be taken back
-            if (amount > 0) {
-                amountCell.append(createMinusButton(descriptor.name));
-            }
-            amountCell.append(amount + " of " + "1");
-            const statusCell = row.insertCell();
-            statusCell.className = "receipt-status";
-            if (amount === 1) {
-                statusCell.textContent = "✓";
-                statusCell.classList.add("succeeded");
-            } else if (amount === 0) {
-                statusCell.textContent = "✗";
-                row.classList.add("loanable-not-counted");
-            } else if (amount > 1) {
-                statusCell.textContent = "!";
-                statusCell.classList.add("failed");
-            } else {
-                statusCell.textContent = "…";
-            }
-        }
-    }
-}
-
-// the latest count's differences from stock, as [{ id, name, amount }] where amount is +n or -n
-let loanableCountDeltas = [];
-
-// shows how much each item type would be written off or restocked to match the count
-function showLoanableCountDeltas(loanables, loanableCounted) {
+// what a loanable count found: units that weren't scanned, which can be deleted, and scanned units that are lent out,
+// whose loans can be returned. each line has its own button, so nothing changes until the user picks it
+function showLoanableCountResult(missing, lentOut) {
     const dialog = document.getElementById("loanable-count-result-dialog");
     const rows = dialog.querySelector("tbody");
     rows.replaceChildren();
-    loanableCountDeltas = [];
-    for (const descriptor of loanables) {
-        const delta = (loanableCounted.get(descriptor.name) ?? 0) - 1;
-        if (delta === 0) {
-            continue;
-        }
-        loanableCountDeltas.push({
-            id: descriptor.id,
-            name: descriptor.name,
-            amount: delta,
-        });
-        const row = rows.insertRow();
-        row.insertCell().textContent = descriptor.name;
-        const deltaCell = row.insertCell();
-        deltaCell.className = "receipt-amount";
-        showStockChange(deltaCell, delta);
+    for (const unit of lentOut) {
+        addReturnLoanRow(rows, unit);
     }
-    const empty = loanableCountDeltas.length === 0;
+    for (const unit of missing) {
+        addDeleteUnitRow(rows, unit);
+    }
+    const empty = rows.children.length === 0;
     dialog
         .querySelector(".loanable-count-result-empty")
         .classList.toggle("invisible", !empty);
     dialog.querySelector(".receipt").classList.toggle("invisible", empty);
-    dialog.querySelector('button[type="submit"]').disabled = empty;
     dialog.showModal();
 }
 
-function setUpLoanableCountResultDialog() {
-    document
-        .getElementById("loanable-count-result-dialog-form")
-        .addEventListener("submit", (event) => {
-            event.preventDefault(); // only close once the changes are confirmed
-            const prompt = document.getElementById("loanable-count-confirm-dialog");
-            const noun = loanableCountDeltas.length === 1 ? "item type" : "item types";
-            prompt.querySelector(".loanable-count-confirm-message").textContent =
-                "This changes the stock of " +
-                loanableCountDeltas.length +
-                " " +
-                noun +
-                " to match the count. Are you sure?";
-            prompt.returnValue = "";
-            prompt.addEventListener(
-                "close",
-                () => {
-                    if (prompt.returnValue !== "apply") return;
-                    document.getElementById("loanable-count-result-dialog").close();
-                    showReceiptResults(
-                        "Stock Changes",
-                        loanableCountDeltas,
-                        applyLoanableCountDelta,
-                        1,
-                    );
-                },
-                { once: true },
-            );
-            prompt.showModal();
-        });
+// a unit that was scanned but is lent out. it is here, so its loan can be ended right away
+function addReturnLoanRow(rows, unit) {
+    const row = rows.insertRow();
+    row.className = "lent-out";
+    row.insertCell().textContent = unit.name + " (lent out)";
+    const actionCell = row.insertCell();
+    actionCell.className = "receipt-amount";
+    actionCell.append(
+        createRowButton(
+            "Return Loan",
+            "",
+            () => endLoan(unit.barcode),
+            () => {
+                showToast("Returned " + unit.name);
+                row.className = "found";
+                row.cells[0].textContent = unit.name;
+                actionCell.textContent = "Returned";
+            },
+        ),
+    );
 }
 
-async function applyLoanableCountDelta(item) {
-    // restock and write off go by barcode, and any of the item type's barcodes will do
-    if (item.amount < 1) {
-        return await deleteLoanableItem(item.id)
-                        .catch((error) => {
-                            console.error(error);
-                            showErrorToast(error.message);
-                        });
-    }
-    return
+// a unit the count didn't find. deleting it takes it out of stock
+function addDeleteUnitRow(rows, unit) {
+    const row = rows.insertRow();
+    row.insertCell().textContent = unit.name + " (not found)";
+    const actionCell = row.insertCell();
+    actionCell.className = "receipt-amount";
+    actionCell.append(
+        createRowButton(
+            "Delete",
+            "red",
+            () => deleteLoanableItem(unit.id),
+            () => {
+                showToast("Deleted " + unit.name);
+                row.className = "not-counted";
+                row.cells[0].textContent = unit.name;
+                actionCell.textContent = "Deleted";
+            },
+        ),
+    );
+}
+
+// a button inside a receipt line that sends one request. onDone runs once the request succeeds
+function createRowButton(label, colorClass, sendRequest, onDone) {
+    const button = document.createElement("button");
+    button.type = "button"; // the default type would submit the form
+    button.className = "receipt-action raised " + colorClass;
+    button.textContent = label;
+    button.addEventListener("click", () => {
+        button.disabled = true; // so a double tap doesn't send it twice
+        sendRequest()
+            .then(onDone)
+            .catch((error) => {
+                console.error(error);
+                showErrorToast(error.message);
+                button.disabled = false;
+            });
+    });
+    return button;
 }

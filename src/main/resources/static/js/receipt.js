@@ -1,5 +1,10 @@
 // A receipt: a table of scanned item types and how many of each
-import { addBarcode, getAllDescriptors, getItemDetails, getOneLoanable } from "./api.js";
+import {
+    addBarcode,
+    getAllDescriptors,
+    getItemDetails,
+    getOneLoanable,
+} from "./api.js";
 import { showErrorToast, showToast } from "./toast.js";
 import { isLoggedIn } from "./session.js";
 import { askForStaffId } from "./staffIdDialog.js";
@@ -38,21 +43,11 @@ export function setUpReceipt(receipt) {
             const nameCell = row.insertCell();
             nameCell.className = "receipt-name";
             nameCell.textContent = barcode; // until the name arrives, or if the barcode is unknown
-            getItemDetails(barcode)
-                .then((details) => {
-                    nameCell.textContent = details.name;
-                    linesChanged();
-                })
-                .catch((error) => {
-                    if (error.status === 404) {
-                        row.classList.add("unknown");
-                        unknownPrompts = unknownPrompts
-                            .then(() => askAboutUnknown(row, nameCell))
-                            .catch(console.error); // so one failed prompt won't stop every later prompt from opening
-                    } else {
-                        console.error(error);
-                    }
-                });
+            if ("loanables" in receipt.dataset) {
+                nameLoanable(row, nameCell);
+            } else {
+                nameItemType(row, nameCell);
+            }
             const amountCell = row.insertCell();
             amountCell.className = "receipt-amount";
             amountCell.append(...createAmountControls(row));
@@ -62,6 +57,46 @@ export function setUpReceipt(receipt) {
         rows.prepend(row);
         receipt.scrollTop = 0;
         highlight(row);
+    }
+
+    function nameItemType(row, nameCell) {
+        getItemDetails(row.dataset.barcode)
+            .then((details) => {
+                nameCell.textContent = details.name;
+                linesChanged();
+            })
+            .catch((error) => {
+                if (error.status === 404) {
+                    row.classList.add("unknown");
+                    unknownPrompts = unknownPrompts
+                        .then(() => askAboutUnknown(row, nameCell))
+                        .catch(console.error); // so one failed prompt won't stop every later prompt from opening
+                } else {
+                    console.error(error);
+                }
+            });
+    }
+
+    // a loanable receipt has a line per unit, named like "Laptop 3". there's nothing to register, so an unknown barcode is dropped
+    function nameLoanable(row, nameCell) {
+        getOneLoanable(row.dataset.barcode)
+            .then((unit) => {
+                nameCell.textContent =
+                    unit.descriptorName + " " + unit.unitNumber;
+                linesChanged();
+            })
+            .catch((error) => {
+                if (error.status === 404) {
+                    showErrorToast(
+                        "No loanable here has the barcode " +
+                            row.dataset.barcode,
+                    );
+                    row.remove();
+                    linesChanged();
+                } else {
+                    console.error(error);
+                }
+            });
     }
 
     // the user undoes the scan, attaches the barcode to an existing item type, or registers a new one
@@ -336,6 +371,18 @@ export function showReceiptResults(title, items, applyItem, sign) {
             });
     }
     dialog.showModal();
+}
+
+// takes a line off the receipt, as if its amount was cleared
+export function removeReceiptLine(receipt, barcode) {
+    for (const row of receipt.querySelector("tbody").children) {
+        if (row.dataset.barcode === barcode) {
+            const input = row.querySelector(".receipt-amount input");
+            input.value = 0;
+            input.dispatchEvent(new Event("change"));
+            return;
+        }
+    }
 }
 
 // the receipt's lines as [{ barcode, name, amount }]
