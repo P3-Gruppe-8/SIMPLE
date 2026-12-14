@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Optional;
 import simple.domain.exception.AffectedRowsException;
 import simple.domain.exception.AlreadyExistsException;
+import simple.domain.exception.ImpossibleDateException;
 import simple.domain.exception.NotFoundException;
 import simple.domain.itemmanagement.Loanable;
 import simple.domain.transactionmanagement.LoanAgreement;
@@ -103,15 +104,12 @@ public class LoanController {
                 .atTime(23, 59, 59)
                 .atOffset(ZoneOffset.UTC);
 
-        boolean changedDate;
         try {
-            changedDate = loanService.changeDate(
-                    newAgreedReturnDateTime, id, requireOfficeId(context), requireStaffId(context));
+            loanService.changeDate(newAgreedReturnDateTime, id, requireOfficeId(context), requireStaffId(context));
+        } catch (ImpossibleDateException e) {
+            throw new BadRequestResponse(e.getMessage());
         } catch (AffectedRowsException e) {
             throw new NotFoundResponse("No such loan, it may already be returned");
-        }
-        if (!changedDate) {
-            throw new BadRequestResponse("The return date must be in the future");
         }
         context.result("Changed the return date to " + loanAgreementNewDate.newAgreedReturnDate());
     }
